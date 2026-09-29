@@ -2,3 +2,5 @@
 .godot/
 /android/
 start_claude.bat
+# Godot's temporary copies of loaded native libraries
+~*
