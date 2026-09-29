@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="HouseData" format=3]
 
+[ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="mds"]
+[ext_resource type="Resource" path="res://resources/monsters/shadow.tres" id="m10"]
 [ext_resource type="Script" path="res://resources/classes/house_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/monsters/fiddler.tres" id="2"]
 [ext_resource type="Script" path="res://resources/classes/item_data.gd" id="3"]
@@ -18,6 +20,8 @@ id = &"collector_attic"
 display_name = "Чердак коллекционера"
 scene = ExtResource("4")
 monster = ExtResource("2")
+extra_monsters = Array[ExtResource("mds")]([ExtResource("m10")])
+monster_count = 1
 shift_duration = 240.0
 rule_text = "Скрипач слышит голоса, а не шаги. Говорите шёпотом."
 noise_decay_mul = 1.0

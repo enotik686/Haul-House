@@ -1,21 +1,38 @@
 class_name MonsterSim
 extends RefCounted
-## Pure model of the monster (numbers from MonsterData). Asleep until the
-## house wakes it; then it appears at the spawn point farthest from the movers,
-## walks the floors and stairs (NavGraph) towards the nearest mover at a speed
-## that grows with noise, catches movers it touches (stun, drop, fine) and
-## leaves once the house stays quiet long enough. Uses CarrySim's movers,
-## surfaces and walking rules; writes `events` for the scene layer:
-##   woke: position     left: position
-##   caught: mover, position, fine
-##   noise: amount, position, loud
+## Pure model of one monster (numbers and its trick from MonsterData). Asleep
+## until the house wakes it; then it appears at the spawn point farthest from
+## the movers, walks the floors and stairs (NavGraph) at a speed that grows
+## with noise, catches movers it touches (stun, drop, fine) and leaves once
+## the house stays quiet long enough. Uses CarrySim's movers, surfaces and
+## walking rules; writes `events` for the scene layer:
+##   woke: position, monster     left: position, monster
+##   caught: mover, position, fine, monster
+##   noise: amount, position, loud, kind
+##   dash: position, monster     tune: position, monster, on
+##
+## Tricks (each monster has one, see MonsterData):
+##   blind hunter  hunts sounds, not players: walks to the last sound it heard
+##                 (hear()), dashes to a loud one; quiet players are invisible.
+##   charm         stops and plays a tune; nearby movers walk to it against
+##                 their will (charm_dir(), applied by the scene before the
+##                 carry step, on every machine for its own movers).
+##   statue        frozen while someone faces it, fast when nobody does; dims
+##                 light circles around it (light_scale()).
+
+enum Mood { HUNT, DASH, SEARCH, TUNE }
 
 var data: MonsterData
 var sim: CarrySim
 var nav: NavGraph
+## Index among the house's monsters (events carry it).
+var index: int = 0
 ## The monster's body; not in sim.movers, so it never grabs items.
 var body := MoverState.new()
 var active: bool = false
+var mood: Mood = Mood.HUNT
+## Statue: someone is looking at it right now (it cannot move).
+var seen: bool = false
 ## Seconds until the monster may attack (and wake) again.
 var cooldown: float = 0.0
 ## Seconds left walking away after a catch.
@@ -27,12 +44,19 @@ var wakes: int = 0
 var catches: int = 0
 var events: Array[Dictionary] = []
 
+## Blind hunter: where the last heard sound came from (INF = nothing yet).
+var sound_at: Vector2 = Vector2.INF
+var _search: float = 0.0
+## Charm: time left in the current tune / rest.
+var _tune_timer: float = 0.0
 
-func _init(p_data: MonsterData, p_sim: CarrySim, p_nav: NavGraph) -> void:
+
+func _init(p_data: MonsterData, p_sim: CarrySim, p_nav: NavGraph, p_index: int = 0) -> void:
 	data = p_data
 	sim = p_sim
 	nav = p_nav
-	body.id = -1
+	index = p_index
+	body.id = -1 - p_index
 
 
 func can_wake(noise: float) -> bool:
@@ -46,6 +70,8 @@ func wake(spawns: PackedVector2Array) -> void:
 	for spot: Vector2 in spawns:
 		var nearest: float = INF
 		for m: MoverState in sim.movers:
+			if not m.present:
+				continue
 			var d: float = nav.distance(spot, false, m.pos, m.on_stairs)
 			if d == INF:
 				d = spot.distance_to(m.pos)
@@ -61,8 +87,26 @@ func wake(spawns: PackedVector2Array) -> void:
 	active = true
 	quiet = 0.0
 	recoil = 0.0
+	mood = Mood.HUNT
+	sound_at = Vector2.INF
+	_tune_timer = data.charm_rest_time
 	wakes += 1
-	events.append({"type": &"woke", "position": best})
+	events.append({"type": &"woke", "position": best, "monster": index})
+
+
+## A sound somewhere in the house (after this monster's hearing multiplier).
+## Only the blind hunter cares where sounds come from.
+func hear(amount: float, at: Vector2) -> void:
+	if not active or not data.blind or amount < data.hear_min:
+		return
+	sound_at = at
+	_search = data.search_time
+	if amount >= data.dash_trigger and recoil <= 0.0:
+		if mood != Mood.DASH:
+			events.append({"type": &"dash", "position": body.pos, "monster": index})
+		mood = Mood.DASH
+	elif mood != Mood.DASH:
+		mood = Mood.HUNT
 
 
 func step(dt: float, noise: float) -> void:
@@ -75,15 +119,27 @@ func step(dt: float, noise: float) -> void:
 	quiet = quiet + dt if noise < data.leave_noise else 0.0
 	if quiet >= data.leave_time:
 		active = false
-		events.append({"type": &"left", "position": body.pos})
+		if mood == Mood.TUNE:
+			events.append({"type": &"tune", "position": body.pos, "monster": index, "on": false})
+		mood = Mood.HUNT
+		events.append({"type": &"left", "position": body.pos, "monster": index})
 		return
 
+	_step_tune(dt)
 	var dir: int = 0
 	var climb: bool = false
 	var speed: float = data.chase_speed(noise)
 	if recoil > 0.0:
 		recoil -= dt
 		dir = dir_away
+	elif mood == Mood.TUNE:
+		dir = 0
+	elif data.blind:
+		var go: Dictionary = _blind_goal(dt)
+		dir = go["dir"]
+		climb = go["climb"]
+		if mood == Mood.DASH:
+			speed = data.dash_speed
 	else:
 		var target: MoverState = _nearest_mover()
 		if target != null:
@@ -94,7 +150,13 @@ func step(dt: float, noise: float) -> void:
 			if target.tool != null and target.tool.light_radius_mul > 1.0:
 				speed *= data.light_attraction
 
-	# Louder house, faster monster.
+	if data.freeze_when_seen:
+		seen = _is_seen()
+		if seen:
+			dir = 0
+		else:
+			speed *= data.unseen_speed_mul
+
 	body.climb = climb
 	body.prev_x = body.pos.x
 	body.vel.x = dir * speed
@@ -112,6 +174,89 @@ func step(dt: float, noise: float) -> void:
 			if d.x < data.catch_reach.x and d.y < data.catch_reach.y:
 				_catch(m)
 				break
+
+
+## Charm: the direction (-1, 0, 1) mover `m` is pulled while the tune plays.
+## Pure function of the monster's state, so clients compute it for their own
+## mover from snapshots.
+func charm_dir(m: MoverState) -> int:
+	if not active or mood != Mood.TUNE or data.charm_radius <= 0.0 or m.stun > 0.0 or not m.present:
+		return 0
+	var d: float = nav.distance(m.pos, m.on_stairs, body.pos, body.on_stairs)
+	if d > data.charm_radius:
+		return 0
+	var step_info: Dictionary = nav.next_step(m.pos, m.on_stairs, body.pos, body.on_stairs)
+	m.climb = m.climb or step_info["climb"]
+	return step_info["dir"]
+
+
+## Writes the charm into movers' input (after players/bots set it, before the
+## carry step). Only for movers simulated on this machine.
+func apply_charm() -> void:
+	if mood != Mood.TUNE:
+		return
+	for m: MoverState in sim.movers:
+		if not m.simulated:
+			continue
+		var d: int = charm_dir(m)
+		if d != 0:
+			m.move = clampf(m.move * data.charm_resist + d * data.charm_pull, -1.0, 1.0)
+
+
+## Statue: light circles near it fade (1 = no effect).
+func light_scale(at: Vector2) -> float:
+	if not active or data.light_kill_radius <= 0.0 or at.distance_to(body.pos) > data.light_kill_radius:
+		return 1.0
+	return data.light_kill_scale
+
+
+func _step_tune(dt: float) -> void:
+	if data.charm_radius <= 0.0 or recoil > 0.0:
+		return
+	_tune_timer -= dt
+	if _tune_timer > 0.0:
+		return
+	if mood == Mood.TUNE:
+		mood = Mood.HUNT
+		_tune_timer = data.charm_rest_time
+		events.append({"type": &"tune", "position": body.pos, "monster": index, "on": false})
+	else:
+		mood = Mood.TUNE
+		_tune_timer = data.charm_play_time
+		events.append({"type": &"tune", "position": body.pos, "monster": index, "on": true})
+
+
+## Blind hunter: walk (or dash) to the last sound; sniff there; then wait.
+func _blind_goal(dt: float) -> Dictionary:
+	var none: Dictionary = {"dir": 0, "climb": false}
+	if sound_at == Vector2.INF:
+		return none
+	var under: WalkSurfaces.Hit = sim.surfaces.surface_at(sound_at.x, sound_at.y - sim.balance.step_up, -INF)
+	var goal: Vector2 = Vector2(sound_at.x, under.y) if under != null else sound_at
+	var goal_stairs: bool = under != null and under.stairs
+	if absf(goal.x - body.pos.x) < 12.0 and absf(goal.y - body.pos.y) < 40.0:
+		mood = Mood.SEARCH
+		_search -= dt
+		if _search <= 0.0:
+			sound_at = Vector2.INF
+			mood = Mood.HUNT
+		return none
+	var step_info: Dictionary = nav.next_step(body.pos, body.on_stairs, goal, goal_stairs)
+	return {"dir": step_info["dir"], "climb": step_info["climb"]}
+
+
+## Statue: a present, awake mover within look_range, roughly on its level,
+## facing it.
+func _is_seen() -> bool:
+	for m: MoverState in sim.movers:
+		if not m.present or m.stun > 0.0:
+			continue
+		var d: Vector2 = body.pos - m.pos
+		if absf(d.x) > data.look_range or absf(d.y) > 90.0:
+			continue
+		if d.x == 0.0 or signf(d.x) == float(m.face):
+			return true
+	return false
 
 
 func _nearest_mover() -> MoverState:
@@ -142,5 +287,10 @@ func _catch(m: MoverState) -> void:
 	dir_away = -side
 	catches += 1
 	m.times_caught += 1
-	events.append({"type": &"caught", "mover": m.id, "position": m.pos, "fine": fine})
+	if mood == Mood.TUNE:
+		_tune_timer = data.charm_rest_time
+		events.append({"type": &"tune", "position": body.pos, "monster": index, "on": false})
+	mood = Mood.HUNT
+	sound_at = Vector2.INF
+	events.append({"type": &"caught", "mover": m.id, "position": m.pos, "fine": fine, "monster": index})
 	events.append({"type": &"noise", "amount": data.catch_noise, "position": m.pos, "loud": true, "kind": &"catch"})

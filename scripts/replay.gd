@@ -11,6 +11,8 @@ const LENGTH: float = 15.0
 ## Floats per mover / item in a frame.
 const MOVER_F: int = 8
 const ITEM_F: int = 6
+## Floats per monster: active, x, y, face, mood.
+const MONSTER_F: int = 5
 
 var frames: Array[Dictionary] = []
 var _t: float = 0.0
@@ -23,13 +25,13 @@ func add_fx(kind: StringName, at: Vector2, amount: float = 0.0) -> void:
 	_fx.append([String(kind), at.x, at.y, amount])
 
 
-func record(dt: float, sim: CarrySim, monster: MonsterSim, noise: float, time_left: float) -> void:
+func record(dt: float, sim: CarrySim, monsters: Array[MonsterSim], noise: float, time_left: float) -> void:
 	_t += dt
 	_acc += dt
 	if _acc < 1.0 / RATE:
 		return
 	_acc = fmod(_acc, 1.0 / RATE)
-	var f: Dictionary = capture(sim, monster, noise, time_left)
+	var f: Dictionary = capture(sim, monsters, noise, time_left)
 	f["t"] = _t
 	f["fx"] = _fx
 	_fx = []
@@ -43,7 +45,7 @@ func clip(house_id: StringName) -> Dictionary:
 	return {"house": String(house_id), "rate": RATE, "frames": frames.duplicate(true)}
 
 
-static func capture(sim: CarrySim, monster: MonsterSim, noise: float, time_left: float) -> Dictionary:
+static func capture(sim: CarrySim, monsters: Array[MonsterSim], noise: float, time_left: float) -> Dictionary:
 	var m := PackedFloat32Array()
 	for mv: MoverState in sim.movers:
 		m.append_array([mv.pos.x, mv.pos.y, mv.face, mv.vel.x, mv.stun, float(mv.present),
@@ -51,9 +53,11 @@ static func capture(sim: CarrySim, monster: MonsterSim, noise: float, time_left:
 	var i := PackedFloat32Array()
 	for it: ItemState in sim.items:
 		i.append_array([it.center.x, it.center.y, it.angle, float(it.delivered), it.integrity, it.tension])
-	var b: MoverState = monster.body
+	var mo := PackedFloat32Array()
+	for ms: MonsterSim in monsters:
+		mo.append_array([float(ms.active), ms.body.pos.x, ms.body.pos.y, ms.body.face, float(ms.mood)])
 	return {
-		"m": m, "i": i, "mo": PackedFloat32Array([float(monster.active), b.pos.x, b.pos.y, b.face]),
+		"m": m, "i": i, "mo": mo,
 		"n": noise, "tl": time_left, "$": sim.money,
 	}
 
@@ -66,9 +70,15 @@ static func duration(clip_data: Dictionary) -> float:
 	return float(fr[fr.size() - 1]["t"]) - float(fr[0]["t"])
 
 
-## Writes the clip state at `t` seconds from its start into sim/monster.
+## Monsters recorded in a clip.
+static func monster_count(clip_data: Dictionary) -> int:
+	var fr: Array = clip_data.get("frames", [])
+	return 1 if fr.is_empty() else maxi(1, floori(PackedFloat32Array(fr[0]["mo"]).size() / float(MONSTER_F)))
+
+
+## Writes the clip state at `t` seconds from its start into sim/monsters.
 ## Positions are interpolated between frames; flags come from the later one.
-static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monster: MonsterSim) -> Dictionary:
+static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Array[MonsterSim]) -> Dictionary:
 	var fr: Array = clip_data.get("frames", [])
 	if fr.is_empty():
 		return {}
@@ -110,9 +120,15 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monster: Monst
 		it.tension = ib[o + 5]
 	var mo := PackedFloat32Array(b["mo"])
 	var moa := PackedFloat32Array(a["mo"])
-	monster.active = mo[0] > 0.5
-	monster.body.pos = Vector2(lerpf(moa[1], mo[1], k), lerpf(moa[2], mo[2], k))
-	monster.body.face = 1 if mo[3] >= 0.0 else -1
+	for n: int in monsters.size():
+		var o: int = n * MONSTER_F
+		if o + MONSTER_F > mo.size() or o + MONSTER_F > moa.size():
+			continue
+		var ms: MonsterSim = monsters[n]
+		ms.active = mo[o] > 0.5
+		ms.body.pos = Vector2(lerpf(moa[o + 1], mo[o + 1], k), lerpf(moa[o + 2], mo[o + 2], k))
+		ms.body.face = 1 if mo[o + 3] >= 0.0 else -1
+		ms.mood = int(mo[o + 4]) as MonsterSim.Mood
 	sim.money = int(b["$"])
 	return {"noise": float(b["n"]), "time_left": float(b["tl"]), "frame": j}
 

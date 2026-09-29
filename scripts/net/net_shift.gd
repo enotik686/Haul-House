@@ -19,9 +19,10 @@ const INTERP_DELAY: float = 0.1
 ## Snapshot strides (floats / ints per mover or item).
 const MOVER_F: int = 10
 const ITEM_F: int = 11
+const MONSTER_F: int = 7
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash"]
 
 var house: House
 var sim: CarrySim
@@ -81,7 +82,7 @@ func _on_peer_joined(peer: int) -> void:
 	var m: MoverState = house.add_seat()
 	m.simulated = false
 	_take_seat(peer, m.id)
-	NetService.send(peer, &"start", {"house": house.house.resource_path, "seats": seats, "rack": GameManager.van_tool_ids}, true)
+	NetService.send(peer, &"start", {"house": house.house.resource_path, "seats": seats, "rack": GameManager.van_tool_ids, "monsters": house.monsters.size()}, true)
 
 
 ## Host: a player left. Their mover drops what it holds and disappears.
@@ -115,8 +116,9 @@ func post_step(delta: float) -> void:
 	if is_host:
 		for e: Dictionary in sim.events:
 			_queue_event(e)
-		for e: Dictionary in house.monster.events:
-			_queue_event(e)
+		for ms: MonsterSim in house.monsters:
+			for e: Dictionary in ms.events:
+				_queue_event(e)
 	else:
 		if not _cap_sent:
 			# Tell the host our cap once (snapshots share it with everyone).
@@ -146,7 +148,12 @@ func post_step(delta: float) -> void:
 func send_end(won: bool) -> void:
 	if is_host:
 		var awards: Array = Awards.compute(sim.movers, house.seat_names())
-		NetService.send(0, &"end", {"won": won, "wakes": house.monster.wakes, "stuns": house.monster.catches, "awards": awards}, true)
+		var wakes: int = 0
+		var stuns: int = 0
+		for ms: MonsterSim in house.monsters:
+			wakes += ms.wakes
+			stuns += ms.catches
+		NetService.send(0, &"end", {"won": won, "wakes": wakes, "stuns": stuns, "awards": awards}, true)
 
 
 func _queue_event(e: Dictionary) -> void:
@@ -182,8 +189,12 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 				_on_events(data)
 		&"end":
 			if not is_host:
-				house.monster.wakes = data["wakes"]
-				house.monster.catches = data["stuns"]
+				# Totals land on the first monster; results only sum them.
+				for ms: MonsterSim in house.monsters:
+					ms.wakes = 0
+					ms.catches = 0
+				house.monsters[0].wakes = data["wakes"]
+				house.monsters[0].catches = data["stuns"]
 				house.finish_from_host(data["won"], data.get("awards", []))
 
 
@@ -194,8 +205,9 @@ func _on_events(list: Array) -> void:
 		if e["type"] == &"caught" and e["mover"] == local_index:
 			# The host caught us: stun and knock back our own mover here.
 			var m: MoverState = sim.movers[local_index]
-			var data: MonsterData = house.house.monster
-			var side: float = signf(m.pos.x - house.monster.body.pos.x)
+			var by: MonsterSim = house.monsters[clampi(e.get("monster", 0), 0, house.monsters.size() - 1)]
+			var data: MonsterData = by.data
+			var side: float = signf(m.pos.x - by.body.pos.x)
 			m.stun = data.stun_time
 			m.vel = Vector2(side * data.knockback.x, -data.knockback.y)
 			m.grounded = false
@@ -225,10 +237,13 @@ func _snapshot() -> Dictionary:
 	var cap_list := PackedStringArray()
 	for i: int in sim.movers.size():
 		cap_list.append(String(SaveManager.data.cap) if i == local_index else String(caps.get(i, &"")))
-	var mo: MoverState = house.monster.body
+	var mo := PackedFloat32Array()
+	for ms: MonsterSim in house.monsters:
+		var b: MoverState = ms.body
+		mo.append_array([float(ms.active), b.pos.x, b.pos.y, b.face, float(b.on_stairs), float(ms.mood), float(ms.seen)])
 	return {
 		"t": NetService.now(), "seats": seats, "m": mf, "mh": mh, "i": itf, "ih": ith,
-		"mo": PackedFloat32Array([float(house.monster.active), mo.pos.x, mo.pos.y, mo.face, float(mo.on_stairs)]),
+		"mo": mo,
 		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left, "rack": sim.rack.holders if sim.rack != null else PackedInt32Array(), "caps": cap_list,
 	}
 
@@ -311,11 +326,17 @@ func _apply_snapshot(t: float) -> void:
 
 	var mo_a: PackedFloat32Array = a["mo"]
 	var mo_b: PackedFloat32Array = b["mo"]
-	var body: MoverState = house.monster.body
-	house.monster.active = mo_b[0] > 0.5
-	body.pos = Vector2(lerpf(mo_a[1], mo_b[1], k), lerpf(mo_a[2], mo_b[2], k))
-	body.face = 1 if mo_b[3] >= 0.0 else -1
-	body.on_stairs = mo_b[4] > 0.5
+	for n: int in house.monsters.size():
+		var o: int = n * MONSTER_F
+		if o + MONSTER_F > mo_b.size() or o + MONSTER_F > mo_a.size():
+			continue
+		var ms: MonsterSim = house.monsters[n]
+		ms.active = mo_b[o] > 0.5
+		ms.body.pos = Vector2(lerpf(mo_a[o + 1], mo_b[o + 1], k), lerpf(mo_a[o + 2], mo_b[o + 2], k))
+		ms.body.face = 1 if mo_b[o + 3] >= 0.0 else -1
+		ms.body.on_stairs = mo_b[o + 4] > 0.5
+		ms.mood = int(mo_b[o + 5]) as MonsterSim.Mood
+		ms.seen = mo_b[o + 6] > 0.5
 
 	NoiseManager.set_level(latest["n"])
 	sim.money = latest["$"]

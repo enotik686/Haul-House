@@ -45,7 +45,8 @@ const PLAYER_COLORS: Array[Color] = [Color(0.31, 0.63, 1.0), Color(1.0, 0.37, 0.
 var house: HouseData
 var sim: CarrySim
 var nav: NavGraph
-var monster: MonsterSim
+## The house's monsters in waking order (HouseData.monsters_for the crew).
+var monsters: Array[MonsterSim] = []
 var player: MoverState
 ## Players at this screen with their input action prefix ("" = the normal
 ## actions; local two-player uses "p1_" and "p2_" so each has own keys).
@@ -116,11 +117,6 @@ func _ready() -> void:
 
 	_build_rack(zone)
 	nav = NavGraph.new(surfaces)
-	monster = MonsterSim.new(house.monster, sim, nav)
-	var body := MonsterView.new()
-	body.name = "MonsterBody"
-	_actors.add_child(body)
-
 	# One seat (mover) per player: host first, then clients (GameManager.seats).
 	var peers := PackedInt32Array([0])
 	var replaying: bool = not replay_clip.is_empty()
@@ -165,12 +161,7 @@ func _ready() -> void:
 		if r is Control:
 			rooms.append(Rect2((r as Control).position, (r as Control).size))
 	_fog.setup(rooms, balance)
-	var sleep_at: Vector2 = ($AtticEyes as Marker2D).position
-	body.setup(monster, _fog, MonsterView.Mode.BODY, sleep_at)
-	var eyes := MonsterView.new()
-	eyes.name = "MonsterEyes"
-	_overlay.add_child(eyes)
-	eyes.setup(monster, _fog, MonsterView.Mode.EYES, sleep_at)
+	_build_monsters(replaying, peers.size())
 	if replaying:
 		NoiseManager.reset()
 	else:
@@ -253,24 +244,33 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed(&"call_bot"):
 			bob.summon()
 		bob.think(delta)
+	# The charm tune overrides the feet of movers near a playing monster.
+	for ms: MonsterSim in monsters:
+		ms.apply_charm()
 	sim.step(delta)
 	var authority: bool = net == null or net.is_host
 	if authority:
-		monster.step(delta, NoiseManager.level)
-		if monster.can_wake(NoiseManager.model.take_peak()):
-			monster.wake(_markers(^"MonsterSpawns"))
-			# Waking takes the edge off: noise drops so players get a chance.
-			NoiseManager.set_level(house.monster.noise_after_wake)
+		for ms: MonsterSim in monsters:
+			ms.step(delta, NoiseManager.level)
+		# A noise peak wakes the next sleeping monster (one per peak).
+		var peak: float = NoiseManager.model.take_peak()
+		for ms: MonsterSim in monsters:
+			if ms.can_wake(peak):
+				ms.wake(_markers(^"MonsterSpawns"))
+				# Waking takes the edge off: noise drops so players get a chance.
+				NoiseManager.set_level(ms.data.noise_after_wake)
+				break
 		# Catches release items inside sim, so both lists go out after both steps.
 		dispatch(sim.events)
-		dispatch(monster.events)
+		for ms: MonsterSim in monsters:
+			dispatch(ms.events)
 		_voice_noise(delta)
 	if bob != null:
 		dispatch(bob.events)
 	if net != null:
 		net.post_step(delta)
 	_elapsed += delta
-	recorder.record(delta, sim, monster, NoiseManager.level, time_left)
+	recorder.record(delta, sim, monsters, NoiseManager.level, time_left)
 	if _highlight_at >= 0.0 and _elapsed >= _highlight_at:
 		_highlight = _replay_clip_now()
 		_highlight_at = -1.0
@@ -294,14 +294,18 @@ func _process(_delta: float) -> void:
 	for m: MoverState in sim.movers:
 		if m.present:
 			feet.append(m.pos)
-			scales.append(m.tool.light_radius_mul if m.tool != null else 1.0)
-	# Spectator: while you are knocked out you watch the monster (lit, visible).
-	var spectating: bool = player.stun > 0.0 and monster.active
-	if spectating:
-		feet.append(monster.body.pos)
+			var light: float = m.tool.light_radius_mul if m.tool != null else 1.0
+			# A statue monster nearby eats the light.
+			for ms: MonsterSim in monsters:
+				light *= ms.light_scale(m.pos)
+			scales.append(light)
+	# Spectator: while you are knocked out you watch the nearest awake monster.
+	var watched: MonsterSim = _nearest_awake(player.pos) if player.stun > 0.0 else null
+	if watched != null:
+		feet.append(watched.body.pos)
 		scales.append(SPECTATOR_LIGHT)
 	_fog.update_players(feet, scales)
-	var focus: Vector2 = monster.body.pos if spectating else player.pos
+	var focus: Vector2 = watched.body.pos if watched != null else player.pos
 	if local_players.size() > 1:
 		focus = _couch_focus()
 	_camera.position = focus + Vector2(0, -80)
@@ -357,7 +361,9 @@ func _voice_noise(delta: float) -> void:
 			level = _voices[peer].level
 		if level <= 0.05:
 			continue
-		var rate: float = house.monster.voice_noise_per_sec * level
+		var rate: float = 0.0
+		for ms: MonsterSim in monsters:
+			rate = maxf(rate, ms.data.voice_noise_per_sec * level)
 		if m.tool != null:
 			rate = maxf(rate * m.tool.voice_noise_mul, m.tool.voice_noise_min_per_sec * level)
 		if rate > 0.0:
@@ -427,7 +433,7 @@ func _play_replay(delta: float) -> void:
 	if _replay_t > total + REPLAY_PAUSE:
 		_replay_t = 0.0
 		_replay_frame = -1
-	var info: Dictionary = Replay.apply(replay_clip, minf(_replay_t, total), sim, monster)
+	var info: Dictionary = Replay.apply(replay_clip, minf(_replay_t, total), sim, monsters)
 	if info.is_empty():
 		return
 	for fx: Array in Replay.fx_between(replay_clip, _replay_frame, info["frame"]):
@@ -584,7 +590,15 @@ func dispatch(events: Array[Dictionary]) -> void:
 				EventBus.monster_woke.emit(e["position"])
 				_mark_highlight()
 				_sfx(&"wake", e["position"])
-				_hud.toast(tr("Дом проснулся. Что-то идёт на шум."), Hud.COL_DANGER)
+				var md: MonsterData = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)].data
+				_hud.toast(tr("Проснулся: %s!") % tr(md.display_name), Hud.COL_DANGER)
+				if not md.trick_text.is_empty():
+					_hud.toast(tr(md.trick_text), Hud.COL_LAMP)
+			&"tune":
+				if e["on"]:
+					_sfx(&"tune", e["position"], -2.0)
+			&"dash":
+				_sfx(&"dash", e["position"], -3.0)
 			&"left":
 				EventBus.monster_left.emit(e["position"])
 				_sfx(&"leave", e["position"], -6.0)
@@ -617,8 +631,9 @@ func _finish(won: bool) -> void:
 	r.delivered_count = sim.delivered_count()
 	r.total_count = sim.items.size()
 	r.time = house.shift_duration - time_left
-	r.stuns = monster.catches
-	r.wakes = monster.wakes
+	for ms: MonsterSim in monsters:
+		r.stuns += ms.catches
+		r.wakes += ms.wakes
 	r.stumbles = bob.stumbles if bob != null else 0
 	for it: ItemState in sim.items:
 		r.items.append({
@@ -640,7 +655,7 @@ func _finish(won: bool) -> void:
 func _refresh_hud() -> void:
 	_hud.set_money(sim.money, house.max_money())
 	_hud.set_time(time_left, house.shift_duration)
-	_hud.set_monster(monster.active)
+	_hud.set_monster(awake_count() > 0)
 	var colors: Array[Color] = []
 	var done: Array[bool] = []
 	for it: ItemState in sim.items:
@@ -747,7 +762,11 @@ func _markers(path: NodePath) -> PackedVector2Array:
 
 
 ## Every loud sound shows a ring, so players see who gave them away.
-func _on_noise_emitted(amount: float, at: Vector2, loud: bool, _kind: StringName) -> void:
+func _on_noise_emitted(amount: float, at: Vector2, loud: bool, kind: StringName) -> void:
+	# Monsters that hunt sounds hear where they come from (host decides).
+	if net == null or net.is_host:
+		for ms: MonsterSim in monsters:
+			ms.hear(amount * ms.data.hearing(kind), at)
 	if not loud or amount < GameManager.balance.ring_min_noise:
 		return
 	_spawn_ring(at, amount)
@@ -793,3 +812,47 @@ func _build_rack(zone: Control) -> void:
 	_actors.add_child(view)
 	_actors.move_child(view, 0)
 	view.setup(sim.rack)
+
+
+## Monsters for this crew (host/solo decide; clients and replays follow), each
+## with a body view under the fog and eyes above it. Only the first one has
+## sleeping eyes in the attic.
+func _build_monsters(replaying: bool, players: int) -> void:
+	var kinds: Array[MonsterData] = house.monsters_for(99)
+	var count: int = house.monsters_for(players).size()
+	if replaying:
+		count = Replay.monster_count(replay_clip)
+	elif net != null and not net.is_host:
+		count = GameManager.shift_monsters
+	count = clampi(count, 1, kinds.size())
+	GameManager.shift_monsters = count
+	var sleep_at: Vector2 = ($AtticEyes as Marker2D).position
+	for i: int in count:
+		var ms := MonsterSim.new(kinds[i], sim, nav, i)
+		monsters.append(ms)
+		var body := MonsterView.new()
+		body.name = "MonsterBody%d" % i
+		_actors.add_child(body)
+		# Behind the movers and items, in front of the rack.
+		_actors.move_child(body, 1 if sim.rack != null else 0)
+		body.setup(ms, _fog, MonsterView.Mode.BODY, sleep_at if i == 0 else Vector2.INF)
+		var eyes := MonsterView.new()
+		eyes.name = "MonsterEyes%d" % i
+		_overlay.add_child(eyes)
+		eyes.setup(ms, _fog, MonsterView.Mode.EYES, sleep_at if i == 0 else Vector2.INF)
+
+
+func awake_count() -> int:
+	var n: int = 0
+	for ms: MonsterSim in monsters:
+		if ms.active:
+			n += 1
+	return n
+
+
+func _nearest_awake(at: Vector2) -> MonsterSim:
+	var best: MonsterSim = null
+	for ms: MonsterSim in monsters:
+		if ms.active and (best == null or ms.body.pos.distance_to(at) < best.body.pos.distance_to(at)):
+			best = ms
+	return best

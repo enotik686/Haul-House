@@ -1,0 +1,119 @@
+extends TestCase
+## The three monsters' tricks and how many live in a house, headless on a
+## long floor: y=0 from -700 to 1600.
+
+const DT: float = 1.0 / 60.0
+
+var balance: GameBalance = load("res://resources/balance.tres") as GameBalance
+var shadow: MonsterData = load("res://resources/monsters/shadow.tres") as MonsterData
+var fiddler: MonsterData = load("res://resources/monsters/fiddler.tres") as MonsterData
+var mistress: MonsterData = load("res://resources/monsters/mistress.tres") as MonsterData
+
+
+func _world(data: MonsterData, player_at: Vector2, monster_at: Vector2) -> Array:
+	var s := WalkSurfaces.new()
+	s.add_floor(Vector2(-700, 0), Vector2(1600, 0))
+	var sim := CarrySim.new(balance, s)
+	sim.fall_limit_y = 600.0
+	var m: MoverState = sim.add_mover(player_at)
+	var ms := MonsterSim.new(data, sim, NavGraph.new(s))
+	ms.wake(PackedVector2Array([monster_at]))
+	return [sim, m, ms]
+
+
+func test_blind_hunter_ignores_a_quiet_player() -> void:
+	var w: Array = _world(shadow, Vector2(300, 0), Vector2(600, 0))
+	var ms: MonsterSim = w[2]
+	for i: int in 120:
+		ms.step(DT, 50.0)
+	assert_near(ms.body.pos.x, 600.0, 0.5, "no sound, no hunt: she stays")
+
+
+func test_blind_hunter_dashes_to_a_loud_sound() -> void:
+	var w: Array = _world(shadow, Vector2(-500, 0), Vector2(600, 0))
+	var ms: MonsterSim = w[2]
+	ms.hear(shadow.dash_trigger + 1.0, Vector2(200, -30))
+	assert_eq(ms.mood, MonsterSim.Mood.DASH)
+	ms.step(DT, 50.0)
+	assert_near(absf(ms.body.vel.x), shadow.dash_speed, 0.01, "dash speed")
+	for i: int in 180:
+		ms.step(DT, 50.0)
+	assert_near(ms.body.pos.x, 200.0, 14.0, "arrived where the sound was")
+	assert_near((w[1] as MoverState).pos.x, -500.0, 0.01, "the player far away is untouched")
+
+
+func test_blind_hunter_walks_to_a_soft_sound() -> void:
+	var w: Array = _world(shadow, Vector2(-500, 0), Vector2(600, 0))
+	var ms: MonsterSim = w[2]
+	ms.hear(shadow.hear_min + 0.5, Vector2(400, 0))
+	ms.step(DT, 20.0)
+	assert_eq(ms.mood, MonsterSim.Mood.HUNT)
+	assert_near(absf(ms.body.vel.x), shadow.chase_speed(20.0), 0.01, "walks, no dash")
+	ms.hear(shadow.hear_min * 0.5, Vector2(-600, 0))
+	assert_near(ms.sound_at.x, 400.0, 0.01, "too soft to notice")
+
+
+func test_charm_pulls_players_in() -> void:
+	# A fiddler rooted to the spot, so only the tune moves anyone.
+	var rooted: MonsterData = fiddler.duplicate()
+	rooted.base_speed = 0.0
+	rooted.speed_per_noise = 0.0
+	var w: Array = _world(rooted, Vector2(100, 0), Vector2(300, 0))
+	var sim: CarrySim = w[0]
+	var m: MoverState = w[1]
+	var ms: MonsterSim = w[2]
+	var tuned: bool = false
+	for i: int in roundi((fiddler.charm_rest_time + 0.2) / DT):
+		ms.step(DT, 20.0)
+		for e: Dictionary in ms.events:
+			if e["type"] == &"tune" and e["on"]:
+				tuned = true
+	assert_true(tuned and ms.mood == MonsterSim.Mood.TUNE, "the tune starts after the rest")
+	assert_eq(ms.charm_dir(m), 1, "pulled towards the fiddler")
+	var x0: float = m.pos.x
+	for i: int in 60:
+		m.move = -1.0
+		ms.apply_charm()
+		sim.step(DT)
+		ms.step(DT, 20.0)
+	assert_true(m.pos.x > x0, "walked to him against the input, x %f -> %f" % [x0, m.pos.x])
+	assert_near(ms.body.vel.x, 0.0, 0.01, "he stands still while playing")
+
+
+func test_charm_has_a_range() -> void:
+	var w: Array = _world(fiddler, Vector2(-600, 0), Vector2(300, 0))
+	var ms: MonsterSim = w[2]
+	ms.mood = MonsterSim.Mood.TUNE
+	assert_eq(ms.charm_dir(w[1]), 0, "too far to hear the tune")
+
+
+func test_statue_freezes_when_watched() -> void:
+	var w: Array = _world(mistress, Vector2(100, 0), Vector2(400, 0))
+	var m: MoverState = w[1]
+	var ms: MonsterSim = w[2]
+	m.face = 1
+	for i: int in 30:
+		ms.step(DT, 50.0)
+	assert_true(ms.seen, "watched")
+	assert_near(ms.body.pos.x, 400.0, 0.01, "does not move while watched")
+	m.face = -1
+	ms.step(DT, 50.0)
+	assert_true(not ms.seen)
+	assert_near(absf(ms.body.vel.x), mistress.chase_speed(50.0) * mistress.unseen_speed_mul, 0.01, "fast when unseen")
+
+
+func test_statue_eats_light() -> void:
+	var w: Array = _world(mistress, Vector2(100, 0), Vector2(200, 0))
+	var ms: MonsterSim = w[2]
+	assert_near(ms.light_scale(Vector2(150, 0)), mistress.light_kill_scale, 0.001)
+	assert_near(ms.light_scale(Vector2(1500, 0)), 1.0, 0.001)
+
+
+func test_monsters_per_crew() -> void:
+	var family: HouseData = load("res://resources/houses/family_house.tres") as HouseData
+	var mansion: HouseData = load("res://resources/houses/mansion.tres") as HouseData
+	assert_eq(family.monsters_for(1).size(), 1, "small house, small crew: one")
+	assert_eq(family.monsters_for(3).size(), 2, "a crowd wakes one more")
+	assert_eq(mansion.monsters_for(2).size(), 2, "the mansion has two")
+	assert_eq(mansion.monsters_for(4).size(), 3, "and three for a full crew")
+	assert_eq(mansion.monsters_for(4)[0].id, &"mistress", "the house's own wakes first")

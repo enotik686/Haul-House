@@ -6,7 +6,15 @@ extends Resource
 @export var display_name: String = ""
 ## Scene with floors, stairs, rooms and the van (Phase 2).
 @export var scene: PackedScene
+## The house's own monster: wakes first and decides how noise is heard.
 @export var monster: MonsterData
+## More monsters living here, in waking order: each new noise peak wakes the
+## next sleeping one. How many live here depends on the crew (monsters_for).
+@export var extra_monsters: Array[MonsterData] = []
+@export var monster_count: int = 1
+## A crew this big (or bigger) gets one more monster, up to max_monsters.
+@export var crowd_players: int = 3
+@export var max_monsters: int = 3
 
 @export_group("Shift")
 @export var shift_duration: float = 200.0
@@ -41,3 +49,13 @@ func max_money() -> int:
 func creak_noise(shift_time: float) -> float:
 	var t: float = clampf(shift_time / shift_duration, 0.0, 1.0)
 	return lerpf(creak_noise_start, creak_noise_end, t)
+
+
+## The monsters living in this house for a crew of `players`, waking order.
+func monsters_for(players: int) -> Array[MonsterData]:
+	var n: int = monster_count + (1 if players >= crowd_players else 0)
+	n = mini(mini(n, max_monsters), 1 + extra_monsters.size())
+	var out: Array[MonsterData] = [monster]
+	for i: int in n - 1:
+		out.append(extra_monsters[i])
+	return out

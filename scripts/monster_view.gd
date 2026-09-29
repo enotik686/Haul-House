@@ -3,7 +3,9 @@ extends Node2D
 ## View of the monster. Two instances: BODY lives under the fog and is shown
 ## only in lit rooms (stranger than scary); EYES lives above the fog and shows
 ## just the glowing eyes while the monster is in a dark room. Before it wakes,
-## the eyes blink from the attic (`sleep_point`).
+## the eyes blink from the attic (`sleep_point`; INF = no sleeping eyes, for
+## the house's other monsters). Its trick shows too: notes while a tune plays,
+## streaks on a dash, no sway while a statue is watched.
 
 enum Mode { BODY, EYES }
 
@@ -42,10 +44,15 @@ func _draw() -> void:
 	if mode == Mode.BODY:
 		if _alpha > 0.0 and in_light:
 			_draw_body()
+		if _alpha > 0.0 and in_light:
+			_draw_trick()
 		return
 	if monster.active and not in_light:
 		_draw_eyes(Vector2(0, -72), _alpha * (0.75 + 0.25 * sin(_time * 5.0)), 1.15)
-	elif not monster.active:
+		# A tune carries through walls: the notes show in the dark too.
+		if monster.mood == MonsterSim.Mood.TUNE:
+			_draw_trick()
+	elif not monster.active and sleep_point != Vector2.INF:
 		# Asleep: slow blinking in the attic.
 		var open: float = 0.1 if sin(_time * 0.7) > 0.93 else 0.85
 		_draw_eyes(sleep_point - position, open * (1.0 - _alpha), 0.9)
@@ -53,8 +60,8 @@ func _draw() -> void:
 
 func _draw_body() -> void:
 	var f: float = float(monster.body.face)
-	var c := Color(0.06, 0.05, 0.1, 0.92 * _alpha)
-	var sway: float = sin(_time * 3.0) * 3.0
+	var c := Color(monster.data.color, 0.92 * _alpha)
+	var sway: float = 0.0 if monster.seen else sin(_time * 3.0) * 3.0
 	# Tall, thin, bent: a shadow with too-long arms.
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-16, 0), Vector2(16, 0), Vector2(12 + sway, -60), Vector2(18 * f + sway, -86),
@@ -72,3 +79,19 @@ func _draw_eyes(at: Vector2, alpha: float, size: float) -> void:
 		var p: Vector2 = at + Vector2(dx * size, 0)
 		draw_circle(p, 9.0 * size, Color(EYE_COLOR, 0.12 * alpha))
 		draw_circle(p, 3.2 * size, Color(EYE_COLOR, alpha))
+
+
+## Trick marks: floating notes while it plays, speed streaks while it dashes.
+func _draw_trick() -> void:
+	var font: Font = ThemeDB.fallback_font
+	match monster.mood:
+		MonsterSim.Mood.TUNE:
+			for i: int in 3:
+				var t: float = fmod(_time * 0.8 + i / 3.0, 1.0)
+				var p := Vector2(20.0 + sin(t * 6.0 + i) * 14.0, -100.0 - t * 60.0)
+				draw_string(font, p, "♪", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.8, 0.5, (1.0 - t) * _alpha))
+		MonsterSim.Mood.DASH:
+			var back: float = -float(monster.body.face)
+			for i: int in 4:
+				var y: float = -20.0 - i * 18.0
+				draw_line(Vector2(back * 20.0, y), Vector2(back * (50.0 + i * 8.0), y), Color(1, 1, 1, 0.35 * _alpha), 2.0)

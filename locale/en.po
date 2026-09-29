@@ -574,3 +574,15 @@ msgstr "Unload"
 
 msgid "+%d места $%d"
 msgstr "+%d places $%d"
+
+msgid "Проснулся: %s!"
+msgstr "Awake: %s!"
+
+msgid "Тень слепа: идёт на звук и бросается на громкий. Замри — и она пройдёт мимо."
+msgstr "The Shadow is blind: she walks to sounds and lunges at loud ones. Freeze and she passes by."
+
+msgid "Скрипач слышит голоса. Когда он играет, ноги сами идут к нему — держитесь подальше."
+msgstr "The Fiddler hears voices. When he plays, your feet walk to him on their own: keep away."
+
+msgid "Хозяйка двигается, только когда на неё не смотрят. Рядом с ней гаснет свет."
+msgstr "The Mistress moves only when nobody looks at her. Lights die near her."

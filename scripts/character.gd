@@ -66,7 +66,7 @@ func _draw() -> void:
 	if not display_name.is_empty():
 		var font: Font = ThemeDB.fallback_font
 		draw_string(font, Vector2(-40, -70), display_name, HORIZONTAL_ALIGNMENT_CENTER, 80, 12, Color(1, 1, 1, 0.8))
-	if mover.item != null and mover.item.data.grips == 2 and mover.simulated:
+	if mover.item != null and mover.item.data.grips == 2:
 		# Pace pips while carrying together: partners compare them to walk in step.
 		var pips: int = Hud.pace_pips(mover.pace)
 		for i: int in Hud.PACE_PIPS:

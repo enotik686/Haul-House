@@ -15,7 +15,8 @@ func _world() -> Array:
 	var m: MoverState = sim.add_mover(Vector2(0, 0))
 	sim.add_item(box, Vector2(0, 0))
 	var monster := MonsterSim.new(shadow, sim, NavGraph.new(s))
-	return [sim, m, monster]
+	var list: Array[MonsterSim] = [monster]
+	return [sim, m, list]
 
 
 func test_window_keeps_last_seconds() -> void:

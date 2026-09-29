@@ -32,6 +32,8 @@ var last_replay: Dictionary = {}
 ## Network shift: peer ids in mover order (seat 0 = host). Set by the host when
 ## it starts a shift and sent to clients with "start"; drop-ins append.
 var seats: PackedInt32Array = PackedInt32Array()
+## Monsters living in the house this shift (the host decides by crew size).
+var shift_monsters: int = 1
 
 
 func _ready() -> void:
@@ -69,7 +71,7 @@ func start_net_shift(house: HouseData) -> void:
 	van_tool_ids = PackedStringArray()
 	for t: ToolData in SaveManager.company().van_tools():
 		van_tool_ids.append(String(t.id))
-	NetService.send(0, &"start", {"house": house.resource_path, "seats": seats, "rack": van_tool_ids}, true)
+	NetService.send(0, &"start", {"house": house.resource_path, "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size()}, true)
 	start_shift(house)
 
 
@@ -130,6 +132,7 @@ func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
 	if kind == &"start" and not NetService.is_host():
 		seats = data["seats"]
 		van_tool_ids = data.get("rack", PackedStringArray())
+		shift_monsters = data.get("monsters", 1)
 		start_shift(load(data["house"]) as HouseData)
 	elif kind == &"hub" and not NetService.is_host():
 		go_to_garage()

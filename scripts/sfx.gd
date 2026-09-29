@@ -36,6 +36,12 @@ static func stream(name: StringName) -> AudioStreamWAV:
 			s = _tone(210.0, 110.0, 0.7, 0.4, &"sine")
 		&"catch":
 			s = _mix([_tone(320.0, 70.0, 0.55, 0.6, &"square"), _noise(0.25, 0.5, 0.2)])
+		&"tune":
+			# A wobbly little waltz on a detuned fiddle.
+			s = _concat(_concat(_tone(392.0, 380.0, 0.35, 0.35, &"saw"), _tone(466.0, 450.0, 0.35, 0.35, &"saw")),
+				_concat(_tone(370.0, 360.0, 0.35, 0.35, &"saw"), _tone(311.0, 300.0, 0.7, 0.35, &"saw")))
+		&"dash":
+			s = _mix([_noise(0.45, 0.45, 0.5), _tone(90.0, 220.0, 0.45, 0.4, &"saw")])
 		&"trip":
 			s = _mix([_tone(160.0, 60.0, 0.22, 0.6, &"sine"), _noise(0.12, 0.3, 0.1)])
 		_:

@@ -7,7 +7,8 @@ const DT: float = 1.0 / 60.0
 
 var balance: GameBalance = load("res://resources/balance.tres") as GameBalance
 var house: HouseData = load("res://resources/houses/family_house.tres") as HouseData
-var shadow: MonsterData = load("res://resources/monsters/shadow.tres") as MonsterData
+## A plain chaser (the shadow without her trick): tests the base behavior.
+var shadow: MonsterData = _plain(load("res://resources/monsters/shadow.tres") as MonsterData)
 var box: ItemData = load("res://resources/items/box.tres") as ItemData
 
 
@@ -194,3 +195,9 @@ func test_peak_survives_decay() -> void:
 	assert_true(n.level < 100.0, "decay already ticked")
 	assert_near(n.take_peak(), 100.0, 0.001, "the peak still reaches the wake check")
 	assert_true(n.take_peak() < 100.0, "peak is consumed")
+
+
+static func _plain(d: MonsterData) -> MonsterData:
+	var p: MonsterData = d.duplicate()
+	p.blind = false
+	return p

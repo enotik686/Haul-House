@@ -6,3 +6,10 @@
 script = ExtResource("1")
 id = &"shadow"
 display_name = "Тень"
+blind = true
+hear_min = 2.0
+dash_trigger = 6.0
+dash_speed = 330.0
+search_time = 1.6
+color = Color(0.08, 0.09, 0.16, 1)
+trick_text = "Тень слепа: идёт на звук и бросается на громкий. Замри — и она пройдёт мимо."

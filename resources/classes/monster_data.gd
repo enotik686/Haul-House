@@ -36,6 +36,42 @@ extends Resource
 ## Knockback of a caught mover: x away from the monster, y up.
 @export var knockback: Vector2 = Vector2(240.0, 260.0)
 
+@export_group("Trick: blind hunter")
+## Blind: never sees players, walks to the last sound it heard (at least
+## hear_min after hearing multipliers) and dashes at dash_speed to a sound of
+## dash_trigger or more. Standing still and quiet next to it is safe.
+@export var blind: bool = false
+@export var hear_min: float = 2.0
+@export var dash_trigger: float = 6.0
+@export var dash_speed: float = 330.0
+## Sniffs around a spot this long before it gives up on it.
+@export var search_time: float = 1.6
+
+@export_group("Trick: charm")
+## Plays a tune for charm_play_time, rests charm_rest_time. While it plays it
+## stands still and every mover within charm_radius (walking distance) is
+## pulled towards it: their own input counts only charm_resist.
+@export var charm_radius: float = 0.0
+@export var charm_pull: float = 0.55
+@export_range(0.0, 1.0) var charm_resist: float = 0.35
+@export var charm_play_time: float = 3.5
+@export var charm_rest_time: float = 4.5
+
+@export_group("Trick: statue")
+## Moves only while nobody looks at it: a mover within look_range, roughly on
+## its level and facing it, freezes it. Unseen it is unseen_speed_mul faster.
+@export var freeze_when_seen: bool = false
+@export var look_range: float = 520.0
+@export var unseen_speed_mul: float = 1.0
+## Flashlights (and every light circle) within this range fade to light_kill_scale.
+@export var light_kill_radius: float = 0.0
+@export var light_kill_scale: float = 0.35
+
+@export_group("Look")
+@export var color: Color = Color(0.1, 0.1, 0.14)
+## Russian message id: a one-line hint on the monster, shown when it wakes.
+@export var trick_text: String = ""
+
 @export_group("Leave")
 ## Leaves when noise stays below leave_noise for leave_time seconds.
 @export var leave_noise: float = 10.0
