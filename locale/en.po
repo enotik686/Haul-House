@@ -151,3 +151,51 @@ msgstr "Bob tripped"
 
 msgid "Касса"
 msgstr "Cash"
+
+msgid "Сетевой тест"
+msgstr "Network test"
+
+msgid "Игрок %d"
+msgstr "Player %d"
+
+msgid "Адрес хоста"
+msgstr "Host address"
+
+msgid "Задержка %d мс"
+msgstr "Latency %d ms"
+
+msgid "Создать игру"
+msgstr "Host game"
+
+msgid "Подключиться"
+msgstr "Join"
+
+msgid "Начать смену"
+msgstr "Start shift"
+
+msgid "Назад"
+msgstr "Back"
+
+msgid "Ждём второго игрока…"
+msgstr "Waiting for a second player…"
+
+msgid "Подключаемся…"
+msgstr "Connecting…"
+
+msgid "Ошибка: %s"
+msgstr "Error: %s"
+
+msgid "Игроков в лобби: %d"
+msgstr "Players in lobby: %d"
+
+msgid "Не удалось подключиться"
+msgstr "Could not connect"
+
+msgid "Хост закрыл игру"
+msgstr "The host closed the game"
+
+msgid "A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Esc — пауза"
+msgstr "A/D — walk   W — take the stairs   Space — jump   E — grab/release   Esc — pause"
+
+msgid "Ждём хоста…"
+msgstr "Waiting for the host…"

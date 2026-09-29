@@ -23,7 +23,7 @@ Browser prototype (owner considers it bad: do NOT copy its code, layout or look;
 
 ```
 res://
-  autoloads/      EventBus, GameManager, NoiseManager, SaveManager, SettingsManager, SteamService, VoiceService, AudioBus
+  autoloads/      EventBus, AudioBus, SteamService, NetService, SettingsManager, SaveManager, GameManager, NoiseManager, VoiceService
   scenes/         main_menu/, lobby/, garage/, house/, results/, settings/, tests/
   scripts/        carry.gd, noise_source.gd, monster.gd, fog.gd, bot.gd, item.gd, character.gd, ...
   resources/
@@ -35,11 +35,12 @@ res://
 
 ## Dependency map (what depends on what)
 
-Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamService -> SettingsManager -> SaveManager -> GameManager -> NoiseManager -> VoiceService. An autoload may only call autoloads above it in `_ready()`.
+Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamService -> NetService -> SettingsManager -> SaveManager -> GameManager -> NoiseManager -> VoiceService. An autoload may only call autoloads above it in `_ready()`.
 
 - `EventBus`: signals only, depends on nothing. Everyone emits/listens here.
 - `AudioBus`: bus volumes and one-shot sounds. Used by SettingsManager.
 - `SteamService`: GodotSteam wrapper, no-op without Steam. Called by SaveManager (cloud hook).
+- `NetService`: transport (ENet now, Steam in Phase 6) behind `host()/join()/close()/send(to, kind, data, reliable)`, `received` signal; artificial `latency_ms`/`jitter_ms` on every received message (reliable stays ordered). Lifecycle on EventBus `net_*`.
 - `SettingsManager`: `user://settings.cfg`, applies volume/locale/window via AudioBus, emits `settings_changed`.
 - `SaveManager`: `user://save.json` <-> `SaveData` (JSON, not a Resource, so a save cannot carry scripts; `SaveData.migrate()` handles `save_version`). `record_shift(ShiftResult)` adds money and best score.
 - `GameManager`: loads `resources/balance.tres` (`GameBalance`), state MENU/SHIFT/RESULTS, `start_shift(HouseData)` switches to `HouseData.scene`, on `shift_ended` stores the result and calls SaveManager.
@@ -54,6 +55,8 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 - Fog: `Fog` (`scripts/fog.gd` + `assets/shaders/fog.gdshader`) dims rooms (`Backdrop/Rooms/*` rects) without players, light circle per player; `MonsterView` BODY (under fog, only in lit rooms) and EYES (above fog: eyes in the dark, blinking in the attic while asleep); `NoiseRing` for every loud sound >= `ring_min_noise`.
 - `House` (`scripts/house.gd`, root of `scenes/house/*.tscn`): builds `WalkSurfaces` from `Floors/*`, `Stairs/*`, `Walls/*` Line2D, delivery rect from `Van/DeliveryZone`, spawns items from `HouseData`, feeds input to `CarrySim`, turns `events` into EventBus signals, runs the shift clock, emits `shift_ended`. Views: `Character` (MoverState), `Item` (ItemState), `Hud` (money, dawn, noise, pause, result).
 - Controls (InputMap in project.godot): move_left/right A D, climb W (hold at a stair foot), jump Space, grab E, call_bot Q, pause Esc; gamepad too.
+- Network (Phase 5, host authoritative): `NetShift` (`scripts/net/net_shift.gd`, child of `House` when online). Host simulates items, monster, noise, money, clock and sends snapshots 30/s + reliable events; clients move their own mover locally, send only its state and explicit grab/release requests (`CarrySim.request_grab`, idempotent). `CarrySim.authority=false` on clients: no noise/damage/delivery, only poses items held by a local mover. Remote movers/items go through `SnapshotBuffer` (`scripts/net/snapshot_buffer.gd`, 100 ms interpolation delay). The host computes remote step noise itself. `House` applies net state before reading input (a grant and a click in one frame must agree). Lobby: `scenes/lobby` (host/join 127.0.0.1, latency preset).
+- `tools/net_test.gd`: two-process acceptance test (host + client driven by Bob's brain carry a sofa up the stairs, both log per-frame velocity change of the sofa to `user://net_test_<role>.json`). Run host then client: `godot --headless --path . --max-fps 60 -s res://tools/net_test.gd -- role=host latency=150` and `... role=client latency=150` (add `shot=<png>@9` without --headless for a picture).
 - `tools/screenshot.gd`: run a scene with scripted input and save a PNG (`godot --path . -s res://tools/screenshot.gd -- scene=... out=... time=... press="move_right@0-2;grab@2-2.1" noise=100@3`).
 
 ## Running and testing
@@ -97,7 +100,7 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 
 ## Progress (keep this up to date!)
 
-**Current phase: 5 (Network test).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests. Phase 3 done 2026-09-29: NoiseModel (decay, creaks, peak), NavGraph, MonsterSim (wake, chase across floors, catch, leave), fog of war shader by room, monster body/eyes, noise rings, HUD monster state, 32 headless tests. Phase 4 done 2026-09-29: BotData + BotBrain (Bob takes the free end, keeps spacing up and down stairs, trips, follows, Q summon, lets go after the player), speech bubbles, results scene with per-item damage list and record, 40 headless tests.
+**Current phase: 6 (Steam).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests. Phase 3 done 2026-09-29: NoiseModel (decay, creaks, peak), NavGraph, MonsterSim (wake, chase across floors, catch, leave), fog of war shader by room, monster body/eyes, noise rings, HUD monster state, 32 headless tests. Phase 4 done 2026-09-29: BotData + BotBrain (Bob takes the free end, keeps spacing up and down stairs, trips, follows, Q summon, lets go after the player), speech bubbles, results scene with per-item damage list and record, 40 headless tests.
 
 Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 
@@ -106,7 +109,7 @@ Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 - [x] Phase 2: Solo core
 - [x] Phase 3: Noise and monster
 - [x] Phase 4: Bob and results
-- [ ] Phase 5: Network test
+- [x] Phase 5: Network test
 - [ ] Phase 6: Steam
 - [ ] Phase 7: Voice
 - [ ] Phase 8: Content

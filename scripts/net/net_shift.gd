@@ -1,0 +1,242 @@
+class_name NetShift
+extends Node
+## Network glue for one shift, child of House when NetService is online.
+## Host authoritative, as the design says:
+##   - The host simulates items, the monster, noise, money and the clock and
+##     sends snapshots (SEND_RATE per second, unreliable) plus gameplay events
+##     (reliable) to every client.
+##   - Each client moves its own mover locally (no input delay) and sends only
+##     that state; grab/release become requests the host carries out. The host
+##     computes the client's step noise itself: clients are never trusted for
+##     noise or item positions.
+##   - Everything remote is shown through SnapshotBuffer: sampled INTERP_DELAY
+##     in the past so uneven packet arrival never shows as jitter. An item the
+##     client holds is posed locally between its own hand and the partner's
+##     smoothed hand, so it stays glued to the client's hands.
+
+const SEND_RATE: float = 30.0
+const INTERP_DELAY: float = 0.1
+## Snapshot strides (floats / ints per mover or item).
+const MOVER_F: int = 8
+const ITEM_F: int = 11
+
+## Gameplay events the host forwards to clients (for rings, toasts, popups).
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"woke", &"left", &"caught"]
+
+var house: House
+var sim: CarrySim
+var is_host: bool = false
+## Mover index controlled on this machine.
+var local_index: int = 0
+## peer id -> mover index
+var mover_of: Dictionary[int, int] = {}
+
+var _send_timer: float = 0.0
+var _snaps := SnapshotBuffer.new()
+## Host: peer id -> SnapshotBuffer of that client's own mover.
+var _states: Dictionary[int, SnapshotBuffer] = {}
+var _pending_events: Array[Dictionary] = []
+
+
+func setup(p_house: House, peers: PackedInt32Array) -> void:
+	house = p_house
+	sim = house.sim
+	is_host = NetService.is_host()
+	for i: int in peers.size():
+		mover_of[peers[i]] = i
+		if peers[i] != 1:
+			var buf := SnapshotBuffer.new()
+			buf.delay = INTERP_DELAY
+			_states[peers[i]] = buf
+	local_index = mover_of.get(NetService.my_id(), 0)
+	_snaps.delay = INTERP_DELAY
+	sim.authority = is_host
+	for i: int in sim.movers.size():
+		sim.movers[i].simulated = i == local_index
+	NetService.received.connect(_on_received)
+
+
+## Before sim.step: write remote state into the sim.
+func pre_step() -> void:
+	var t: float = NetService.now()
+	if is_host:
+		for peer: int in _states:
+			var s: Dictionary = _states[peer].sample(t)
+			if not s.is_empty():
+				_apply_mover(sim.movers[mover_of[peer]], s["a"]["s"], s["b"]["s"], s["k"], 0)
+		return
+	_apply_snapshot(t)
+
+
+## After sim.step: send our part, forward events.
+func post_step(delta: float) -> void:
+	if is_host:
+		for e: Dictionary in sim.events:
+			_queue_event(e)
+		for e: Dictionary in house.monster.events:
+			_queue_event(e)
+	else:
+		# Client: grab/release are requests to the host.
+		for e: Dictionary in sim.events:
+			if e["type"] == &"grab_request":
+				NetService.send(1, &"grab", {"hold": e["hold"]}, true)
+	_send_timer -= delta
+	if _send_timer > 0.0:
+		return
+	_send_timer = 1.0 / SEND_RATE
+	if is_host:
+		NetService.send(0, &"snap", _snapshot(), false)
+		if not _pending_events.is_empty():
+			NetService.send(0, &"events", _pending_events.duplicate(), true)
+			_pending_events.clear()
+	else:
+		var m: MoverState = sim.movers[local_index]
+		NetService.send(1, &"state", {"t": NetService.now(), "s": _mover_floats(m)}, false)
+
+
+## Host: tells clients the shift is over (with stats only the host knows).
+func send_end(won: bool) -> void:
+	if is_host:
+		NetService.send(0, &"end", {"won": won, "wakes": house.monster.wakes, "stuns": house.monster.catches}, true)
+
+
+func _queue_event(e: Dictionary) -> void:
+	var type: StringName = e["type"]
+	if type == &"noise":
+		# Only sounds that draw a ring matter to clients; the level comes in snapshots.
+		if e["loud"] and e["amount"] >= GameManager.balance.ring_min_noise:
+			_pending_events.append(e)
+	elif FORWARD.has(type):
+		_pending_events.append(e)
+
+
+func _on_received(from: int, kind: StringName, data: Variant) -> void:
+	match kind:
+		&"state":
+			if is_host and _states.has(from):
+				_states[from].push(data["t"], NetService.now(), data)
+		&"grab":
+			if is_host and mover_of.has(from):
+				sim.request_grab(sim.movers[mover_of[from]], data["hold"])
+		&"snap":
+			if not is_host:
+				_snaps.push(data["t"], NetService.now(), data)
+		&"events":
+			if not is_host:
+				_on_events(data)
+		&"end":
+			if not is_host:
+				house.monster.wakes = data["wakes"]
+				house.monster.catches = data["stuns"]
+				house.finish_from_host(data["won"])
+
+
+func _on_events(list: Array) -> void:
+	var typed: Array[Dictionary] = []
+	for e: Dictionary in list:
+		typed.append(e)
+		if e["type"] == &"caught" and e["mover"] == local_index:
+			# The host caught us: stun and knock back our own mover here.
+			var m: MoverState = sim.movers[local_index]
+			var data: MonsterData = house.house.monster
+			var side: float = signf(m.pos.x - house.monster.body.pos.x)
+			m.stun = data.stun_time
+			m.vel = Vector2(side * data.knockback.x, -data.knockback.y)
+			m.grounded = false
+			m.on_stairs = false
+	house.dispatch(typed)
+
+
+# --- snapshots ---------------------------------------------------------------
+
+
+func _snapshot() -> Dictionary:
+	var mf := PackedFloat32Array()
+	var mh := PackedInt32Array()
+	for m: MoverState in sim.movers:
+		mf.append_array(_mover_floats(m))
+		mf.append(m.stun)
+		mh.append(m.item.id if m.item != null else -1)
+		mh.append(m.grip)
+	var itf := PackedFloat32Array()
+	var ith := PackedInt32Array()
+	for it: ItemState in sim.items:
+		itf.append_array([it.center.x, it.center.y, it.angle, it.base.x, it.base.y, it.integrity,
+			it.tension, it.free_end.x, it.free_end.y, float(it.dragging), float(it.delivered)])
+		ith.append(it.holders[0])
+		ith.append(it.holders[1])
+	var mo: MoverState = house.monster.body
+	return {
+		"t": NetService.now(), "m": mf, "mh": mh, "i": itf, "ih": ith,
+		"mo": PackedFloat32Array([float(house.monster.active), mo.pos.x, mo.pos.y, mo.face, float(mo.on_stairs)]),
+		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left,
+	}
+
+
+func _mover_floats(m: MoverState) -> PackedFloat32Array:
+	return PackedFloat32Array([m.pos.x, m.pos.y, m.vel.x, m.vel.y, m.face, float(m.on_stairs), float(m.grounded)])
+
+
+## Writes a mover sampled between two states; floats start at `at` in each array.
+func _apply_mover(m: MoverState, a: PackedFloat32Array, b: PackedFloat32Array, k: float, at: int) -> void:
+	m.prev_x = m.pos.x
+	m.pos = Vector2(lerpf(a[at], b[at], k), lerpf(a[at + 1], b[at + 1], k))
+	m.vel = Vector2(b[at + 2], b[at + 3])
+	m.face = 1 if b[at + 4] >= 0.0 else -1
+	m.on_stairs = b[at + 5] > 0.5
+	m.grounded = b[at + 6] > 0.5
+
+
+func _apply_snapshot(t: float) -> void:
+	var s: Dictionary = _snaps.sample(t)
+	if s.is_empty():
+		return
+	var a: Dictionary = s["a"]
+	var b: Dictionary = s["b"]
+	var k: float = s["k"]
+	var latest: Dictionary = _snaps.latest()
+
+	# Remote movers: smoothed. Who holds what: from the newest snapshot.
+	var mf_a: PackedFloat32Array = a["m"]
+	var mf_b: PackedFloat32Array = b["m"]
+	var mh: PackedInt32Array = latest["mh"]
+	for i: int in sim.movers.size():
+		var m: MoverState = sim.movers[i]
+		if i != local_index and (i + 1) * MOVER_F <= mf_b.size() and (i + 1) * MOVER_F <= mf_a.size():
+			_apply_mover(m, mf_a, mf_b, k, i * MOVER_F)
+			m.stun = mf_b[i * MOVER_F + 7]
+		var item_id: int = mh[i * 2]
+		m.item = sim.items[item_id] if item_id >= 0 else null
+		m.grip = mh[i * 2 + 1]
+
+	var if_a: PackedFloat32Array = a["i"]
+	var if_b: PackedFloat32Array = b["i"]
+	var if_l: PackedFloat32Array = latest["i"]
+	var ih: PackedInt32Array = latest["ih"]
+	for j: int in sim.items.size():
+		var it: ItemState = sim.items[j]
+		it.holders[0] = ih[j * 2]
+		it.holders[1] = ih[j * 2 + 1]
+		var o: int = j * ITEM_F
+		it.integrity = if_l[o + 5]
+		it.delivered = if_l[o + 10] > 0.5
+		if sim.held_locally(it):
+			continue
+		it.center = Vector2(lerpf(if_a[o], if_b[o], k), lerpf(if_a[o + 1], if_b[o + 1], k))
+		it.angle = lerp_angle(if_a[o + 2], if_b[o + 2], k)
+		it.base = Vector2(lerpf(if_a[o + 3], if_b[o + 3], k), lerpf(if_a[o + 4], if_b[o + 4], k))
+		it.tension = if_b[o + 6]
+		it.free_end = Vector2(lerpf(if_a[o + 7], if_b[o + 7], k), lerpf(if_a[o + 8], if_b[o + 8], k))
+		it.dragging = if_b[o + 9] > 0.5
+
+	var mo_a: PackedFloat32Array = a["mo"]
+	var mo_b: PackedFloat32Array = b["mo"]
+	var body: MoverState = house.monster.body
+	house.monster.active = mo_b[0] > 0.5
+	body.pos = Vector2(lerpf(mo_a[1], mo_b[1], k), lerpf(mo_a[2], mo_b[2], k))
+	body.face = 1 if mo_b[3] >= 0.0 else -1
+	body.on_stairs = mo_b[4] > 0.5
+
+	NoiseManager.set_level(latest["n"])
+	sim.money = latest["$"]
+	house.time_left = latest["tl"]

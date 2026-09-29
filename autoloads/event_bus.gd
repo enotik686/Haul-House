@@ -32,4 +32,11 @@ signal money_changed(amount: int)
 # Settings
 signal settings_changed
 
+# Network session (NetService)
+signal net_peer_joined(peer_id: int)
+signal net_peer_left(peer_id: int)
+signal net_connected
+signal net_failed
+signal net_closed
+
 @warning_ignore_restore("unused_signal")

@@ -1,0 +1,205 @@
+extends SceneTree
+## Phase 5 acceptance test: two processes on one PC carry a sofa up the stairs
+## through NetService with artificial latency, and both measure how smoothly
+## the sofa moves on their screen.
+##
+##   godot --headless --path . --max-fps 60 -s res://tools/net_test.gd -- role=host latency=150
+##   godot --headless --path . --max-fps 60 -s res://tools/net_test.gd -- role=client latency=150
+##
+## Host: grabs the right end, then walks up the stairs holding "climb".
+## Client: driven by Bob's brain (no trips): takes the left end via a grab
+## request and keeps the spacing through the network.
+## Writes user://net_test_<role>.json and prints a summary.
+## Jitter metric: per-frame change of the sofa's velocity (px/s). Smooth
+## carrying stays small; a snap or stutter shows as a spike.
+
+const HOUSE: String = "res://tests/fixtures/net_stairs_house.tres"
+## A velocity change above this within one frame counts as a visible jerk.
+const SPIKE: float = 90.0
+
+var role: String = "host"
+var latency: float = 150.0
+var duration: float = 26.0
+## Optional screenshot "path@seconds" (needs a window, not --headless).
+var shot_path: String = ""
+var shot_time: float = -1.0
+
+## Untyped on purpose: this script loads before the autoloads exist, and the
+## House class refers to them.
+var _house: Node2D
+var _bob: BotBrain
+var _state: String = "approach"
+var _t: float = 0.0
+var _started: bool = false
+var _samples: Array = []
+var _prev_center: Vector2 = Vector2.INF
+var _prev_vel: Vector2 = Vector2.INF
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		var kv: PackedStringArray = arg.split("=", true, 1)
+		if kv.size() == 2:
+			match kv[0]:
+				"role":
+					role = kv[1]
+				"latency":
+					latency = kv[1].to_float()
+				"time":
+					duration = kv[1].to_float()
+				"shot":
+					var sp: PackedStringArray = kv[1].rsplit("@", true, 1)
+					shot_path = sp[0]
+					shot_time = sp[1].to_float()
+	# Never hang: give up well after the test should be over.
+	create_timer(duration + 45.0).timeout.connect(func() -> void:
+		print("[%s] TIMEOUT" % role)
+		quit(2))
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	var net: Node = root.get_node(^"NetService")
+	net.set(&"latency_ms", latency)
+	net.set(&"jitter_ms", latency * 0.2)
+	var bus: Node = root.get_node(^"EventBus")
+	if role == "host":
+		net.call(&"host")
+		await bus.net_peer_joined
+		await create_timer(0.5).timeout
+		net.call(&"send", 0, &"start", {"house": HOUSE}, true)
+		root.get_node(^"GameManager").call(&"start_shift", load(HOUSE))
+	else:
+		for attempt: int in 50:
+			net.call(&"join", "127.0.0.1")
+			var ok: bool = await _wait_connected(bus)
+			if ok:
+				break
+			await create_timer(0.3).timeout
+		var start: Array = await net.received
+		root.get_node(^"GameManager").call(&"start_shift", load(start[2]["house"]))
+	while current_scene == null or not current_scene.has_method(&"finish_from_host"):
+		await process_frame
+	_house = current_scene as Node2D
+	await process_frame
+	if role == "host":
+		_house.set(&"autopilot", _host_pilot)
+	else:
+		var data: BotData = (_balance().bot as BotData).duplicate()
+		data.trip_interval_min = 1e9
+		data.trip_interval_max = 1e9
+		var sim: CarrySim = _house.get(&"sim")
+		_bob = BotBrain.new(data, sim, _house.get(&"nav"), _house.get(&"player"), sim.movers[0], 5)
+		_house.set(&"autopilot", _client_pilot)
+	_started = true
+	print("[%s] started, latency %d ms" % [role, latency])
+
+
+func _balance() -> GameBalance:
+	return root.get_node(^"GameManager").get(&"balance")
+
+
+func _wait_connected(bus: Node) -> bool:
+	var result: Array = [false, false]
+	var on_ok := func() -> void:
+		result[0] = true
+		result[1] = true
+	var on_fail := func() -> void:
+		result[1] = true
+	bus.net_connected.connect(on_ok, CONNECT_ONE_SHOT)
+	bus.net_failed.connect(on_fail, CONNECT_ONE_SHOT)
+	var waited: float = 0.0
+	while not result[1] and waited < 3.0:
+		await process_frame
+		waited += 1.0 / 60.0
+	if bus.net_connected.is_connected(on_ok):
+		bus.net_connected.disconnect(on_ok)
+	if bus.net_failed.is_connected(on_fail):
+		bus.net_failed.disconnect(on_fail)
+	return result[0]
+
+
+func _host_pilot(h: Node2D, _dt: float) -> void:
+	var p: MoverState = h.get(&"player")
+	var sim: CarrySim = h.get(&"sim")
+	var sofa: ItemState = sim.items[0]
+	p.move = 0.0
+	p.climb = false
+	p.grab = false
+	match _state:
+		"approach":
+			var gx: float = sim.grip_pos(sofa, 1).x
+			if absf(p.pos.x - gx) > 3.0:
+				p.move = signf(gx - p.pos.x) * (1.0 if absf(p.pos.x - gx) > 20.0 else 0.3)
+			else:
+				p.grab = true
+				_state = "wait"
+		"wait":
+			if sofa.holder_count() == 2:
+				_state = "carry"
+		"carry":
+			p.move = 1.0
+			p.climb = true
+			if p.pos.y <= -279.0 and p.pos.x > 1000.0:
+				_state = "done"
+
+
+func _client_pilot(_h: Node2D, dt: float) -> void:
+	_bob.think(dt)
+
+
+func _process(delta: float) -> bool:
+	if not _started:
+		return false
+	_t += delta
+	var sofa: ItemState = (_house.get(&"sim") as CarrySim).items[0]
+	var held: bool = sofa.holder_count() == 2
+	var c: Vector2 = sofa.center
+	if _prev_center != Vector2.INF and delta > 0.0:
+		var v: Vector2 = (c - _prev_center) / delta
+		if _prev_vel != Vector2.INF:
+			_samples.append({"t": _t, "held": held, "dv": (v - _prev_vel).length(), "x": c.x, "y": c.y,
+				"moving": v.length() > 20.0})
+		_prev_vel = v
+	_prev_center = c
+	if shot_time >= 0.0 and _t >= shot_time:
+		shot_time = -1.0
+		root.get_viewport().get_texture().get_image().save_png(shot_path)
+		print("[%s] screenshot %s" % [role, shot_path])
+	if _t >= duration:
+		_report()
+		return true
+	return false
+
+
+func _report() -> void:
+	var dvs: Array[float] = []
+	var spikes: int = 0
+	var carried_time: float = 0.0
+	var prev_t: float = 0.0
+	for s: Dictionary in _samples:
+		var step: float = s["t"] - prev_t
+		prev_t = s["t"]
+		if not (s["held"] and s["moving"]):
+			continue
+		carried_time += step
+		dvs.append(s["dv"])
+		if s["dv"] > SPIKE:
+			spikes += 1
+	dvs.sort()
+	var pct := func(p: float) -> float: return dvs[mini(dvs.size() - 1, floori(p * dvs.size()))] if not dvs.is_empty() else -1.0
+	var sofa: ItemState = (_house.get(&"sim") as CarrySim).items[0]
+	var summary: Dictionary = {
+		"role": role, "latency_ms": latency, "carried_moving_s": carried_time,
+		"frames": dvs.size(), "dv_p50": pct.call(0.5), "dv_p95": pct.call(0.95), "dv_p99": pct.call(0.99),
+		"dv_max": dvs.back() if not dvs.is_empty() else -1.0, "spikes": spikes,
+		"end_center": [sofa.center.x, sofa.center.y], "holders": sofa.holder_count(),
+		"host_state": _state,
+	}
+	var path: String = "user://net_test_%s.json" % role
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"summary": summary, "samples": _samples}))
+	f.close()
+	print("[%s] RESULT %s" % [role, JSON.stringify(summary)])
+	print("[%s] samples: %s" % [role, ProjectSettings.globalize_path(path)])

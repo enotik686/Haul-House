@@ -9,6 +9,9 @@ var prev_x: float = 0.0
 ## 1 = facing right, -1 = facing left.
 var face: int = 1
 var grounded: bool = true
+## False for movers driven by the network (their state is written from
+## snapshots); CarrySim then skips their input and physics.
+var simulated: bool = true
 ## True while walking on a staircase (see WalkSurfaces for the 2.5D rule).
 var on_stairs: bool = false
 var item: ItemState = null

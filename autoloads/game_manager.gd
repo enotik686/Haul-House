@@ -7,6 +7,7 @@ enum State { MENU, SHIFT, RESULTS }
 const BALANCE_PATH: String = "res://resources/balance.tres"
 const MAIN_MENU_SCENE: String = "res://scenes/main_menu/main_menu.tscn"
 const RESULTS_SCENE: String = "res://scenes/results/results.tscn"
+const LOBBY_SCENE: String = "res://scenes/lobby/lobby.tscn"
 
 var balance: GameBalance
 var state: State = State.MENU
@@ -34,6 +35,11 @@ func show_results() -> void:
 	state = State.RESULTS
 	get_tree().paused = false
 	get_tree().change_scene_to_file(RESULTS_SCENE)
+
+
+func go_to_lobby() -> void:
+	state = State.MENU
+	get_tree().change_scene_to_file(LOBBY_SCENE)
 
 
 func go_to_menu() -> void:

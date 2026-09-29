@@ -14,6 +14,9 @@ const COL_DANGER := Color(1.0, 0.35, 0.3)
 const COL_OK := Color(0.36, 0.84, 0.63)
 const TOAST_TIME: float = 3.4
 
+## False in network games: the pause menu opens but the world keeps running.
+var pause_tree: bool = true
+
 var _money: Label
 var _money_max: Label
 var _time: Label
@@ -108,7 +111,8 @@ func toast(text: String, color: Color = COL_INK) -> void:
 
 func show_pause(on: bool) -> void:
 	_pause.visible = on
-	get_tree().paused = on
+	if pause_tree:
+		get_tree().paused = on
 	if on:
 		(_pause.find_child("Resume", true, false) as Button).grab_focus()
 

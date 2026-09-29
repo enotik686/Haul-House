@@ -6,29 +6,55 @@ extends Node2D
 
 ## Tension above this makes the item visibly shake.
 const SHAKE_FROM: float = 0.35
+## A pose jump this much larger than the item's own motion explains (lifted
+## off the floor, a late network correction) is eased out over a few frames.
+const SNAP_EASE_FROM: float = 6.0
+const SNAP_EASE_RATE: float = 22.0
 
 var state: ItemState
 
 var _time: float = 0.0
+## Visual offset left by a snap, decays to zero.
+var _offset: Vector2 = Vector2.ZERO
+var _angle_offset: float = 0.0
+var _last_target: Vector2 = Vector2.INF
+var _last_angle: float = 0.0
+## Distance moved last frame: motion that grows smoothly (a fall) is never eased.
+var _last_step: float = 0.0
 
 
 func setup(p_state: ItemState) -> void:
 	state = p_state
-	_sync()
+	_sync(0.0)
 
 
 func _process(delta: float) -> void:
 	if state == null:
 		return
 	_time += delta
-	_sync()
+	_sync(delta)
 	queue_redraw()
 
 
-func _sync() -> void:
+func _sync(delta: float) -> void:
 	visible = not state.delivered
-	position = state.center
-	rotation = state.angle
+	var target: Vector2 = state.center
+	if delta > 0.0 and _last_target != Vector2.INF:
+		var step: float = target.distance_to(_last_target)
+		if step > SNAP_EASE_FROM + _last_step * 2.0:
+			# Keep showing it where it was and let the offset fade.
+			_offset += _last_target - target
+			_angle_offset += angle_difference(state.angle, _last_angle)
+			_last_step = 0.0
+		else:
+			_last_step = step
+		var fade: float = exp(-delta * SNAP_EASE_RATE)
+		_offset *= fade
+		_angle_offset *= fade
+	_last_target = target
+	_last_angle = state.angle
+	position = target + _offset
+	rotation = state.angle + _angle_offset
 	if state.tension > SHAKE_FROM:
 		position.x += sin(_time * 60.0) * 1.3 * state.tension
 

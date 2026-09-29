@@ -71,14 +71,27 @@ func _build(r: ShiftResult) -> void:
 
 	var again := _button(tr("Ещё раз"))
 	again.pressed.connect(_on_again)
-	again.disabled = GameManager.current_house == null
+	# In a network game only the host restarts, for everyone.
+	again.disabled = GameManager.current_house == null or (NetService.is_online() and not NetService.is_host())
+	if NetService.is_online() and not NetService.is_host():
+		again.text = tr("Ждём хоста…")
 	var menu := _button(tr("В меню"))
-	menu.pressed.connect(GameManager.go_to_menu)
+	menu.pressed.connect(func() -> void:
+		NetService.close()
+		GameManager.go_to_menu())
+	NetService.received.connect(_on_net)
 	(menu if again.disabled else again).grab_focus()
 
 
 func _on_again() -> void:
+	if NetService.is_host():
+		NetService.send(0, &"start", {"house": GameManager.current_house.resource_path}, true)
 	GameManager.start_shift(GameManager.current_house)
+
+
+func _on_net(_from: int, kind: StringName, data: Variant) -> void:
+	if kind == &"start" and not NetService.is_host():
+		GameManager.start_shift(load(data["house"]) as HouseData)
 
 
 func _add(c: Control) -> void:

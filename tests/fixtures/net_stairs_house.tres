@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="HouseData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/house_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/monsters/shadow.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/items/sofa.tres" id="3"]
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/house/family_house.tscn" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"net_stairs_test"
+display_name = "Сетевой тест"
+scene = ExtResource("5")
+monster = ExtResource("2")
+shift_duration = 120.0
+items = Array[ExtResource("4")]([ExtResource("3")])
+item_positions = PackedVector2Array(150, 0)
+first_creak_time = 999.0
+creak_interval_min = 999.0
+creak_interval_max = 999.0

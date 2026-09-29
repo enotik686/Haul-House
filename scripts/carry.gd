@@ -25,7 +25,14 @@ var money: int = 0
 ##   thud: position, speed              scrape: position
 ##   damage: item, amount, integrity    grip_broken: item, position
 ##   delivered: item, value
+##   grab_request: mover, hold  (only without authority: ask the host to grab
+##                  (hold = true) or release (hold = false); repeats are harmless)
 var events: Array[Dictionary] = []
+## Network authority. The host (and solo) owns items, noise, damage and
+## delivery. A client sim (authority = false) only moves its own movers and
+## poses the items they hold; everything else comes from host snapshots, and
+## grab/release become `grab_request` events for the host.
+var authority: bool = true
 
 
 func _init(p_balance: GameBalance, p_surfaces: WalkSurfaces) -> void:
@@ -56,15 +63,21 @@ func add_item(data: ItemData, floor_point: Vector2) -> ItemState:
 func step(dt: float) -> void:
 	events.clear()
 	for m: MoverState in movers:
-		_step_mover(m, dt)
+		if m.simulated:
+			_step_mover(m, dt)
+		else:
+			# Remote movers are moved by the network; the host still hears their steps.
+			_step_noise(m, dt)
 	for it: ItemState in items:
 		if it.delivered:
+			continue
+		if not authority and not held_locally(it):
 			continue
 		if it.is_held():
 			_pose_held(it, dt)
 		else:
 			_step_free(it, dt)
-		if not it.delivered and delivery_zone.has_point(it.center):
+		if authority and not it.delivered and delivery_zone.has_point(it.center):
 			_deliver(it)
 
 
@@ -142,6 +155,17 @@ func try_grab(m: MoverState) -> bool:
 	return true
 
 
+## Host side of a client's grab_request. Explicit and idempotent: a request
+## repeated while the answer is still on its way changes nothing.
+func request_grab(m: MoverState, hold: bool) -> void:
+	if m.stun > 0.0:
+		return
+	if hold and m.item == null:
+		try_grab(m)
+	elif not hold and m.item != null:
+		release(m)
+
+
 func release(m: MoverState) -> void:
 	var it: ItemState = m.item
 	if it == null:
@@ -171,7 +195,9 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	if m.stun > 0.0:
 		m.stun -= dt
 	if edges.y == 1 and m.stun <= 0.0:
-		if m.item != null:
+		if not authority:
+			events.append({"type": &"grab_request", "mover": m.id, "hold": m.item == null})
+		elif m.item != null:
 			release(m)
 		else:
 			try_grab(m)
@@ -207,7 +233,11 @@ func _step_mover(m: MoverState, dt: float) -> void:
 
 	if landing > balance.carry_land_speed and m.item != null:
 		_noise(balance.carry_land_noise, m.pos, true)
-	# Heavy steps: continuous, quiet noise (does not reset decay), x on stairs.
+	_step_noise(m, dt)
+
+
+## Heavy steps: continuous, quiet noise (does not reset decay), x on stairs.
+func _step_noise(m: MoverState, dt: float) -> void:
 	if m.item != null and m.grounded and absf(m.vel.x) > balance.step_noise_min_speed:
 		var mul_stairs: float = balance.stairs_step_noise_mul if m.on_stairs else 1.0
 		_noise(m.item.data.carry_noise_per_sec * mul_stairs * dt, m.pos, false)
@@ -302,7 +332,7 @@ func _pose_held(it: ItemState, dt: float) -> void:
 			m1.pos.x -= sx * excess * 0.5 * k
 			it.tension = clampf(excess / (ideal * 0.5), 0.0, 1.0)
 		# Past tension_break x ideal the grip tears and the item falls.
-		if dist > ideal * balance.tension_break:
+		if authority and dist > ideal * balance.tension_break:
 			var at: Vector2 = it.center
 			release(m0)
 			release(m1)
@@ -441,9 +471,17 @@ func _deliver(it: ItemState) -> void:
 
 
 func _noise(amount: float, at: Vector2, loud: bool) -> void:
-	if amount <= 0.0:
+	if amount <= 0.0 or not authority:
 		return
 	events.append({"type": &"noise", "amount": amount, "position": at, "loud": loud})
+
+
+## True when a mover simulated here holds the item (a client poses those itself).
+func held_locally(it: ItemState) -> bool:
+	for h: int in it.holders:
+		if h >= 0 and movers[h].simulated:
+			return true
+	return false
 
 
 ## Folds an angle into (-PI/2, PI/2]: a bar has no "front", only a tilt.

@@ -17,7 +17,8 @@ extends Node2D
 ##   AtticEyes           Marker2D, sleeping monster's eyes
 ##   Fog, Overlay (noise rings, monster eyes), Hints, Camera2D, Hud
 
-const PLAYER_COLOR := Color(0.31, 0.63, 1.0)
+## Player colors by seat: blue, red, yellow, violet (green is Bob's).
+const PLAYER_COLORS: Array[Color] = [Color(0.31, 0.63, 1.0), Color(1.0, 0.37, 0.43), Color(1.0, 0.82, 0.3), Color(0.72, 0.5, 1.0)]
 
 ## Used when the scene is run directly (F6 / MCP) without GameManager.
 @export_file("*.tres") var fallback_house: String = "res://resources/houses/family_house.tres"
@@ -32,6 +33,11 @@ var bob: BotBrain
 var _bob_view: Character
 var time_left: float = 0.0
 var over: bool = false
+## Network glue; null in solo.
+var net: NetShift
+## Dev/test hook: when valid, called as autopilot.call(self, delta) every physics
+## step instead of reading Input for the local player.
+var autopilot: Callable
 var _last_done: Array[bool] = []
 
 @onready var _actors: Node2D = $Actors
@@ -72,12 +78,22 @@ func _ready() -> void:
 	body.name = "MonsterBody"
 	_actors.add_child(body)
 
-	player = sim.add_mover(sim.respawn_point)
-	var pv := Character.new()
-	pv.name = "Player"
-	_actors.add_child(pv)
-	pv.setup(player, PLAYER_COLOR, "")
-	if balance.bot != null:
+	var peers: PackedInt32Array = NetService.peer_ids() if NetService.is_online() else PackedInt32Array([0])
+	for i: int in peers.size():
+		var m: MoverState = sim.add_mover(sim.respawn_point + Vector2(-45.0 * i, 0.0))
+		var view := Character.new()
+		view.name = "Player%d" % (i + 1)
+		_actors.add_child(view)
+		view.setup(m, PLAYER_COLORS[i % PLAYER_COLORS.size()], "" if peers.size() == 1 else tr("Игрок %d") % (i + 1))
+	player = sim.movers[0]
+	if NetService.is_online():
+		net = NetShift.new()
+		net.name = "NetShift"
+		add_child(net)
+		net.setup(self, peers)
+		player = sim.movers[net.local_index]
+		_hud.pause_tree = false
+	elif balance.bot != null:
 		var bob_body: MoverState = sim.add_mover(sim.respawn_point + Vector2(-45.0, 0.0))
 		bob = BotBrain.new(balance.bot, sim, nav, bob_body, player)
 		_bob_view = Character.new()
@@ -96,7 +112,10 @@ func _ready() -> void:
 	eyes.name = "MonsterEyes"
 	_overlay.add_child(eyes)
 	eyes.setup(monster, _fog, MonsterView.Mode.EYES, sleep_at)
-	NoiseManager.begin_shift(house, _markers(^"CreakPoints"))
+	if net == null or net.is_host:
+		NoiseManager.begin_shift(house, _markers(^"CreakPoints"))
+	else:
+		NoiseManager.reset()
 	EventBus.noise_emitted.connect(_on_noise_emitted)
 	EventBus.house_creaked.connect(_on_house_creaked)
 
@@ -110,32 +129,48 @@ func _ready() -> void:
 	_hud.menu_pressed.connect(_on_menu)
 	time_left = house.shift_duration
 	_refresh_hud()
-	_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Q — позвать Боба   Esc — пауза"))
+	if bob != null:
+		_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Q — позвать Боба   Esc — пауза"))
+	else:
+		_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Esc — пауза"))
 	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
 
 
 func _physics_process(delta: float) -> void:
 	if over:
 		return
-	player.move = Input.get_axis(&"move_left", &"move_right")
-	player.climb = Input.is_action_pressed(&"climb")
-	player.jump = Input.is_action_pressed(&"jump")
-	player.grab = Input.is_action_pressed(&"grab")
+	# Remote state first, so input (and bots) decide on what this frame shows.
+	if net != null:
+		net.pre_step()
+	if autopilot.is_valid():
+		autopilot.call(self, delta)
+	else:
+		player.move = Input.get_axis(&"move_left", &"move_right")
+		player.climb = Input.is_action_pressed(&"climb")
+		player.jump = Input.is_action_pressed(&"jump")
+		player.grab = Input.is_action_pressed(&"grab")
 	if bob != null:
 		if Input.is_action_just_pressed(&"call_bot"):
 			bob.summon()
 		bob.think(delta)
 	sim.step(delta)
-	monster.step(delta, NoiseManager.level)
-	if monster.can_wake(NoiseManager.model.take_peak()):
-		monster.wake(_markers(^"MonsterSpawns"))
-		# Waking takes the edge off: noise drops so players get a chance.
-		NoiseManager.set_level(house.monster.noise_after_wake)
-	# Catches release items inside sim, so both lists go out after both steps.
-	_dispatch(sim.events)
-	_dispatch(monster.events)
+	var authority: bool = net == null or net.is_host
+	if authority:
+		monster.step(delta, NoiseManager.level)
+		if monster.can_wake(NoiseManager.model.take_peak()):
+			monster.wake(_markers(^"MonsterSpawns"))
+			# Waking takes the edge off: noise drops so players get a chance.
+			NoiseManager.set_level(house.monster.noise_after_wake)
+		# Catches release items inside sim, so both lists go out after both steps.
+		dispatch(sim.events)
+		dispatch(monster.events)
 	if bob != null:
-		_dispatch(bob.events)
+		dispatch(bob.events)
+	if net != null:
+		net.post_step(delta)
+	if not authority:
+		# Clients get the clock and the end of the shift from the host.
+		return
 
 	time_left = maxf(0.0, time_left - delta)
 	EventBus.shift_time_changed.emit(time_left)
@@ -210,7 +245,9 @@ static func _points(root: Node2D, line: Line2D) -> PackedVector2Array:
 	return out
 
 
-func _dispatch(events: Array[Dictionary]) -> void:
+## Turns sim/monster events into EventBus signals, toasts and popups. Also
+## called by NetShift with events forwarded from the host.
+func dispatch(events: Array[Dictionary]) -> void:
 	for e: Dictionary in events:
 		match e["type"]:
 			&"noise":
@@ -243,8 +280,16 @@ func _dispatch(events: Array[Dictionary]) -> void:
 					_popup(e["position"] + Vector2(0, -40), "-$%d" % e["fine"], Hud.COL_DANGER)
 
 
+## Client side: the host ended the shift.
+func finish_from_host(won: bool) -> void:
+	if not over:
+		_finish(won)
+
+
 func _finish(won: bool) -> void:
 	over = true
+	if net != null:
+		net.send_end(won)
 	var r := ShiftResult.new()
 	r.house_id = house.id
 	r.won = won
@@ -313,7 +358,8 @@ func _draw_hints() -> void:
 	var p: Vector2 = sim.grip_pos(sim.items[found.x], found.y)
 	var pulse: float = 1.0 + sin(Time.get_ticks_msec() * 0.006) * 0.12
 	var reach: bool = sim.nearest_free_grip(player, GameManager.balance.grab_radius).x >= 0
-	var c: Color = PLAYER_COLOR if reach else Color(PLAYER_COLOR, 0.45)
+	var base: Color = PLAYER_COLORS[player.id % PLAYER_COLORS.size()]
+	var c: Color = base if reach else Color(base, 0.45)
 	_hints.draw_arc(p, 15.0 * pulse, 0.0, TAU, 24, c, 2.5)
 	var font: Font = ThemeDB.fallback_font
 	_hints.draw_rect(Rect2(p + Vector2(-9, -42), Vector2(18, 18)), Color(0.035, 0.05, 0.11, 0.85))
@@ -361,6 +407,9 @@ func _on_house_creaked(_at: Vector2) -> void:
 	if house.shift_duration - time_left > house.first_creak_time:
 		_hud.toast(tr("Где-то в доме скрипнуло…"), Hud.COL_LAMP)
 
+
 func _on_menu() -> void:
 	get_tree().paused = false
+	if net != null:
+		NetService.close()
 	GameManager.go_to_menu()
