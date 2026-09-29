@@ -541,3 +541,36 @@ msgstr "You are in a friend's crew. Gear is in the van during the shift."
 
 msgid "Ждём, пока хост начнёт смену…"
 msgstr "Waiting for the host to start the shift…"
+
+msgid "E — повесить: %s"
+msgstr "E — hang back: %s"
+
+msgid "E — взять: %s"
+msgstr "E — take: %s"
+
+msgid "Руки заняты: не больше %d"
+msgstr "Hands full: %d at most"
+
+msgid "СНАРЯЖЕНИЕ %d/%d"
+msgstr "GEAR %d/%d"
+
+msgid "— возьми у фургона (E)"
+msgstr "— take it at the van (E)"
+
+msgid "Снаряжение в фургоне: %d из %d мест. На смене каждый берёт у фургона до %d."
+msgstr "Gear in the van: %d of %d places. On a shift everyone takes up to %d at the van."
+
+msgid "(в фургоне %d из %d)"
+msgstr "(%d of %d in the van)"
+
+msgid "Ещё $%d"
+msgstr "Another $%d"
+
+msgid "Погрузить в фургон"
+msgstr "Load into the van"
+
+msgid "Выгрузить"
+msgstr "Unload"
+
+msgid "+%d места $%d"
+msgstr "+%d places $%d"

@@ -18,10 +18,9 @@ const REPLAY_SCENE: String = "res://scenes/replay/replay.tscn"
 var balance: GameBalance
 ## Houses and tools on offer.
 var catalog: Catalog
-## Tools the local player brings (combined, from the company loadout; null = none).
-var selected_tool: ToolData:
-	get:
-		return SaveManager.company().loadout()
+## Tool ids hanging on the van's gear rack this shift (from the company, or
+## the host's van in an online shift). Every player takes gear there.
+var van_tool_ids: PackedStringArray = PackedStringArray()
 ## House picked in the menu (solo Play and the host's network start).
 var selected_house: HouseData
 var state: State = State.MENU
@@ -52,6 +51,10 @@ func _ready() -> void:
 
 func start_shift(house: HouseData) -> void:
 	get_tree().paused = false
+	if not NetService.is_online() or NetService.is_host():
+		van_tool_ids = PackedStringArray()
+		for t: ToolData in SaveManager.company().van_tools():
+			van_tool_ids.append(String(t.id))
 	current_house = house
 	state = State.SHIFT
 	SteamService.set_rich_presence("status", tr("В смене: %s") % tr(house.display_name))
@@ -63,7 +66,10 @@ func start_shift(house: HouseData) -> void:
 ## Host: starts `house` for everyone in the session.
 func start_net_shift(house: HouseData) -> void:
 	seats = NetService.peer_ids()
-	NetService.send(0, &"start", {"house": house.resource_path, "seats": seats}, true)
+	van_tool_ids = PackedStringArray()
+	for t: ToolData in SaveManager.company().van_tools():
+		van_tool_ids.append(String(t.id))
+	NetService.send(0, &"start", {"house": house.resource_path, "seats": seats, "rack": van_tool_ids}, true)
 	start_shift(house)
 
 
@@ -123,6 +129,7 @@ func go_to_menu() -> void:
 func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
 	if kind == &"start" and not NetService.is_host():
 		seats = data["seats"]
+		van_tool_ids = data.get("rack", PackedStringArray())
 		start_shift(load(data["house"]) as HouseData)
 	elif kind == &"hub" and not NetService.is_host():
 		go_to_garage()

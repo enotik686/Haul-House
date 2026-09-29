@@ -28,9 +28,15 @@ extends Resource
 @export var slip_ratio: float = 1.45
 ## A dropped corner hits the floor: noise and a little damage (x fragility).
 @export var corner_drop_noise: float = 7.0
+## Extra spacing before a slip when a holder is remote: the host sees remote
+## movers a latency + interpolation late, so a pair in step looks stretched.
+@export var slip_net_slack: float = 90.0
 @export var corner_drop_damage: float = 3.0
 ## Speed multiplier when one mover drags a 2-grip item alone.
 @export var drag_speed_mul: float = 0.55
+## Van gear rack: reach of a hook (feet distance) and tools one mover may carry.
+@export var rack_reach: float = 24.0
+@export var max_tools_per_mover: int = 4
 ## Radius in which a mover can reach a grip point.
 @export var grab_radius: float = 54.0
 

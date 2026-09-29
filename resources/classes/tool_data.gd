@@ -7,6 +7,8 @@ extends Resource
 @export var display_name: String = ""
 @export var description: String = ""
 @export var icon: Texture2D
+## Placeholder look on the van rack and in hands until icons exist.
+@export var color: Color = Color(0.8, 0.8, 0.85)
 @export var shop_price: int = 100
 
 @export_group("Effects")

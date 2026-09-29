@@ -1,5 +1,5 @@
 extends TestCase
-## Company progression: the week, rent, shop, unlocks, loadout, save migration.
+## Company progression: the week, rent, shop, unlocks, van gear, save migration.
 
 var catalog: Catalog = load("res://resources/catalog.tres") as Catalog
 
@@ -48,25 +48,27 @@ func test_houses_unlock_by_week() -> void:
 	assert_true(not c.house_unlocked(catalog.house_by_id(&"mansion")), "mansion from week 3")
 
 
-func test_shop_and_loadout() -> void:
+func test_shop_and_van() -> void:
 	var c := Company.new(SaveData.new(), catalog)
 	var rags: ToolData = catalog.tool_by_id(&"rags")
 	var light: ToolData = catalog.tool_by_id(&"flashlight")
 	assert_true(not c.buy_tool(rags), "no money, no rags")
-	c.save.money = 1000
-	assert_true(c.buy_tool(rags) and c.buy_tool(light))
-	assert_true(not c.buy_tool(rags), "cannot buy twice")
-	assert_eq(c.save.money, 1000 - rags.shop_price - light.shop_price)
-	c.toggle_equipped(&"rags")
-	c.toggle_equipped(&"flashlight")
-	assert_eq(c.save.equipped_tools, [&"flashlight"] as Array[StringName], "one slot: the newest tool stays")
 	c.save.money = 5000
+	assert_true(c.buy_tool(rags) and c.buy_tool(light) and c.buy_tool(light))
+	assert_eq(c.owned_count(&"flashlight"), 2, "copies")
+	assert_eq(c.save.money, 5000 - rags.shop_price - light.shop_price * 2)
+	assert_eq(c.van_tools().size(), 3, "bought tools go into the van")
+	assert_true(c.unload_tool(&"flashlight"))
+	assert_eq(c.loaded_count(&"flashlight"), 1)
+	assert_true(c.load_tool(&"flashlight"))
+	assert_true(not c.load_tool(&"flashlight"), "only owned copies")
+	for i: int in 3:
+		c.buy_tool(rags)
+	assert_true(not c.buy_tool(rags), "max copies")
+	assert_eq(c.van_tools().size(), c.van_slots(), "the van is full")
+	var slots: int = c.van_slots()
 	assert_true(c.buy_van_upgrade(), "bigger van")
-	c.toggle_equipped(&"rags")
-	var both: ToolData = c.loadout()
-	assert_near(both.step_noise_mul, rags.step_noise_mul * light.step_noise_mul, 0.0001, "effects combine")
-	assert_near(both.light_radius_mul, light.light_radius_mul, 0.0001)
-	assert_near(catalog.tools_by_ids(String(both.id)).speed_mul, both.speed_mul, 0.0001, "rebuilt from ids")
+	assert_eq(c.van_slots(), slots + catalog.economy.van_slots_per_level)
 
 
 func test_cosmetics_cost_once() -> void:

@@ -61,34 +61,43 @@ func _rebuild() -> void:
 	if not GameManager.selected_house.rule_text.is_empty():
 		_col.add_child(_label(tr(GameManager.selected_house.rule_text), 13, COL_MUTE, false))
 
-	# Tools: each has an upside and a price in noise or speed.
-	_col.add_child(_label(tr("Инструменты (слотов: %d)") % _company.tool_slots(), 13, COL_MUTE, false))
+	# Tools: each has an upside and a price in noise or speed. Every copy is
+	# one physical tool; loaded ones hang on the van rack for the whole crew.
+	_col.add_child(_label(tr("Снаряжение в фургоне: %d из %d мест. На смене каждый берёт у фургона до %d.") % [
+		save.equipped_tools.size(), _company.van_slots(), GameManager.balance.max_tools_per_mover], 13, COL_MUTE, false))
 	for t: ToolData in catalog.tools:
 		var row := HBoxContainer.new()
-		var info := _label(tr(t.display_name) + " — " + tr(t.description), 14, COL_INK, false)
+		var owned: int = _company.owned_count(t.id)
+		var text: String = tr(t.display_name) + " — " + tr(t.description)
+		if owned > 0:
+			text += "   " + tr("(в фургоне %d из %d)") % [_company.loaded_count(t.id), owned]
+		var info := _label(text, 14, COL_INK, false)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(info)
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(150, 34)
-		if not _company.owns_tool(t.id):
-			b.text = tr("Купить $%d") % t.shop_price
-			b.disabled = save.money < t.shop_price
-			b.pressed.connect(func() -> void: _do(_company.buy_tool(t)))
-		elif save.equipped_tools.has(t.id):
-			b.text = tr("Снять")
-			b.pressed.connect(func() -> void:
-				_company.toggle_equipped(t.id)
-				_do(true))
-		else:
-			b.text = tr("Взять")
-			b.pressed.connect(func() -> void:
-				_company.toggle_equipped(t.id)
-				_do(true))
-		row.add_child(b)
+		var buy := Button.new()
+		buy.custom_minimum_size = Vector2(130, 34)
+		buy.text = tr("Купить $%d") % t.shop_price if owned == 0 else tr("Ещё $%d") % t.shop_price
+		buy.disabled = save.money < t.shop_price or owned >= catalog.economy.max_tool_copies
+		buy.pressed.connect(func() -> void: _do(_company.buy_tool(t)))
+		row.add_child(buy)
+		var put := Button.new()
+		put.custom_minimum_size = Vector2(44, 34)
+		put.text = "+"
+		put.tooltip_text = tr("Погрузить в фургон")
+		put.disabled = _company.loaded_count(t.id) >= owned or save.equipped_tools.size() >= _company.van_slots()
+		put.pressed.connect(func() -> void: _do(_company.load_tool(t.id)))
+		row.add_child(put)
+		var unload := Button.new()
+		unload.custom_minimum_size = Vector2(44, 34)
+		unload.text = "−"
+		unload.tooltip_text = tr("Выгрузить")
+		unload.disabled = _company.loaded_count(t.id) == 0
+		unload.pressed.connect(func() -> void: _do(_company.unload_tool(t.id)))
+		row.add_child(unload)
 		_col.add_child(row)
 
-	# Van: more tool slots.
+	# Van: more room for gear.
 	var van_row := HBoxContainer.new()
 	var van_info := _label(tr("Фура, уровень %d") % save.van_level, 14, COL_INK, false)
 	van_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -100,7 +109,7 @@ func _rebuild() -> void:
 		van.text = tr("Максимум")
 		van.disabled = true
 	else:
-		van.text = tr("+1 слот $%d") % price
+		van.text = tr("+%d места $%d") % [catalog.economy.van_slots_per_level, price]
 		van.disabled = save.money < price
 		van.pressed.connect(func() -> void: _do(_company.buy_van_upgrade()))
 	van_row.add_child(van)

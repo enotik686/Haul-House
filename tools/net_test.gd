@@ -103,6 +103,8 @@ func _run() -> void:
 		var data: BotData = (_balance().bot as BotData).duplicate()
 		data.trip_interval_min = 1e9
 		data.trip_interval_max = 1e9
+		# In step with the host, who walks at full pace.
+		data.pace = 1.0
 		var sim: CarrySim = _house.get(&"sim")
 		_bob = BotBrain.new(data, sim, _house.get(&"nav"), _house.get(&"player"), sim.movers[0], 5)
 		_house.set(&"autopilot", _client_pilot)

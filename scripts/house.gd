@@ -30,6 +30,9 @@ const SKY_NIGHT := Color(0.063, 0.102, 0.243)
 const SKY_DAWN := Color(0.94, 0.6, 0.38)
 ## Voice gain between two players who both carry a radio, anywhere in the house.
 const RADIO_GAIN: float = 0.85
+## Gear rack: gap after the van and distance between hooks.
+const RACK_GAP: float = 10.0
+const RACK_SPACING: float = 38.0
 ## Shared camera on one screen: margin around both players, farthest zoom.
 const COUCH_MARGIN := Vector2(220.0, 200.0)
 const COUCH_MIN_ZOOM: float = 0.5
@@ -91,6 +94,10 @@ func _ready() -> void:
 		house = load(fallback_house) as HouseData
 		GameManager.current_house = house
 		GameManager.state = GameManager.State.SHIFT
+		# Direct run (F6 / MCP): a van with one of every tool, to try them.
+		GameManager.van_tool_ids = PackedStringArray()
+		for t: ToolData in GameManager.catalog.tools:
+			GameManager.van_tool_ids.append(String(t.id))
 	get_tree().paused = false
 	var balance: GameBalance = GameManager.balance
 	var surfaces: WalkSurfaces = build_surfaces(self)
@@ -107,6 +114,7 @@ func _ready() -> void:
 		_actors.add_child(view)
 		view.setup(state)
 
+	_build_rack(zone)
 	nav = NavGraph.new(surfaces)
 	monster = MonsterSim.new(house.monster, sim, nav)
 	var body := MonsterView.new()
@@ -127,13 +135,11 @@ func _ready() -> void:
 	for i: int in peers.size():
 		add_seat(peers.size() > 1)
 	player = sim.movers[0]
-	player.tool = GameManager.selected_tool
 	set_cap(0, SaveManager.data.cap)
 	local_players = [player]
 	_prefixes = PackedStringArray([""])
 	if couch:
 		local_players.append(sim.movers[1])
-		sim.movers[1].tool = GameManager.selected_tool
 		_prefixes = PackedStringArray(["p1_", "p2_"])
 	if replaying:
 		_setup_replay()
@@ -144,7 +150,6 @@ func _ready() -> void:
 		net.setup(self, peers)
 		player = sim.movers[net.local_index]
 		local_players = [player]
-		player.tool = GameManager.selected_tool
 		set_cap(net.local_index, SaveManager.data.cap)
 		_hud.pause_tree = false
 	elif balance.bot != null and not couch:
@@ -560,6 +565,8 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_mark_highlight()
 				var who: String = seat_names()[e["mover"]]
 				_hud.toast(tr("Не в ногу! Угол упал у: %s") % who, Hud.COL_DANGER)
+			&"gear":
+				_sfx(&"grab", sim.movers[e["mover"]].pos + Vector2(0, -40), -10.0)
 			&"grip_broken":
 				EventBus.grip_broken.emit(e["item"])
 				_mark_highlight()
@@ -641,6 +648,11 @@ func _refresh_hud() -> void:
 		done.append(it.delivered)
 	if _hud_items_changed(done):
 		_hud.set_items(colors, done)
+	if sim.rack != null:
+		var names: PackedStringArray = []
+		for t: ToolData in sim.rack.tools_of(player.id):
+			names.append(tr(t.display_name))
+		_hud.set_gear(names, sim.rack.max_per_mover)
 
 
 func _hud_items_changed(done: Array[bool]) -> bool:
@@ -665,20 +677,42 @@ func _popup(at: Vector2, text: String, color: Color) -> void:
 	tw.tween_callback(l.queue_free)
 
 
-## Ring + key over the nearest free grip the player can take.
 func _draw_hints() -> void:
-	if player == null or player.item != null or over or not replay_clip.is_empty():
+	if over or not replay_clip.is_empty():
 		return
-	var found: Vector2i = sim.nearest_free_grip(player, GameManager.balance.grip_hint_radius)
+	for m: MoverState in local_players:
+		if m.item == null and m.present:
+			_draw_hint(m)
+
+
+## Ring + key over the nearest free grip a player can take, or the van hook
+## in front of them (take a tool / hang one back).
+func _draw_hint(m: MoverState) -> void:
+	var base: Color = PLAYER_COLORS[m.id % PLAYER_COLORS.size()]
+	var font: Font = ThemeDB.fallback_font
+	var found: Vector2i = sim.nearest_free_grip(m, GameManager.balance.grip_hint_radius)
 	if found.x < 0:
+		var hook: int = sim.rack.hook_near(m.pos, GameManager.balance.rack_reach, m.id) if sim.rack != null else -1
+		if hook < 0:
+			return
+		var t: ToolData = sim.rack.tools[hook]
+		var text: String
+		if sim.rack.holders[hook] == m.id:
+			text = tr("E — повесить: %s") % tr(t.display_name)
+		elif sim.rack.count_of(m.id) >= sim.rack.max_per_mover:
+			text = tr("Руки заняты: не больше %d") % sim.rack.max_per_mover
+		else:
+			text = tr("E — взять: %s") % tr(t.display_name)
+		var at: Vector2 = sim.rack.spots[hook] + Vector2(0, RackView.HOOK_Y - 40)
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0
+		_hints.draw_rect(Rect2(at + Vector2(-w * 0.5, -16), Vector2(w, 22)), Color(0.035, 0.05, 0.11, 0.85))
+		_hints.draw_string(font, at + Vector2(-w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_CENTER, w, 13, base)
 		return
 	var p: Vector2 = sim.grip_pos(sim.items[found.x], found.y)
 	var pulse: float = 1.0 + sin(Time.get_ticks_msec() * 0.006) * 0.12
-	var reach: bool = sim.nearest_free_grip(player, GameManager.balance.grab_radius).x >= 0
-	var base: Color = PLAYER_COLORS[player.id % PLAYER_COLORS.size()]
+	var reach: bool = sim.nearest_free_grip(m, GameManager.balance.grab_radius).x >= 0
 	var c: Color = base if reach else Color(base, 0.45)
 	_hints.draw_arc(p, 15.0 * pulse, 0.0, TAU, 24, c, 2.5)
-	var font: Font = ThemeDB.fallback_font
 	_hints.draw_rect(Rect2(p + Vector2(-9, -42), Vector2(18, 18)), Color(0.035, 0.05, 0.11, 0.85))
 	_hints.draw_string(font, p + Vector2(-9, -28), "E", HORIZONTAL_ALIGNMENT_CENTER, 18, 13, c)
 
@@ -739,3 +773,23 @@ func _on_menu() -> void:
 		GameManager.leave_online()
 	else:
 		GameManager.go_to_menu()
+
+
+## Gear rack right behind the van: the tools the company loaded, one hook each.
+func _build_rack(zone: Control) -> void:
+	var list: Array[ToolData] = []
+	for id: String in GameManager.van_tool_ids:
+		var t: ToolData = GameManager.catalog.tool_by_id(StringName(id))
+		if t != null:
+			list.append(t)
+	if list.is_empty():
+		return
+	sim.rack = ToolRack.new()
+	var from_x: float = zone.global_position.x + zone.size.x + RACK_GAP
+	sim.rack.setup(list, from_x, from_x + RACK_SPACING * (list.size() + 1), sim.respawn_point.y,
+		GameManager.balance.max_tools_per_mover)
+	var view := RackView.new()
+	view.name = "Rack"
+	_actors.add_child(view)
+	_actors.move_child(view, 0)
+	view.setup(sim.rack)

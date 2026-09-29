@@ -2,7 +2,7 @@ class_name Company
 extends RefCounted
 ## The moving company over time (pure, works on SaveData): the week of shifts
 ## and the garage rent, the shop (tools, van, caps), which houses take us.
-## Player power never grows; choice does: more houses, more tool slots, looks.
+## Player power never grows; choice does: more houses, more gear in the van, looks.
 
 var save: SaveData
 var catalog: Catalog
@@ -58,42 +58,61 @@ func house_unlocked(h: HouseData) -> bool:
 	return h.min_week <= save.best_week
 
 
+## Tools are physical: every bought copy is one tool; loaded into the van it
+## hangs on the gear rack during a shift, where anyone in the crew takes it.
+func owned_count(id: StringName) -> int:
+	return save.unlocked_tools.count(id)
+
+
 func owns_tool(id: StringName) -> bool:
 	return save.unlocked_tools.has(id)
 
 
+func loaded_count(id: StringName) -> int:
+	return save.equipped_tools.count(id)
+
+
+## Buys one more copy (up to EconomyData.max_tool_copies); it goes into the
+## van if there is room.
 func buy_tool(t: ToolData) -> bool:
-	if t == null or owns_tool(t.id) or save.money < t.shop_price:
+	if t == null or owned_count(t.id) >= economy.max_tool_copies or save.money < t.shop_price:
 		return false
 	save.money -= t.shop_price
 	save.unlocked_tools.append(t.id)
+	load_tool(t.id)
 	return true
 
 
-func tool_slots() -> int:
-	return economy.tool_slots(save.van_level)
+## Places in the van (the gear rack in the house).
+func van_slots() -> int:
+	return economy.van_slots(save.van_level)
 
 
-## Equips or unequips an owned tool; the oldest one drops when slots are full.
-func toggle_equipped(id: StringName) -> void:
-	if save.equipped_tools.has(id):
-		save.equipped_tools.erase(id)
-		return
-	if not owns_tool(id):
-		return
+## Loads one owned copy into the van. False if none is left or the van is full.
+func load_tool(id: StringName) -> bool:
+	if loaded_count(id) >= owned_count(id) or save.equipped_tools.size() >= van_slots():
+		return false
 	save.equipped_tools.append(id)
-	while save.equipped_tools.size() > tool_slots():
-		save.equipped_tools.remove_at(0)
+	return true
 
 
-## The loadout as one ToolData (combined effects), null for none.
-func loadout() -> ToolData:
-	var list: Array[ToolData] = []
-	for id: StringName in save.equipped_tools.slice(0, tool_slots()):
-		var t: ToolData = catalog.tool_by_id(id)
-		if t != null and owns_tool(id):
-			list.append(t)
-	return ToolData.combine(list)
+func unload_tool(id: StringName) -> bool:
+	if not save.equipped_tools.has(id):
+		return false
+	save.equipped_tools.erase(id)
+	return true
+
+
+## What hangs on the van's rack this shift, in shop order.
+func van_tools() -> Array[ToolData]:
+	var out: Array[ToolData] = []
+	for t: ToolData in catalog.tools:
+		for n: int in mini(loaded_count(t.id), owned_count(t.id)):
+			if out.size() < van_slots():
+				out.append(t)
+	return out
+
+
 
 
 func van_upgrade_price() -> int:

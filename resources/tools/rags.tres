@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"rags"
+color = Color(0.62, 0.78, 0.9, 1)
 display_name = "Тряпки на ноги"
 description = "Шаги тише. Идёшь медленнее."
 shop_price = 90

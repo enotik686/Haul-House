@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"flashlight"
+color = Color(1, 0.86, 0.4, 1)
 display_name = "Фонарь"
 description = "Свет дальше. Но на свет идут."
 shop_price = 150

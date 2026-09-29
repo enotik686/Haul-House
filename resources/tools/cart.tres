@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"cart"
+color = Color(0.55, 0.6, 0.7, 1)
 display_name = "Тележка"
 description = "Быстрее по ровному. По лестнице плохо и громко."
 shop_price = 200

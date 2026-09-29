@@ -8,17 +8,22 @@ extends Resource
 ## Rent for week 1, then + rent_growth each week.
 @export var rent_base: int = 600
 @export var rent_growth: int = 250
-## Van upgrade prices; each level adds one tool slot for the crew.
+## Van upgrade prices; each level adds van_slots_per_level places for gear.
 @export var van_upgrade_prices: PackedInt32Array = PackedInt32Array([900, 2200])
+## Van places (gear rack hooks) at level 0, and more per upgrade.
+@export var van_base_slots: int = 4
+@export var van_slots_per_level: int = 2
+## Copies of one tool the company may own.
+@export var max_tool_copies: int = 4
 
 
 func rent_for_week(week: int) -> int:
 	return rent_base + rent_growth * maxi(0, week - 1)
 
 
-## Tool slots per player at a van level (0 = the starting van).
-func tool_slots(van_level: int) -> int:
-	return 1 + van_level
+## Gear rack places at a van level (0 = the starting van).
+func van_slots(van_level: int) -> int:
+	return van_base_slots + van_slots_per_level * van_level
 
 
 func van_upgrade_price(van_level: int) -> int:

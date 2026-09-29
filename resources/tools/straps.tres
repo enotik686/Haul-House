@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"straps"
+color = Color(0.95, 0.45, 0.3, 1)
 display_name = "Ремни"
 description = "Хватка держит дольше. Волочение громче."
 shop_price = 120

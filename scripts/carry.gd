@@ -28,6 +28,8 @@ var money: int = 0
 ##   spill: item, position              chime: item, position
 ##   grab_request: mover, hold  (only without authority: ask the host to grab
 ##                  (hold = true) or release (hold = false); repeats are harmless)
+##   gear: mover, hook, hold    (took / hung back a tool on the van rack)
+##   gear_request: mover, hook, hold  (without authority, like grab_request)
 var events: Array[Dictionary] = []
 ## Network authority. The host (and solo) owns items, noise, damage and
 ## delivery. A client sim (authority = false) only moves its own movers and
@@ -36,6 +38,8 @@ var events: Array[Dictionary] = []
 var authority: bool = true
 ## Random timing of item specials (clock chimes). Seed it for repeatable tests.
 var rng := RandomNumberGenerator.new()
+## Gear rack on the van (null = no gear in this shift).
+var rack: ToolRack
 
 
 func _init(p_balance: GameBalance, p_surfaces: WalkSurfaces) -> void:
@@ -175,6 +179,21 @@ func request_grab(m: MoverState, hold: bool) -> void:
 		release(m)
 
 
+## Host side of taking / hanging back a tool (idempotent, see ToolRack).
+func request_gear(m: MoverState, hook: int, hold: bool) -> void:
+	if rack == null or m.stun > 0.0:
+		return
+	if rack.set_held(hook, m.id, hold):
+		apply_gear(m)
+		events.append({"type": &"gear", "mover": m.id, "hook": hook, "hold": hold})
+
+
+## A mover's tool = everything it took from the rack, combined.
+func apply_gear(m: MoverState) -> void:
+	if rack != null:
+		m.tool = ToolData.combine(rack.tools_of(m.id))
+
+
 func release(m: MoverState) -> void:
 	var it: ItemState = m.item
 	if it == null:
@@ -206,7 +225,17 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	if m.stun > 0.0:
 		m.stun -= dt
 	if edges.y == 1 and m.stun <= 0.0:
-		if not authority:
+		# Grab: an item grip first; empty hands and no grip near = the van rack.
+		var hook: int = -1
+		if m.item == null and rack != null and nearest_free_grip(m, balance.grab_radius).x < 0:
+			hook = rack.hook_near(m.pos, balance.rack_reach, m.id)
+		if hook >= 0:
+			var hold: bool = rack.holders[hook] != m.id
+			if authority:
+				request_gear(m, hook, hold)
+			else:
+				events.append({"type": &"gear_request", "mover": m.id, "hook": hook, "hold": hold})
+		elif not authority:
 			events.append({"type": &"grab_request", "mover": m.id, "hold": m.item == null})
 		elif m.item != null:
 			release(m)
@@ -386,7 +415,8 @@ func _pose_held(it: ItemState, dt: float) -> void:
 		# about a third stretches the bar past slip_ratio and the one lagging
 		# behind loses their end. That corner hits the floor; the other carrier
 		# keeps the item and drags it.
-		if authority and dist > ideal * balance.slip_ratio * grip_mul:
+		var slack: float = 0.0 if m0.simulated and m1.simulated else balance.slip_net_slack
+		if authority and dist > ideal * balance.slip_ratio * grip_mul + slack:
 			var lag: MoverState = _laggard(m0, m1)
 			var corner: Vector2 = grip_pos(it, lag.grip)
 			release(lag)

@@ -29,6 +29,7 @@ var _monster_active: bool = false
 var _chips: HBoxContainer
 var _status: Label
 var _pace: Label
+var _gear: Label
 var _toasts: VBoxContainer
 var _pause: Control
 
@@ -93,6 +94,14 @@ func set_items(colors: Array[Color], delivered: Array[bool]) -> void:
 		chip.custom_minimum_size = Vector2(26, 18)
 		chip.color = COL_OK if delivered[i] else colors[i]
 		_chips.add_child(chip)
+
+
+## Tools taken from the van rack ("gear 2/4: ...").
+func set_gear(names: PackedStringArray, most: int) -> void:
+	var text: String = tr("СНАРЯЖЕНИЕ %d/%d") % [names.size(), most]
+	text += ": " + ", ".join(names) if not names.is_empty() else "  " + tr("— возьми у фургона (E)")
+	if _gear.text != text:
+		_gear.text = text
 
 
 ## Walking pace (mouse wheel) as pips: slow ... full.
@@ -171,6 +180,10 @@ func _build() -> void:
 	money_col.add_child(_money)
 	_chips = HBoxContainer.new()
 	money_col.add_child(_chips)
+	_gear = _label("", 12, COL_MUTE)
+	_gear.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_gear.custom_minimum_size.x = 220
+	money_col.add_child(_gear)
 
 	# Dawn
 	var spacer_l := Control.new()
