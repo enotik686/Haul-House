@@ -109,6 +109,11 @@ extends Resource
 ## Helper bot in solo shifts.
 @export var bot: BotData
 
+@export_group("Voice")
+## Proximity chat: full volume up to this distance, silent at voice_max_distance.
+@export var voice_full_distance: float = 160.0
+@export var voice_max_distance: float = 900.0
+
 @export_group("Fog")
 @export var light_radius: float = 230.0
 @export_range(0.0, 1.0) var dim_other_rooms: float = 0.9

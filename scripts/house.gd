@@ -39,6 +39,10 @@ var net: NetShift
 ## step instead of reading Input for the local player.
 var autopilot: Callable
 var _last_done: Array[bool] = []
+## Character view per mover (index = mover id).
+var _views: Array[Character] = []
+## Remote players'"'"' voices by peer id (network shifts only).
+var _voices: Dictionary[int, VoiceSpeaker] = {}
 
 @onready var _actors: Node2D = $Actors
 @onready var _hints: Node2D = $Hints
@@ -188,6 +192,7 @@ func _process(_delta: float) -> void:
 		if m.present:
 			feet.append(m.pos)
 	_fog.update_players(feet)
+	_update_voices()
 	if _bob_view != null:
 		_bob_view.bubble = tr(bob.bubble) if not bob.bubble.is_empty() else ""
 	_hints.queue_redraw()
@@ -202,7 +207,34 @@ func add_seat(named: bool = true) -> MoverState:
 	view.name = "Player%d" % (i + 1)
 	_actors.add_child(view)
 	view.setup(m, PLAYER_COLORS[i % PLAYER_COLORS.size()], tr("Игрок %d") % (i + 1) if named else "")
+	_views.append(view)
 	return m
+
+
+## Proximity voice for a remote player: plays at their mover (NetShift calls this).
+func add_voice(peer_id: int, mover: MoverState) -> void:
+	if _voices.has(peer_id):
+		return
+	var speaker := VoiceSpeaker.new()
+	speaker.name = "Voice%d" % peer_id
+	speaker.peer_id = peer_id
+	speaker.mover = mover
+	add_child(speaker)
+	_voices[peer_id] = speaker
+	VoiceService.register_speaker(peer_id, speaker)
+
+
+## Voice loudness per listener: distance and rooms (a wall = silence).
+func _update_voices() -> void:
+	var b: GameBalance = GameManager.balance
+	var my_room: int = _fog.room_of(player.pos)
+	for peer: int in _voices:
+		var s: VoiceSpeaker = _voices[peer]
+		var m: MoverState = s.mover
+		s.gain = VoiceMath.proximity_gain(player.pos, m.pos, my_room, _fog.room_of(m.pos),
+			b.voice_full_distance, b.voice_max_distance) if m.present else 0.0
+		_views[m.id].talking = s.level if s.gain > 0.0 else 0.0
+	_views[player.id].talking = VoiceService.local_level if net != null else 0.0
 
 
 ## Floors, stairs and walls from Line2D children, in this node's space.
@@ -393,6 +425,8 @@ func _draw_stair_steps() -> void:
 
 func _exit_tree() -> void:
 	NoiseManager.end_shift()
+	for peer: int in _voices:
+		VoiceService.unregister_speaker(peer)
 
 
 ## Positions of a group of Marker2D children, in house space.

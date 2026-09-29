@@ -9,6 +9,8 @@ var color: Color = Color(0.31, 0.63, 1.0)
 var display_name: String = ""
 ## Speech bubble text (already translated), empty = none.
 var bubble: String = ""
+## 0..1 how loud this player is talking right now (drawn as sound arcs).
+var talking: float = 0.0
 
 var _walk_phase: float = 0.0
 
@@ -61,11 +63,21 @@ func _draw() -> void:
 	if not display_name.is_empty():
 		var font: Font = ThemeDB.fallback_font
 		draw_string(font, Vector2(-40, -70), display_name, HORIZONTAL_ALIGNMENT_CENTER, 80, 12, Color(1, 1, 1, 0.8))
+	if talking > 0.05:
+		# Sound arcs next to the head: someone is talking (and you can hear them).
+		var c := Color(1, 1, 1, clampf(talking, 0.2, 0.9))
+		for i: int in 3:
+			var r: float = 6.0 + i * 5.0
+			draw_arc(Vector2(14.0 * face_sign(), -50), r, -0.7, 0.7, 8, c, 1.5)
 	if not bubble.is_empty():
 		var font: Font = ThemeDB.fallback_font
 		var w: float = font.get_string_size(bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0
 		draw_rect(Rect2(-w * 0.5, -104, w, 22), Color(0.035, 0.05, 0.11, 0.88))
 		draw_string(font, Vector2(-w * 0.5, -88), bubble, HORIZONTAL_ALIGNMENT_CENTER, w, 13, Color(1, 1, 1))
+
+
+func face_sign() -> float:
+	return float(mover.face) if mover != null else 1.0
 
 
 func _ellipse(center: Vector2, radius: Vector2, c: Color) -> void:

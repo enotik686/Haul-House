@@ -23,6 +23,9 @@ var duration: float = 26.0
 ## Drop-in mode: the host starts alone, the client joins the running shift.
 var dropin: bool = false
 var join_delay: float = 4.0
+## Voice check: the client sends a 440 Hz tone instead of the mic.
+var voice: bool = false
+var _gains: Array[float] = []
 ## Optional screenshot "path@seconds" (needs a window, not --headless).
 var shot_path: String = ""
 var shot_time: float = -1.0
@@ -52,6 +55,8 @@ func _initialize() -> void:
 					latency = kv[1].to_float()
 				"time":
 					duration = kv[1].to_float()
+				"voice":
+					voice = kv[1] == "1"
 				"dropin":
 					dropin = kv[1] == "1"
 				"shot":
@@ -68,6 +73,8 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var net: Node = root.get_node(^"NetService")
+	if voice and role == "client":
+		root.get_node(^"VoiceService").set(&"test_tone_hz", 440.0)
 	net.set(&"latency_ms", latency)
 	net.set(&"jitter_ms", latency * 0.2)
 	var bus: Node = root.get_node(^"EventBus")
@@ -169,6 +176,10 @@ func _process(delta: float) -> bool:
 	var sofa: ItemState = (_house.get(&"sim") as CarrySim).items[0]
 	var held: bool = sofa.holder_count() == 2
 	_last_holders = sofa.holder_count()
+	if voice and role == "host":
+		var voices: Dictionary = _house.get(&"_voices")
+		for s: Variant in voices.values():
+			_gains.append((s as VoiceSpeaker).gain)
 	_last_center = sofa.center
 	var c: Vector2 = sofa.center
 	if _prev_center != Vector2.INF and delta > 0.0:
@@ -218,6 +229,11 @@ func _report() -> void:
 		"dv_max": dvs.back() if not dvs.is_empty() else -1.0, "spikes": spikes,
 		"end_center": [_last_center.x, _last_center.y], "holders": _last_holders,
 		"host_state": _state,
+		"voice_in": root.get_node(^"VoiceService").get(&"packets_received"),
+		"voice_out": root.get_node(^"VoiceService").get(&"packets_sent"),
+		"voice_rms": root.get_node(^"VoiceService").get(&"last_received_rms"),
+		"voice_gain_max": _gains.max() if not _gains.is_empty() else -1.0,
+		"voice_gain_min": _gains.min() if not _gains.is_empty() else -1.0,
 	}
 	var path: String = "user://net_test_%s.json" % role
 	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)

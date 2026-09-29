@@ -66,6 +66,8 @@ func _take_seat(peer: int, index: int) -> void:
 		var buf := SnapshotBuffer.new()
 		buf.delay = INTERP_DELAY
 		_states[peer] = buf
+	if peer != NetService.my_id():
+		house.add_voice(peer, sim.movers[index])
 
 
 ## Host: a friend joined mid-shift (drop-in). Give them a mover and send them

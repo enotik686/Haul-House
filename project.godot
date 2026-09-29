@@ -27,6 +27,10 @@ GameManager="*res://autoloads/game_manager.gd"
 NoiseManager="*res://autoloads/noise_manager.gd"
 VoiceService="*res://autoloads/voice_service.gd"
 
+[audio]
+
+driver/enable_input=true
+
 [display]
 
 window/size/viewport_width=1280
@@ -71,6 +75,10 @@ grab={
 call_bot={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":81), Object(InputEventJoypadButton,"device":-1,"button_index":3)]
+}
+push_to_talk={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":86), Object(InputEventJoypadButton,"device":-1,"button_index":9)]
 }
 pause={
 "deadzone": 0.5,
