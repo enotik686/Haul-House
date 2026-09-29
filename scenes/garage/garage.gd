@@ -1,7 +1,7 @@
 extends Control
 ## The garage: the company hub between shifts. Cash, the week and its rent,
 ## which house to take, the shop (tools, a bigger van for more tool slots,
-## caps) and the way out to a shift. Everything goes through Company.
+## wardrobe) and the way out to a shift. Everything goes through Company.
 
 const COL_INK := Color(0.93, 0.95, 0.97)
 const COL_MUTE := Color(0.58, 0.63, 0.75)
@@ -13,6 +13,8 @@ const COL_OK := Color(0.36, 0.84, 0.63)
 var _company: Company
 ## Online status line (lobby errors).
 var _status: String = ""
+## Two on one screen: the wardrobe dresses the second player.
+var _dress_second: bool = false
 
 
 func _ready() -> void:
@@ -115,31 +117,7 @@ func _rebuild() -> void:
 	van_row.add_child(van)
 	_col.add_child(van_row)
 
-	# Caps: looks only.
-	_col.add_child(_label(tr("Кепка"), 13, COL_MUTE, false))
-	var caps := HFlowContainer.new()
-	for c: CosmeticData in catalog.cosmetics:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(120, 34)
-		# The cap color as a thick border: readable for any color, black included.
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.08, 0.1, 0.16)
-		sb.border_color = c.color
-		sb.set_border_width_all(3)
-		sb.set_corner_radius_all(6)
-		for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
-			b.add_theme_stylebox_override(state, sb)
-		if save.cap == c.id:
-			b.text = tr("Надета")
-			b.disabled = true
-		elif _company.owns_cosmetic(c.id):
-			b.text = tr(c.display_name)
-		else:
-			b.text = tr(c.display_name) + " $%d" % c.price
-			b.disabled = save.money < c.price
-		b.pressed.connect(func() -> void: _do(_company.buy_or_wear(c)))
-		caps.add_child(b)
-	_col.add_child(caps)
+	_build_wardrobe()
 
 	var online: bool = GameManager.mode == GameManager.Mode.ONLINE
 	if online:
@@ -211,5 +189,63 @@ func _build_guest() -> void:
 	if not names.is_empty():
 		_col.add_child(_label("   ·   ".join(names), 18, COL_OK, true))
 	_col.add_child(_label(tr("Ждём, пока хост начнёт смену…"), 15, COL_LAMP, true))
+	_build_wardrobe()
 	var leave := _button(tr("Покинуть сессию"))
 	leave.pressed.connect(GameManager.leave_online)
+
+
+## Wardrobe: hat, glasses, top, bottom, a mirror with the result. Looks only.
+## On one screen the second player dresses too (the "who" switch).
+func _build_wardrobe() -> void:
+	var save: SaveData = _company.save
+	var couch: bool = GameManager.mode == GameManager.Mode.LOCAL
+	var second: bool = couch and _dress_second
+	var wearing: Dictionary[StringName, StringName] = save.outfit_p2 if second else save.outfit
+	_col.add_child(_label(tr("Гардероб"), 13, COL_MUTE, false))
+	if couch:
+		var who := Button.new()
+		who.text = tr("Одеваем: игрок 2") if second else tr("Одеваем: игрок 1")
+		who.custom_minimum_size = Vector2(0, 34)
+		who.pressed.connect(func() -> void:
+			_dress_second = not _dress_second
+			_rebuild())
+		_col.add_child(who)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 16)
+	_col.add_child(row)
+	var mirror := OutfitPreview.new()
+	mirror.pieces = Outfit.pieces(wearing, GameManager.catalog)
+	mirror.tint = House.PLAYER_COLORS[1 if second else 0]
+	row.add_child(mirror)
+	var slots := VBoxContainer.new()
+	slots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(slots)
+	var names: Dictionary[StringName, String] = {
+		&"hat": tr("Головной убор"), &"glasses": tr("Очки"), &"top": tr("Верх"), &"bottom": tr("Низ"),
+	}
+	for slot: StringName in CosmeticData.SLOTS:
+		slots.add_child(_label(names[slot], 12, COL_MUTE, false))
+		var flow := HFlowContainer.new()
+		for c: CosmeticData in _company.cosmetics_for(slot):
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(0, 30)
+			# The piece's color as a thick border: readable for any color, black included.
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.08, 0.1, 0.16)
+			sb.border_color = c.color if not c.player_tint else mirror.tint
+			sb.set_border_width_all(3)
+			sb.set_corner_radius_all(6)
+			sb.set_content_margin_all(6)
+			for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
+				b.add_theme_stylebox_override(state, sb)
+			if wearing.get(slot, &"") == c.id:
+				b.text = "✓ " + tr(c.display_name)
+				b.disabled = true
+			elif _company.owns_cosmetic(c.id):
+				b.text = tr(c.display_name)
+			else:
+				b.text = tr(c.display_name) + " $%d" % c.price
+				b.disabled = save.money < c.price
+			b.pressed.connect(func() -> void: _do(_company.buy_or_wear(c, second)))
+			flow.add_child(b)
+		slots.add_child(flow)

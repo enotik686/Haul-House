@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bottom_kilt"
+display_name = "Килт"
+kind = &"bottom"
+style = &"kilt"
+color = Color(0.2, 0.45, 0.3, 1)
+color2 = Color(0.8, 0.2, 0.2, 1)
+price = 300

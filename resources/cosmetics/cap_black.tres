@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"cap_black"
 display_name = "Чёрная кепка"
-kind = &"cap"
+kind = &"hat"
+style = &"cap"
 color = Color(0.1, 0.1, 0.12, 1)
 price = 180

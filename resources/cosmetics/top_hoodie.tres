@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"top_hoodie"
+display_name = "Худи"
+kind = &"top"
+style = &"hoodie"
+color = Color(0.35, 0.37, 0.45, 1)
+color2 = Color(0.25, 0.27, 0.33, 1)
+price = 160

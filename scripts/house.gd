@@ -131,11 +131,12 @@ func _ready() -> void:
 	for i: int in peers.size():
 		add_seat(peers.size() > 1)
 	player = sim.movers[0]
-	set_cap(0, SaveManager.data.cap)
+	set_outfit(0, SaveManager.data.outfit)
 	local_players = [player]
 	_prefixes = PackedStringArray([""])
 	if couch:
 		local_players.append(sim.movers[1])
+		set_outfit(1, SaveManager.data.outfit_p2)
 		_prefixes = PackedStringArray(["p1_", "p2_"])
 	if replaying:
 		_setup_replay()
@@ -146,7 +147,7 @@ func _ready() -> void:
 		net.setup(self, peers)
 		player = sim.movers[net.local_index]
 		local_players = [player]
-		set_cap(net.local_index, SaveManager.data.cap)
+		set_outfit(net.local_index, SaveManager.data.outfit)
 		_hud.pause_tree = false
 	elif balance.bot != null and not couch:
 		var bob_body: MoverState = sim.add_mover(sim.respawn_point + Vector2(-45.0, 0.0))
@@ -155,6 +156,7 @@ func _ready() -> void:
 		_bob_view.name = "Bob"
 		_actors.add_child(_bob_view)
 		_bob_view.setup(bob_body, balance.bot.color, tr(balance.bot.display_name))
+		_bob_view.set_outfit(Outfit.decode(balance.bot.outfit))
 
 	var rooms: Array[Rect2] = []
 	for r: Node in get_node(^"Backdrop/Rooms").get_children():
@@ -338,6 +340,7 @@ func add_seat(named: bool = true) -> MoverState:
 	view.name = "Player%d" % (i + 1)
 	_actors.add_child(view)
 	view.setup(m, PLAYER_COLORS[i % PLAYER_COLORS.size()], tr("Игрок %d") % (i + 1) if named else "")
+	view.set_outfit(Outfit.DEFAULT)
 	_views.append(view)
 	return m
 
@@ -454,11 +457,10 @@ func _mark_highlight() -> void:
 		_highlight_at = _elapsed + HIGHLIGHT_AFTER
 
 
-## Cosmetic cap for a seat (empty id = default).
-func set_cap(index: int, cap_id: StringName) -> void:
+## Outfit for a seat (slot -> cosmetic id).
+func set_outfit(index: int, ids: Dictionary[StringName, StringName]) -> void:
 	if index < _views.size():
-		var c: CosmeticData = GameManager.catalog.cosmetic_by_id(cap_id)
-		_views[index].cap_color = c.color if c != null else Color(0, 0, 0, 0)
+		_views[index].set_outfit(ids)
 
 
 ## Proximity voice for a remote player: plays at their mover (NetShift calls this).

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"glasses_ski"
+display_name = "Лыжная маска"
+kind = &"glasses"
+style = &"ski"
+color = Color(0.95, 0.4, 0.2, 1)
+color2 = Color(0.95, 0.75, 0.25, 1)
+price = 220

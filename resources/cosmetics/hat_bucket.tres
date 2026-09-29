@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hat_bucket"
+display_name = "Панама"
+kind = &"hat"
+style = &"bucket"
+color = Color(0.55, 0.68, 0.4, 1)
+color2 = Color(0.35, 0.45, 0.25, 1)
+price = 150

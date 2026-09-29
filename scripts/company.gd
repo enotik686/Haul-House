@@ -128,12 +128,17 @@ func buy_van_upgrade() -> bool:
 	return true
 
 
+## Starter pieces (price 0) belong to everyone.
 func owns_cosmetic(id: StringName) -> bool:
-	return save.owned_cosmetics.has(id)
+	if save.owned_cosmetics.has(id):
+		return true
+	var c: CosmeticData = catalog.cosmetic_by_id(id)
+	return c != null and c.price <= 0
 
 
-## Buys the cosmetic if needed (and affordable), then wears it.
-func buy_or_wear(c: CosmeticData) -> bool:
+## Buys the piece if needed (and affordable), then puts it on player 1
+## (`second` = the second player on the same screen).
+func buy_or_wear(c: CosmeticData, second: bool = false) -> bool:
 	if c == null:
 		return false
 	if not owns_cosmetic(c.id):
@@ -141,10 +146,17 @@ func buy_or_wear(c: CosmeticData) -> bool:
 			return false
 		save.money -= c.price
 		save.owned_cosmetics.append(c.id)
-	save.cap = c.id
+	if second:
+		save.outfit_p2[c.kind] = c.id
+	else:
+		save.outfit[c.kind] = c.id
 	return true
 
 
-func cap_color(default: Color) -> Color:
-	var c: CosmeticData = catalog.cosmetic_by_id(save.cap)
-	return c.color if c != null else default
+## Pieces of a catalog slot, in shop order.
+func cosmetics_for(slot: StringName) -> Array[CosmeticData]:
+	var out: Array[CosmeticData] = []
+	for c: CosmeticData in catalog.cosmetics:
+		if c.kind == slot:
+			out.append(c)
+	return out

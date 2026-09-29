@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bottom_cargo"
+display_name = "Рабочие штаны"
+kind = &"bottom"
+style = &"cargo"
+color = Color(0.35, 0.38, 0.25, 1)
+color2 = Color(0.25, 0.27, 0.18, 1)
+price = 150

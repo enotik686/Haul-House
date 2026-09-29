@@ -3,7 +3,7 @@ extends RefCounted
 ## Persistent progression. Stored as JSON (never as a Resource, so a save file
 ## cannot carry scripts). Bump SAVE_VERSION and extend migrate() on format changes.
 
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 
 var save_version: int = SAVE_VERSION
 var money: int = 0
@@ -21,8 +21,12 @@ var unlocked_tools: Array[StringName] = []
 var equipped_tools: Array[StringName] = []
 var van_level: int = 0
 var owned_cosmetics: Array[StringName] = []
-## Equipped cap cosmetic id, empty = default cap.
-var cap: StringName = &""
+## What the player wears: slot -> cosmetic id (see Outfit). outfit_p2 is the
+## second player on the same screen.
+var outfit: Dictionary[StringName, StringName] = Outfit.DEFAULT.duplicate()
+var outfit_p2: Dictionary[StringName, StringName] = {
+	&"hat": &"cap_orange", &"glasses": &"glasses_none", &"top": &"top_tee", &"bottom": &"bottom_jeans",
+}
 ## house id -> best money
 var best_scores: Dictionary[StringName, int] = {}
 
@@ -44,7 +48,8 @@ func to_dict() -> Dictionary:
 		"equipped_tools": _strings(equipped_tools),
 		"van_level": van_level,
 		"owned_cosmetics": _strings(owned_cosmetics),
-		"cap": String(cap),
+		"outfit": Outfit.encode(outfit),
+		"outfit_p2": Outfit.encode(outfit_p2),
 		"best_scores": best,
 	}
 
@@ -63,7 +68,9 @@ static func from_dict(data: Dictionary) -> SaveData:
 	s.equipped_tools = _names(m.get("equipped_tools", []))
 	s.van_level = int(m.get("van_level", 0))
 	s.owned_cosmetics = _names(m.get("owned_cosmetics", []))
-	s.cap = StringName(str(m.get("cap", "")))
+	s.outfit = Outfit.decode(str(m.get("outfit", "")))
+	if m.has("outfit_p2"):
+		s.outfit_p2 = Outfit.decode(str(m["outfit_p2"]))
 	var best: Dictionary = m.get("best_scores", {})
 	for key: Variant in best:
 		s.best_scores[StringName(str(key))] = int(best[key])
@@ -87,6 +94,15 @@ static func migrate(data: Dictionary) -> Dictionary:
 		out["owned_cosmetics"] = []
 		out["cap"] = ""
 		version = 2
+	if version < 3:
+		# v3: a whole outfit instead of a cap; the cap becomes the hat.
+		var hat: String = str(out.get("cap", ""))
+		var o: Dictionary[StringName, StringName] = Outfit.DEFAULT.duplicate()
+		if not hat.is_empty():
+			o[&"hat"] = StringName(hat)
+		out["outfit"] = Outfit.encode(o)
+		out.erase("cap")
+		version = 3
 	out["save_version"] = version
 	return out
 

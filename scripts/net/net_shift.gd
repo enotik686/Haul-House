@@ -39,9 +39,9 @@ var _snaps := SnapshotBuffer.new()
 ## Host: peer id -> SnapshotBuffer of that client's own mover.
 var _states: Dictionary[int, SnapshotBuffer] = {}
 var _pending_events: Array[Dictionary] = []
-var _cap_sent: bool = false
-## mover index -> cap cosmetic id (host collects them, snapshots share them).
-var caps: Dictionary[int, StringName] = {}
+var _outfit_sent: bool = false
+## mover index -> encoded outfit (host collects them, snapshots share them).
+var outfits: Dictionary[int, String] = {}
 
 
 func setup(p_house: House, peers: PackedInt32Array) -> void:
@@ -120,10 +120,10 @@ func post_step(delta: float) -> void:
 			for e: Dictionary in ms.events:
 				_queue_event(e)
 	else:
-		if not _cap_sent:
-			# Tell the host our cap once (snapshots share it with everyone).
-			_cap_sent = true
-			NetService.send(1, &"cap", {"cap": String(SaveManager.data.cap)}, true)
+		if not _outfit_sent:
+			# Tell the host our outfit once (snapshots share it with everyone).
+			_outfit_sent = true
+			NetService.send(1, &"outfit", {"o": Outfit.encode(SaveManager.data.outfit)}, true)
 		# Client: grab/release and gear are requests to the host.
 		for e: Dictionary in sim.events:
 			if e["type"] == &"grab_request":
@@ -171,10 +171,10 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 		&"state":
 			if is_host and _states.has(from):
 				_states[from].push(data["t"], NetService.now(), data)
-		&"cap":
+		&"outfit":
 			if is_host and mover_of.has(from):
-				caps[mover_of[from]] = StringName(data.get("cap", ""))
-				house.set_cap(mover_of[from], caps[mover_of[from]])
+				outfits[mover_of[from]] = str(data.get("o", ""))
+				house.set_outfit(mover_of[from], Outfit.decode(outfits[mover_of[from]]))
 		&"grab":
 			if is_host and mover_of.has(from):
 				sim.request_grab(sim.movers[mover_of[from]], data["hold"])
@@ -234,9 +234,9 @@ func _snapshot() -> Dictionary:
 			it.tension, it.free_end.x, it.free_end.y, float(it.dragging), float(it.delivered)])
 		ith.append(it.holders[0])
 		ith.append(it.holders[1])
-	var cap_list := PackedStringArray()
+	var outfit_list := PackedStringArray()
 	for i: int in sim.movers.size():
-		cap_list.append(String(SaveManager.data.cap) if i == local_index else String(caps.get(i, &"")))
+		outfit_list.append(Outfit.encode(SaveManager.data.outfit) if i == local_index else outfits.get(i, ""))
 	var mo := PackedFloat32Array()
 	for ms: MonsterSim in house.monsters:
 		var b: MoverState = ms.body
@@ -244,7 +244,7 @@ func _snapshot() -> Dictionary:
 	return {
 		"t": NetService.now(), "seats": seats, "m": mf, "mh": mh, "i": itf, "ih": ith,
 		"mo": mo,
-		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left, "rack": sim.rack.holders if sim.rack != null else PackedInt32Array(), "caps": cap_list,
+		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left, "rack": sim.rack.holders if sim.rack != null else PackedInt32Array(), "outfits": outfit_list,
 	}
 
 
@@ -296,10 +296,10 @@ func _apply_snapshot(t: float) -> void:
 			m.stun = mf_b[i * MOVER_F + 8]
 			m.present = mf_b[i * MOVER_F + 9] > 0.5
 		if i != local_index:
-			var cap_ids: PackedStringArray = latest.get("caps", PackedStringArray())
-			if i < cap_ids.size() and caps.get(i, &"") != StringName(cap_ids[i]):
-				caps[i] = StringName(cap_ids[i])
-				house.set_cap(i, caps[i])
+			var outfit_ids: PackedStringArray = latest.get("outfits", PackedStringArray())
+			if i < outfit_ids.size() and not outfit_ids[i].is_empty() and outfits.get(i, "") != outfit_ids[i]:
+				outfits[i] = outfit_ids[i]
+				house.set_outfit(i, Outfit.decode(outfits[i]))
 		var item_id: int = mh[i * 2]
 		m.item = sim.items[item_id] if item_id >= 0 else null
 		m.grip = mh[i * 2 + 1]

@@ -1,7 +1,7 @@
 class_name Character
 extends Node2D
 ## View of one mover: follows a MoverState from CarrySim and draws a
-## placeholder figure (big, simple, clearly colored, per the art direction).
+## the figure in its outfit (CharacterArt), name, pace pips, talk arcs, bubble.
 ## No gameplay logic here.
 
 var mover: MoverState
@@ -11,8 +11,8 @@ var display_name: String = ""
 var bubble: String = ""
 ## 0..1 how loud this player is talking right now (drawn as sound arcs).
 var talking: float = 0.0
-## Cap color (cosmetic); defaults to the player color.
-var cap_color: Color = Color(0, 0, 0, 0)
+## What this mover wears, by slot (see Outfit, CharacterArt).
+var outfit: Dictionary[StringName, CosmeticData] = {}
 
 var _walk_phase: float = 0.0
 
@@ -41,27 +41,10 @@ func _draw() -> void:
 	_ellipse(Vector2(0, 1), Vector2(15, 4), Color(0, 0, 0, 0.3))
 	# A stunned mover lies tipped over.
 	draw_set_transform(Vector2.ZERO, f * 1.25 if mover.stun > 0.0 else 0.0)
-	# Legs swing while walking
-	var sw: float = sin(_walk_phase * 2.0) * 6.0 * moving
-	var legs := Color(0.17, 0.19, 0.31)
-	draw_rect(Rect2(-8 + sw, -18, 7, 18), legs)
-	draw_rect(Rect2(1 - sw, -18, 7, 18), legs)
-	draw_rect(Rect2(-9 + sw, -4, 9, 5), Color(0.07, 0.09, 0.14))
-	draw_rect(Rect2(0 - sw, -4, 9, 5), Color(0.07, 0.09, 0.14))
-	# Body (strains darker when the item is heavy)
-	var strain: float = (1.0 - mover.speed_mul) if mover.item != null else 0.0
-	draw_rect(Rect2(-12, -40, 24, 27), color.darkened(strain * 0.3))
-	draw_rect(Rect2(-8, -40, 4, 10), Color(1, 1, 1, 0.22))
-	draw_rect(Rect2(4, -40, 4, 10), Color(1, 1, 1, 0.22))
-	# Head and cap with a visor pointing where they face
-	draw_circle(Vector2(0, -49), 11.5, Color(0.94, 0.77, 0.61))
-	var cap: Color = cap_color if cap_color.a > 0.0 else color
-	draw_rect(Rect2(-12, -61, 24, 9), cap)
-	draw_rect(Rect2(4.0 if f > 0 else -16.0, -54, 12, 4), cap.darkened(0.2))
-	draw_circle(Vector2(5.0 * f, -48), 1.8, Color(0.1, 0.08, 0.12))
-	# Arms reach up to the hand point while carrying
-	if mover.item != null:
-		draw_line(Vector2(-6 * f, -36), Vector2(9 * f, -32), color.darkened(0.25), 5.0)
+	CharacterArt.draw(self, outfit, {
+		"face": f, "walk": _walk_phase, "moving": moving, "tint": color,
+		"carrying": mover.item != null, "strain": (1.0 - mover.speed_mul) if mover.item != null else 0.0,
+	})
 	draw_set_transform(Vector2.ZERO, 0.0)
 	if not display_name.is_empty():
 		var font: Font = ThemeDB.fallback_font
@@ -95,3 +78,8 @@ func _ellipse(center: Vector2, radius: Vector2, c: Color) -> void:
 		var a: float = TAU * i / 16.0
 		pts.append(center + Vector2(cos(a) * radius.x, sin(a) * radius.y))
 	draw_colored_polygon(pts, c)
+
+
+## Dresses the figure from an outfit (slot -> cosmetic id).
+func set_outfit(ids: Dictionary[StringName, StringName]) -> void:
+	outfit = Outfit.pieces(ids, GameManager.catalog)

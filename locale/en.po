@@ -290,8 +290,8 @@ msgstr "The Collector's Attic"
 msgid "Особняк с оранжереей"
 msgstr "Mansion with a Conservatory"
 
-msgid "Обучающий дом. Тень идёт на любой шум."
-msgstr "Tutorial house. The Shadow follows any noise."
+msgid "Обучающий дом. Тень слепа, но слышит каждый шаг."
+msgstr "Tutorial house. The Shadow is blind but hears every step."
 
 msgid "Скрипач слышит голоса, а не шаги. Говорите шёпотом."
 msgstr "The Fiddler hears voices, not steps. Whisper."
@@ -586,3 +586,93 @@ msgstr "The Fiddler hears voices. When he plays, your feet walk to him on their 
 
 msgid "Хозяйка двигается, только когда на неё не смотрят. Рядом с ней гаснет свет."
 msgstr "The Mistress moves only when nobody looks at her. Lights die near her."
+
+msgid "Гардероб"
+msgstr "Wardrobe"
+
+msgid "Одеваем: игрок 1"
+msgstr "Dressing: player 1"
+
+msgid "Одеваем: игрок 2"
+msgstr "Dressing: player 2"
+
+msgid "Головной убор"
+msgstr "Hat"
+
+msgid "Очки"
+msgstr "Glasses"
+
+msgid "Верх"
+msgstr "Top"
+
+msgid "Низ"
+msgstr "Bottom"
+
+msgid "Вязаная шапка"
+msgstr "Beanie"
+
+msgid "Каска"
+msgstr "Hard hat"
+
+msgid "Ковбойская шляпа"
+msgstr "Cowboy hat"
+
+msgid "Цилиндр"
+msgstr "Top hat"
+
+msgid "Панама"
+msgstr "Bucket hat"
+
+msgid "Без очков"
+msgstr "No glasses"
+
+msgid "Круглые очки"
+msgstr "Round glasses"
+
+msgid "Тёмные очки"
+msgstr "Shades"
+
+msgid "Лыжная маска"
+msgstr "Ski goggles"
+
+msgid "Монокль"
+msgstr "Monocle"
+
+msgid "Очки-сердечки"
+msgstr "Heart glasses"
+
+msgid "Футболка"
+msgstr "T-shirt"
+
+msgid "Худи"
+msgstr "Hoodie"
+
+msgid "Рабочий комбинезон"
+msgstr "Work overalls"
+
+msgid "Свитер в полоску"
+msgstr "Striped sweater"
+
+msgid "Сигнальный жилет"
+msgstr "Hi-vis vest"
+
+msgid "Пиджак"
+msgstr "Suit jacket"
+
+msgid "Джинсы"
+msgstr "Jeans"
+
+msgid "Шорты"
+msgstr "Shorts"
+
+msgid "Рабочие штаны"
+msgstr "Cargo pants"
+
+msgid "Спортивки с лампасами"
+msgstr "Striped track pants"
+
+msgid "Клетчатые брюки"
+msgstr "Plaid trousers"
+
+msgid "Килт"
+msgstr "Kilt"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hat_tophat"
+display_name = "Цилиндр"
+kind = &"hat"
+style = &"tophat"
+color = Color(0.1, 0.1, 0.12, 1)
+color2 = Color(0.7, 0.15, 0.2, 1)
+price = 340

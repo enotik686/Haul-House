@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"glasses_heart"
+display_name = "Очки-сердечки"
+kind = &"glasses"
+style = &"heart"
+color = Color(0.95, 0.3, 0.55, 1)
+color2 = Color(0.95, 0.5, 0.7, 1)
+price = 180

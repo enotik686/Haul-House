@@ -71,15 +71,39 @@ func test_shop_and_van() -> void:
 	assert_eq(c.van_slots(), slots + catalog.economy.van_slots_per_level)
 
 
-func test_cosmetics_cost_once() -> void:
+func test_outfit_pieces_cost_once() -> void:
 	var c := Company.new(SaveData.new(), catalog)
-	var cap: CosmeticData = catalog.cosmetics[0]
-	c.save.money = cap.price
-	assert_true(c.buy_or_wear(cap))
+	var shades: CosmeticData = catalog.cosmetic_by_id(&"glasses_shades")
+	c.save.money = shades.price
+	assert_true(c.buy_or_wear(shades))
 	assert_eq(c.save.money, 0)
-	assert_eq(c.save.cap, cap.id)
-	assert_true(c.buy_or_wear(cap), "wearing an owned cap is free")
-	assert_eq(c.cap_color(Color.BLACK), cap.color)
+	assert_eq(c.save.outfit[&"glasses"], &"glasses_shades", "worn in its slot")
+	assert_eq(c.save.outfit[&"hat"], Outfit.DEFAULT[&"hat"], "other slots unchanged")
+	assert_true(c.buy_or_wear(shades, true), "owned: free for player 2 too")
+	assert_eq(c.save.outfit_p2[&"glasses"], &"glasses_shades")
+	assert_true(c.owns_cosmetic(&"top_tee"), "starter pieces are free")
+
+
+func test_every_slot_has_five_pieces() -> void:
+	var c := Company.new(SaveData.new(), catalog)
+	for slot: StringName in CosmeticData.SLOTS:
+		assert_true(c.cosmetics_for(slot).size() >= 5, "%s has 5+ pieces" % slot)
+		assert_true(catalog.cosmetic_by_id(Outfit.DEFAULT[slot]) != null, "default %s exists" % slot)
+
+
+func test_outfit_roundtrip() -> void:
+	var o: Dictionary[StringName, StringName] = Outfit.DEFAULT.duplicate()
+	o[&"bottom"] = &"bottom_kilt"
+	var back: Dictionary[StringName, StringName] = Outfit.decode(Outfit.encode(o))
+	assert_eq(back[&"bottom"], &"bottom_kilt")
+	assert_eq(Outfit.pieces(Outfit.decode("nonsense,,,"), catalog).size(), 4, "junk falls back to defaults")
+
+
+func test_save_v2_cap_becomes_hat() -> void:
+	var s: SaveData = SaveData.from_dict({"save_version": 2, "cap": "cap_red", "owned_cosmetics": ["cap_red"]})
+	assert_eq(s.save_version, 3)
+	assert_eq(s.outfit[&"hat"], &"cap_red")
+	assert_eq(s.outfit[&"top"], &"top_tee")
 
 
 func test_save_v1_migrates_to_v2() -> void:

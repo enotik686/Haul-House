@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"glasses_shades"
+display_name = "Тёмные очки"
+kind = &"glasses"
+style = &"shades"
+color = Color(0.05, 0.05, 0.07, 1)
+color2 = Color(0.1, 0.1, 0.14, 1)
+price = 140

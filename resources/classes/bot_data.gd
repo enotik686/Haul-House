@@ -8,6 +8,8 @@ extends Resource
 ## Russian message id, shown through tr().
 @export var display_name: String = "Боб"
 @export var color: Color = Color(0.39, 0.85, 0.6)
+## What Bob wears (Outfit.encode format: hat,glasses,top,bottom).
+@export var outfit: String = "hat_hardhat,glasses_round,top_overalls,bottom_cargo"
 
 @export_group("Carry")
 ## Aim for this share of the item's ideal grip spacing (a bit under, so the
