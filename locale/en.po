@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+msgid "Грузчики"
+msgstr "Haul House"
+
+msgid "Вывезите всё до рассвета. Тихо!"
+msgstr "Haul everything out before dawn. Quietly!"
+
+msgid "Играть"
+msgstr "Play"
+
+msgid "Выход"
+msgstr "Quit"
+
+msgid "Касса: $%d"
+msgstr "Cash: $%d"
+
+msgid "Коробка"
+msgstr "Box"
+
+msgid "Диван"
+msgstr "Sofa"
+
+msgid "Пианино"
+msgstr "Piano"
+
+msgid "Шкаф"
+msgstr "Wardrobe"
+
+msgid "Тень"
+msgstr "Shadow"
+
+msgid "Обычная семья"
+msgstr "An Ordinary Family"

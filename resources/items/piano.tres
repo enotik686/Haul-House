@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"piano"
+display_name = "Пианино"
+length = 120.0
+height = 84.0
+grips = 2
+speed_factor = 0.5
+carry_noise_per_sec = 3.2
+price = 600
+fragility = 1.5

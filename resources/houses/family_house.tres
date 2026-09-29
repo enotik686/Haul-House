@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="HouseData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/house_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/monsters/shadow.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/items/box.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/items/piano.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/items/sofa.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/items/wardrobe.tres" id="6"]
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = &"family_house"
+display_name = "Обычная семья"
+monster = ExtResource("2")
+items = Array[ExtResource("7")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("3")])
+item_positions = PackedVector2Array(868, 430, 960, 430, 1100, 430, 420, 650, 525, 650)

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shadow"
+display_name = "Тень"

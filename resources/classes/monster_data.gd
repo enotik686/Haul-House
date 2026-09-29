@@ -1,0 +1,32 @@
+class_name MonsterData
+extends Resource
+## One monster type. Numbers from the prototype's "shadow".
+
+@export var id: StringName = &""
+@export var display_name: String = ""
+
+@export_group("Wake")
+@export var wake_noise: float = 100.0
+## Noise is set to this right after waking.
+@export var noise_after_wake: float = 75.0
+
+@export_group("Chase")
+## Speed = base_speed + speed_per_noise x noise, px/s.
+@export var base_speed: float = 28.0
+@export var speed_per_noise: float = 0.95
+
+@export_group("Catch")
+@export var stun_time: float = 2.3
+@export var fine: int = 25
+@export var catch_noise: float = 10.0
+@export var recoil_time: float = 2.5
+@export var attack_cooldown: float = 4.0
+
+@export_group("Leave")
+## Leaves when noise stays below leave_noise for leave_time seconds.
+@export var leave_noise: float = 10.0
+@export var leave_time: float = 5.0
+
+
+func chase_speed(noise: float) -> float:
+	return base_speed + speed_per_noise * minf(noise, 100.0)

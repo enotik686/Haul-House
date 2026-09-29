@@ -1,0 +1,34 @@
+extends Node
+## Global signal hub. Systems emit and listen here instead of holding
+## references to each other. Signals are declared here and emitted elsewhere,
+## hence the unused_signal suppression.
+@warning_ignore_start("unused_signal")
+
+# Shift flow
+signal shift_started(house: HouseData)
+signal shift_ended(result: ShiftResult)
+signal shift_time_changed(time_left: float)
+
+# Carry
+signal item_grabbed(item_id: int, mover_id: int, grip: int)
+signal item_released(item_id: int, mover_id: int)
+signal item_damaged(item_id: int, amount: float, integrity: float)
+signal item_delivered(item_id: int, value: int)
+signal grip_broken(item_id: int)
+
+# Noise. `amount` is how much the sound added; `loud` sounds reset decay and show a ring.
+signal noise_emitted(amount: float, position: Vector2, loud: bool)
+signal noise_changed(level: float)
+
+# Monster
+signal monster_woke(position: Vector2)
+signal monster_left(position: Vector2)
+signal mover_caught(mover_id: int, position: Vector2)
+
+# Money
+signal money_changed(amount: int)
+
+# Settings
+signal settings_changed
+
+@warning_ignore_restore("unused_signal")

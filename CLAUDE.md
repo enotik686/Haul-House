@@ -1,0 +1,112 @@
+# Haul House
+
+Working title. Russian name: "Грузчики".
+2.5D cooperative Steam game, 1-4 players (solo with a bot): a crew of movers carries furniture out of haunted houses before dawn. Noise wakes a monster.
+A run ("shift") ends at dawn. Money from delivered furniture feeds permanent progression (garage, van, tools).
+
+Full design doc (source of truth, owner edits it): https://claude.ai/code/artifact/8c962d3c-3cad-4223-b290-c8733ba4031c
+Browser prototype (reference for feel and numbers, values are in pixels/seconds, convert for Godot): https://claude.ai/artifact/DiC6tBLF3ycg1zZpfsrcz7 (sources: haulhouse/sim.js, render.js, app.js)
+
+## Engine and code rules
+
+- Godot 4.7.2 stable (pinned), GDScript only. 2D scenes with layers for the 2.5D look (parallax, shadows, Light2D). Renderer: Forward+ or Mobile, decide after a laptop test.
+- Static typing everywhere: `var noise: float`, `func add_noise(amount: float) -> void`. Use `class_name` for reusable types.
+- Composition over inheritance. One generic script per behavior + a `Resource` with parameters. A new furniture item / house / monster / tool = a new `.tres` file, NOT new code.
+- All balance numbers (mass, price, noise, speeds, thresholds) live in Resources / `Curve`, never hardcoded in scripts.
+- Systems talk through `EventBus` autoload signals, not direct references.
+- Keep the simulation pure: carry, noise and monster logic are separate scripts that do not depend on scene nodes, so they can be tested headless (like `sim.js` in the prototype).
+- Host authoritative: the host simulates items and the monster, clients send only their own input/state. Never trust a client for item positions or noise.
+- Comment non-obvious logic (carry tension, noise sources, fog).
+- UI text: written in Russian in the code, wrapped in `tr()`; the Russian string is the message id, translations live in `locale/en.po` (English default). Code/identifiers/comments in English.
+
+## Folder structure
+
+```
+res://
+  autoloads/      EventBus, GameManager, NoiseManager, SaveManager, SettingsManager, SteamService, VoiceService, AudioBus
+  scenes/         main_menu/, lobby/, garage/, house/, results/, settings/, tests/
+  scripts/        carry.gd, noise_source.gd, monster.gd, fog.gd, bot.gd, item.gd, character.gd, ...
+  resources/
+	classes/      ItemData, HouseData, MonsterData, ToolData, ShiftResult, SaveData
+	items/  houses/  monsters/  tools/   (*.tres)
+  assets/         sprites/, audio/, shaders/
+  tests/          headless simulation tests
+```
+
+## Dependency map (what depends on what)
+
+Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamService -> SettingsManager -> SaveManager -> GameManager -> NoiseManager -> VoiceService. An autoload may only call autoloads above it in `_ready()`.
+
+- `EventBus`: signals only, depends on nothing. Everyone emits/listens here.
+- `AudioBus`: bus volumes and one-shot sounds. Used by SettingsManager.
+- `SteamService`: GodotSteam wrapper, no-op without Steam. Called by SaveManager (cloud hook).
+- `SettingsManager`: `user://settings.cfg`, applies volume/locale/window via AudioBus, emits `settings_changed`.
+- `SaveManager`: `user://save.json` <-> `SaveData` (JSON, not a Resource, so a save cannot carry scripts; `SaveData.migrate()` handles `save_version`). `record_shift(ShiftResult)` adds money and best score.
+- `GameManager`: loads `resources/balance.tres` (`GameBalance`), state MENU/SHIFT/RESULTS, `start_shift(HouseData)` switches to `HouseData.scene`, on `shift_ended` stores the result and calls SaveManager.
+- `NoiseManager`: sums `noise_emitted` into `level` (capped by `GameBalance.noise_max`), emits `noise_changed`. Decay, creaks and wake come in Phase 3 as a pure model.
+- `VoiceService`: placeholder until Phase 7.
+- Data: `GameBalance` (global numbers: gravity, walk, tension 1.1/2.6, drag 0.55, impacts, noise decay, fog, star thresholds). `HouseData` -> `MonsterData` + `Array[ItemData]` + `item_positions` + creak params + `scene`. `ItemData` (shape, grips, speed factor, carry noise, price, fragility). `ToolData` (multipliers). `ShiftResult.compute_stars()`.
+- `scenes/main_menu` (main scene) reads SaveManager, starts `family_house.tres` via GameManager; Play is disabled while `HouseData.scene` is empty.
+
+## Running and testing
+
+- Godot binary on this PC: `C:\Users\User\Desktop\Godot_v4.7.2-stable_win64_console.exe`. Godot MCP is not configured for this project, run the binary directly.
+- Import/reparse: `godot --headless --path . --import`
+- Smoke run: `godot --headless --path . --quit-after 120`
+- Tests: `godot --headless --path . -s res://tests/run_tests.gd` (exit code 1 on failure). A test = `tests/test_*.gd` extending `TestCase`, methods `test_*`.
+
+## Core systems (short)
+
+- **Carry:** an item is a rigid bar with 1 or 2 grip points (`ItemData.grips`). Each player holds one end; the item lies between the hands and tilts by the height difference (this is the stairs puzzle). Distances are measured along the real floor, not horizontally. Tension: hands farther than 1.1x ideal spacing pull both players together, at 2.6x the grip breaks and the item falls. One holder of a 2-grip item drags the free end: speed x0.55, creak noise. Release with E at any time.
+- **Speed by mass:** base walk 165 px/s times item factor (box 0.92, sofa 0.78, wardrobe 0.58, piano 0.5). Numbers live in `ItemData`.
+- **Items:** box (1 grip, fragile), sofa (2, soft), wardrobe (2, heavy and loud), piano (2, slowest, loudest, fragile). Integrity % multiplies the price on delivery. Impacts above 320 px/s vertical speed damage the item, fragile ones take more. Unheld items on stairs slide down.
+- **Noise:** one scale 0-100, monster wakes at 100. Instant: impact/fall (up to +40), bump between players (+9), monster grab (+10), house creak every 20-32 s (+18 early, up to +40 late). Continuous per second: dragging +5, heavy steps by item (box 0.8, sofa 2.2, wardrobe 2.6, piano 3.2, x1.8 on stairs). Decay 5/s starting 0.8 s after the last loud sound. Every loud sound is shown as a ring in the scene so players see who caused it.
+- **Monster:** wakes at noise 100 at the spawn point farthest from the players (of five). Noise drops to 75 after waking. Walks to the nearest player across floors and stairs, speed = 28 + 0.95 x noise px/s. On catch: player stunned 2.3 s, drops the item, fine $25, monster backs off 2.5 s and cannot attack for 4 s. Leaves when noise stays under 10 for 5 s.
+- **Fog of war:** only rooms with players are visible, the rest is dimmed 90%. Light circle around each player (~230 px). Threats are shown by sound, not by picture. Spectator mode after a catch shows the monster.
+- **Voice:** proximity chat, volume falls with distance, players in different rooms do not hear each other. AudioEffectCapture -> Opus (or Steam Voice) -> AudioStreamPlayer2D.
+- **Solo bot "Bob":** takes the free grip of a 2-grip item, keeps spacing measured along the floor, trips every 11-20 s (0.55 s pause, +9 noise), released 1 s after the player drops the item. Q calls him for 3 s. He never picks items on his own.
+- **Shift:** 200 s in the prototype, 4-8 min in release. Score = sum of delivered item prices x integrity; stars 1-3 by share of house maximum.
+- **Progression:** shift -> week (3 shifts, garage rent) -> company (garage, van, tool unlocks, cosmetics). Player power does not grow, choice does: tools each have a price in noise or speed (flashlight, straps, cart, slippers, radio).
+- **Save:** one file in `user://` via `SaveManager` with `save_version` from day one. Settings in `user://settings.cfg`.
+- **Multiplayer:** GodotSteam (GDExtension) + SteamMultiplayerPeer (Steam Networking Sockets), invites through Steam overlay, no own servers. Items and monster synced by MultiplayerSynchronizer, noise events by RPC. Test carry with 100-150 ms artificial latency before anything else is built on it.
+- **Steam:** achievements, Steam Cloud saves, rich presence, lobby invites. No-op when Steam client is absent (editor runs).
+
+## Phases (do ONE phase at a time, don't touch other systems)
+
+0. **Prototype (browser):** solo + Bob, one house, four items, noise, monster, fog. Done, see link above.
+1. **Godot skeleton:** project, autoloads, folder structure, base Resource classes (ItemData, HouseData, MonsterData), headless test runner.
+2. **Solo core:** one house, character walk on floor/stairs/floors, carry with 1 and 2 grips, tilt, tension, delivery to the van, placeholder graphics. Goal: the prototype's loop in Godot.
+3. **Noise and monster:** noise sources, decay, wake, chase, catch, leave; noise rings; fog of war by room.
+4. **Bob and results:** bot for solo, results screen, stars, money.
+5. **Network test:** two clients on one PC, carry one item over a staircase with 100-150 ms latency. Do not go further until the item does not jitter.
+6. **Steam:** GodotSteam, lobby, invites, drop-in.
+7. **Voice:** proximity chat with attenuation and room isolation.
+8. **Content:** 3-4 houses, 10+ items, 2-3 monsters, tools, per-house rules.
+9. **Progression:** week, garage, van, tools shop, cosmetics, saves.
+10. **Viral polish:** last-15-seconds auto replay, funny awards, spectator mode, art pass, sound, trailer.
+11. **Demo and store page:** demo with one house, wishlist push, Next Fest.
+12. **Early Access:** release and updates.
+
+## Progress (keep this up to date!)
+
+**Current phase: 2 (Solo core).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres (4 items, house, monster, balance), main menu, en.po, headless test runner (6 tests).
+
+Status: `[ ]` not started, `[~]` in progress, `[x]` done.
+
+- [x] Phase 0: Prototype (browser)
+- [x] Phase 1: Godot skeleton
+- [ ] Phase 2: Solo core
+- [ ] Phase 3: Noise and monster
+- [ ] Phase 4: Bob and results
+- [ ] Phase 5: Network test
+- [ ] Phase 6: Steam
+- [ ] Phase 7: Voice
+- [ ] Phase 8: Content
+- [ ] Phase 9: Progression
+- [ ] Phase 10: Viral polish
+- [ ] Phase 11: Demo and store page
+- [ ] Phase 12: Early Access
+
+## Open questions (owner decides)
+
+Roles for players, max players (4 or more), side view only or top-down houses too, price and Early Access, platforms (Steam Deck), cosmetics monetization.

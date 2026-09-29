@@ -1,0 +1,28 @@
+class_name ShiftResult
+extends Resource
+## Outcome of one shift, passed from the house to the results screen.
+
+@export var house_id: StringName = &""
+@export var won: bool = false
+@export var money: int = 0
+@export var max_money: int = 0
+@export var delivered_count: int = 0
+@export var total_count: int = 0
+@export var time: float = 0.0
+@export var stuns: int = 0
+@export var stumbles: int = 0
+@export var wakes: int = 0
+@export var stars: int = 0
+
+
+## Stars by share of the house maximum; thresholds come from GameBalance.
+static func compute_stars(earned: int, maximum: int, thresholds: PackedFloat32Array) -> int:
+	if maximum <= 0:
+		return 0
+	var share: float = float(earned) / float(maximum)
+	var result: int = 0
+	for threshold: float in thresholds:
+		# Thresholds are float32; an exact 30% share must still earn the star.
+		if share >= threshold - 0.00001:
+			result += 1
+	return result

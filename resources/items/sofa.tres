@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sofa"
+display_name = "Диван"
+length = 140.0
+height = 46.0
+grips = 2
+speed_factor = 0.78
+carry_noise_per_sec = 2.2
+price = 300
+fragility = 1.0
