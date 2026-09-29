@@ -50,7 +50,7 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 
 ## Running and testing
 
-- Godot binary on this PC: `C:\Users\User\Desktop\Godot_v4.7.2-stable_win64_console.exe`. Godot MCP is not configured for this project, run the binary directly.
+- Godot binary on this PC: `C:\Users\User\Desktop\Godot_v4.7.2-stable_win64_console.exe`. Godot MCP (`@coding-solo/godot-mcp`) is configured for this project in local scope (`~/.claude.json`); it loads after a Claude Code restart. Without it, run the binary directly.
 - Import/reparse: `godot --headless --path . --import`
 - Smoke run: `godot --headless --path . --quit-after 120`
 - Tests: `godot --headless --path . -s res://tests/run_tests.gd` (exit code 1 on failure). A test = `tests/test_*.gd` extending `TestCase`, methods `test_*`.
