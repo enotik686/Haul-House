@@ -23,6 +23,7 @@ func setup(p_mover: MoverState, p_color: Color, p_name: String) -> void:
 func _process(delta: float) -> void:
 	if mover == null:
 		return
+	visible = mover.present
 	position = mover.pos
 	_walk_phase += absf(mover.vel.x) * delta * 0.06
 	queue_redraw()

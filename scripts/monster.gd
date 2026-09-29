@@ -102,7 +102,7 @@ func step(dt: float, noise: float) -> void:
 
 	if cooldown <= 0.0:
 		for m: MoverState in sim.movers:
-			if m.stun > 0.0:
+			if m.stun > 0.0 or not m.present:
 				continue
 			var d: Vector2 = (m.pos - body.pos).abs()
 			if d.x < data.catch_reach.x and d.y < data.catch_reach.y:
@@ -114,6 +114,8 @@ func _nearest_mover() -> MoverState:
 	var best: MoverState = null
 	var best_d: float = INF
 	for m: MoverState in sim.movers:
+		if not m.present:
+			continue
 		var d: float = nav.distance(body.pos, body.on_stairs, m.pos, m.on_stairs)
 		if d < best_d:
 			best_d = d

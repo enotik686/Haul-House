@@ -1,6 +1,7 @@
 extends Node
-## Multiplayer transport. Phase 5: ENet on localhost for the two-client test;
-## Phase 6 swaps the peer for Steam (SteamMultiplayerPeer) behind the same API.
+## Multiplayer transport behind one API: ENet (host/join by address, used for
+## the local two-client test) or Steam P2P via GodotSteam's SteamMultiplayerPeer
+## inside a Steam lobby (host_steam / join_steam).
 ##
 ## Every message goes through one pair of RPCs and, on arrival, waits in a
 ## queue for `latency_ms` (+- `jitter_ms`) before delivery. That simulates a
@@ -37,6 +38,28 @@ func host(port: int = DEFAULT_PORT) -> Error:
 	close()
 	var peer := ENetMultiplayerPeer.new()
 	var err: Error = peer.create_server(port, MAX_CLIENTS)
+	if err == OK:
+		multiplayer.multiplayer_peer = peer
+	return err
+
+
+## Hosts over Steam P2P inside an existing Steam lobby (we own it).
+func host_steam(lobby_id: int) -> Error:
+	return _steam_peer(&"host_with_lobby", lobby_id)
+
+
+## Joins the owner of a Steam lobby we are a member of.
+func join_steam(lobby_id: int) -> Error:
+	return _steam_peer(&"connect_to_lobby", lobby_id)
+
+
+func _steam_peer(method: StringName, lobby_id: int) -> Error:
+	close()
+	if not ClassDB.class_exists(&"SteamMultiplayerPeer") or not SteamService.available:
+		return ERR_UNAVAILABLE
+	# Created dynamically: no script depends on the GodotSteam extension.
+	var peer: MultiplayerPeer = ClassDB.instantiate(&"SteamMultiplayerPeer")
+	var err: Error = peer.call(method, lobby_id)
 	if err == OK:
 		multiplayer.multiplayer_peer = peer
 	return err
@@ -100,7 +123,7 @@ func send(to: int, kind: StringName, data: Variant, reliable: bool) -> void:
 
 
 ## Seconds on a monotonic clock, for timestamps in messages.
-static func now() -> float:
+func now() -> float:
 	return Time.get_ticks_usec() / 1000000.0
 
 

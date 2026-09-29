@@ -78,13 +78,12 @@ func _ready() -> void:
 	body.name = "MonsterBody"
 	_actors.add_child(body)
 
-	var peers: PackedInt32Array = NetService.peer_ids() if NetService.is_online() else PackedInt32Array([0])
+	# One seat (mover) per player: host first, then clients (GameManager.seats).
+	var peers := PackedInt32Array([0])
+	if NetService.is_online():
+		peers = GameManager.seats if not GameManager.seats.is_empty() else NetService.peer_ids()
 	for i: int in peers.size():
-		var m: MoverState = sim.add_mover(sim.respawn_point + Vector2(-45.0 * i, 0.0))
-		var view := Character.new()
-		view.name = "Player%d" % (i + 1)
-		_actors.add_child(view)
-		view.setup(m, PLAYER_COLORS[i % PLAYER_COLORS.size()], "" if peers.size() == 1 else tr("Игрок %d") % (i + 1))
+		add_seat(peers.size() > 1)
 	player = sim.movers[0]
 	if NetService.is_online():
 		net = NetShift.new()
@@ -186,12 +185,24 @@ func _process(_delta: float) -> void:
 	# Every mover (Bob too) lights the room they stand in.
 	var feet: Array[Vector2] = []
 	for m: MoverState in sim.movers:
-		feet.append(m.pos)
+		if m.present:
+			feet.append(m.pos)
 	_fog.update_players(feet)
 	if _bob_view != null:
 		_bob_view.bubble = tr(bob.bubble) if not bob.bubble.is_empty() else ""
 	_hints.queue_redraw()
 	_refresh_hud()
+
+
+## Adds a mover for one more player (start of a shift or a drop-in) with its view.
+func add_seat(named: bool = true) -> MoverState:
+	var i: int = sim.movers.size()
+	var m: MoverState = sim.add_mover(sim.respawn_point + Vector2(-45.0 * i, 0.0))
+	var view := Character.new()
+	view.name = "Player%d" % (i + 1)
+	_actors.add_child(view)
+	view.setup(m, PLAYER_COLORS[i % PLAYER_COLORS.size()], tr("Игрок %d") % (i + 1) if named else "")
+	return m
 
 
 ## Floors, stairs and walls from Line2D children, in this node's space.

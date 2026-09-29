@@ -11,10 +11,15 @@ func _ready() -> void:
 
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	var text: String = ""
+	if FileAccess.file_exists(SAVE_PATH):
+		text = FileAccess.get_file_as_string(SAVE_PATH)
+	else:
+		# New PC or reinstall: take the Steam Cloud copy if there is one.
+		text = SteamService.read_cloud_save()
+	if text.is_empty():
 		data = SaveData.new()
 		return
-	var text: String = FileAccess.get_file_as_string(SAVE_PATH)
 	var parsed: Variant = JSON.parse_string(text)
 	if parsed is Dictionary:
 		data = SaveData.from_dict(parsed)

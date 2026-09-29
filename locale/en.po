@@ -199,3 +199,21 @@ msgstr "A/D — walk   W — take the stairs   Space — jump   E — grab/relea
 
 msgid "Ждём хоста…"
 msgstr "Waiting for the host…"
+
+msgid "Создать лобби Steam"
+msgstr "Create Steam lobby"
+
+msgid "Пригласить друзей"
+msgstr "Invite friends"
+
+msgid "Локальный тест"
+msgstr "Local test"
+
+msgid "Steam: не удалось создать или открыть лобби"
+msgstr "Steam: could not create or open the lobby"
+
+msgid "В смене: %s"
+msgstr "On a shift: %s"
+
+msgid "Игра с друзьями"
+msgstr "Play with friends"

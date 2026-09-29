@@ -17,7 +17,7 @@ extends Node
 const SEND_RATE: float = 30.0
 const INTERP_DELAY: float = 0.1
 ## Snapshot strides (floats / ints per mover or item).
-const MOVER_F: int = 8
+const MOVER_F: int = 9
 const ITEM_F: int = 11
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
@@ -30,6 +30,8 @@ var is_host: bool = false
 var local_index: int = 0
 ## peer id -> mover index
 var mover_of: Dictionary[int, int] = {}
+## Peer ids in mover order (seat index = mover index).
+var seats: PackedInt32Array = PackedInt32Array()
 
 var _send_timer: float = 0.0
 var _snaps := SnapshotBuffer.new()
@@ -43,17 +45,49 @@ func setup(p_house: House, peers: PackedInt32Array) -> void:
 	sim = house.sim
 	is_host = NetService.is_host()
 	for i: int in peers.size():
-		mover_of[peers[i]] = i
-		if peers[i] != 1:
-			var buf := SnapshotBuffer.new()
-			buf.delay = INTERP_DELAY
-			_states[peers[i]] = buf
+		_take_seat(peers[i], i)
 	local_index = mover_of.get(NetService.my_id(), 0)
 	_snaps.delay = INTERP_DELAY
 	sim.authority = is_host
 	for i: int in sim.movers.size():
 		sim.movers[i].simulated = i == local_index
 	NetService.received.connect(_on_received)
+	if is_host:
+		EventBus.net_peer_joined.connect(_on_peer_joined)
+		EventBus.net_peer_left.connect(_on_peer_left)
+
+
+func _take_seat(peer: int, index: int) -> void:
+	mover_of[peer] = index
+	if seats.size() <= index:
+		seats.resize(index + 1)
+	seats[index] = peer
+	if peer != 1 and not _states.has(peer):
+		var buf := SnapshotBuffer.new()
+		buf.delay = INTERP_DELAY
+		_states[peer] = buf
+
+
+## Host: a friend joined mid-shift (drop-in). Give them a mover and send them
+## into the shift with the current seat list.
+func _on_peer_joined(peer: int) -> void:
+	if mover_of.has(peer) or house.over:
+		return
+	var m: MoverState = house.add_seat()
+	m.simulated = false
+	_take_seat(peer, m.id)
+	NetService.send(peer, &"start", {"house": house.house.resource_path, "seats": seats}, true)
+
+
+## Host: a player left. Their mover drops what it holds and disappears.
+func _on_peer_left(peer: int) -> void:
+	if not mover_of.has(peer):
+		return
+	var m: MoverState = sim.movers[mover_of[peer]]
+	if m.item != null:
+		sim.release(m)
+	m.present = false
+	_states.erase(peer)
 
 
 ## Before sim.step: write remote state into the sim.
@@ -156,6 +190,7 @@ func _snapshot() -> Dictionary:
 	for m: MoverState in sim.movers:
 		mf.append_array(_mover_floats(m))
 		mf.append(m.stun)
+		mf.append(float(m.present))
 		mh.append(m.item.id if m.item != null else -1)
 		mh.append(m.grip)
 	var itf := PackedFloat32Array()
@@ -167,7 +202,7 @@ func _snapshot() -> Dictionary:
 		ith.append(it.holders[1])
 	var mo: MoverState = house.monster.body
 	return {
-		"t": NetService.now(), "m": mf, "mh": mh, "i": itf, "ih": ith,
+		"t": NetService.now(), "seats": seats, "m": mf, "mh": mh, "i": itf, "ih": ith,
 		"mo": PackedFloat32Array([float(house.monster.active), mo.pos.x, mo.pos.y, mo.face, float(mo.on_stairs)]),
 		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left,
 	}
@@ -196,6 +231,13 @@ func _apply_snapshot(t: float) -> void:
 	var k: float = s["k"]
 	var latest: Dictionary = _snaps.latest()
 
+	# Drop-ins: the host seated someone new.
+	var all_seats: PackedInt32Array = latest["seats"]
+	while sim.movers.size() < all_seats.size():
+		var added: MoverState = house.add_seat()
+		added.simulated = false
+		_take_seat(all_seats[added.id], added.id)
+
 	# Remote movers: smoothed. Who holds what: from the newest snapshot.
 	var mf_a: PackedFloat32Array = a["m"]
 	var mf_b: PackedFloat32Array = b["m"]
@@ -205,6 +247,7 @@ func _apply_snapshot(t: float) -> void:
 		if i != local_index and (i + 1) * MOVER_F <= mf_b.size() and (i + 1) * MOVER_F <= mf_a.size():
 			_apply_mover(m, mf_a, mf_b, k, i * MOVER_F)
 			m.stun = mf_b[i * MOVER_F + 7]
+			m.present = mf_b[i * MOVER_F + 8] > 0.5
 		var item_id: int = mh[i * 2]
 		m.item = sim.items[item_id] if item_id >= 0 else null
 		m.grip = mh[i * 2 + 1]

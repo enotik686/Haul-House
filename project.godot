@@ -76,3 +76,7 @@ pause={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":6)]
 }
+
+[haul_house]
+
+steam/app_id=480

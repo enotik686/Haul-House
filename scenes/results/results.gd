@@ -78,20 +78,16 @@ func _build(r: ShiftResult) -> void:
 	var menu := _button(tr("В меню"))
 	menu.pressed.connect(func() -> void:
 		NetService.close()
+		SteamService.leave_lobby()
 		GameManager.go_to_menu())
-	NetService.received.connect(_on_net)
 	(menu if again.disabled else again).grab_focus()
 
 
 func _on_again() -> void:
 	if NetService.is_host():
-		NetService.send(0, &"start", {"house": GameManager.current_house.resource_path}, true)
-	GameManager.start_shift(GameManager.current_house)
-
-
-func _on_net(_from: int, kind: StringName, data: Variant) -> void:
-	if kind == &"start" and not NetService.is_host():
-		GameManager.start_shift(load(data["house"]) as HouseData)
+		GameManager.start_net_shift(GameManager.current_house)
+	else:
+		GameManager.start_shift(GameManager.current_house)
 
 
 func _add(c: Control) -> void:

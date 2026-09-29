@@ -20,6 +20,9 @@ const SPIKE: float = 90.0
 var role: String = "host"
 var latency: float = 150.0
 var duration: float = 26.0
+## Drop-in mode: the host starts alone, the client joins the running shift.
+var dropin: bool = false
+var join_delay: float = 4.0
 ## Optional screenshot "path@seconds" (needs a window, not --headless).
 var shot_path: String = ""
 var shot_time: float = -1.0
@@ -34,6 +37,8 @@ var _started: bool = false
 var _samples: Array = []
 var _prev_center: Vector2 = Vector2.INF
 var _prev_vel: Vector2 = Vector2.INF
+var _last_center: Vector2 = Vector2.ZERO
+var _last_holders: int = 0
 
 
 func _initialize() -> void:
@@ -47,6 +52,8 @@ func _initialize() -> void:
 					latency = kv[1].to_float()
 				"time":
 					duration = kv[1].to_float()
+				"dropin":
+					dropin = kv[1] == "1"
 				"shot":
 					var sp: PackedStringArray = kv[1].rsplit("@", true, 1)
 					shot_path = sp[0]
@@ -66,19 +73,19 @@ func _run() -> void:
 	var bus: Node = root.get_node(^"EventBus")
 	if role == "host":
 		net.call(&"host")
-		await bus.net_peer_joined
-		await create_timer(0.5).timeout
-		net.call(&"send", 0, &"start", {"house": HOUSE}, true)
-		root.get_node(^"GameManager").call(&"start_shift", load(HOUSE))
+		if not dropin:
+			await bus.net_peer_joined
+			await create_timer(0.5).timeout
+		root.get_node(^"GameManager").call(&"start_net_shift", load(HOUSE))
 	else:
+		if dropin:
+			await create_timer(join_delay).timeout
 		for attempt: int in 50:
 			net.call(&"join", "127.0.0.1")
 			var ok: bool = await _wait_connected(bus)
 			if ok:
 				break
 			await create_timer(0.3).timeout
-		var start: Array = await net.received
-		root.get_node(^"GameManager").call(&"start_shift", load(start[2]["house"]))
 	while current_scene == null or not current_scene.has_method(&"finish_from_host"):
 		await process_frame
 	_house = current_scene as Node2D
@@ -93,7 +100,7 @@ func _run() -> void:
 		_bob = BotBrain.new(data, sim, _house.get(&"nav"), _house.get(&"player"), sim.movers[0], 5)
 		_house.set(&"autopilot", _client_pilot)
 	_started = true
-	print("[%s] started, latency %d ms" % [role, latency])
+	print("[%s] started, latency %d ms, movers %d" % [role, latency, (_house.get(&"sim") as CarrySim).movers.size()])
 
 
 func _balance() -> GameBalance:
@@ -152,9 +159,17 @@ func _client_pilot(_h: Node2D, dt: float) -> void:
 func _process(delta: float) -> bool:
 	if not _started:
 		return false
+	if not is_instance_valid(_house):
+		# The host ended the session first: report what we have.
+		_started = false
+		_report()
+		quit()
+		return false
 	_t += delta
 	var sofa: ItemState = (_house.get(&"sim") as CarrySim).items[0]
 	var held: bool = sofa.holder_count() == 2
+	_last_holders = sofa.holder_count()
+	_last_center = sofa.center
 	var c: Vector2 = sofa.center
 	if _prev_center != Vector2.INF and delta > 0.0:
 		var v: Vector2 = (c - _prev_center) / delta
@@ -168,9 +183,17 @@ func _process(delta: float) -> bool:
 		root.get_viewport().get_texture().get_image().save_png(shot_path)
 		print("[%s] screenshot %s" % [role, shot_path])
 	if _t >= duration:
+		_started = false
 		_report()
-		return true
+		_finish_run.call_deferred()
 	return false
+
+
+func _finish_run() -> void:
+	# The host lingers so the client can finish its own measurement.
+	if role == "host":
+		await create_timer(8.0).timeout
+	quit()
 
 
 func _report() -> void:
@@ -189,12 +212,11 @@ func _report() -> void:
 			spikes += 1
 	dvs.sort()
 	var pct := func(p: float) -> float: return dvs[mini(dvs.size() - 1, floori(p * dvs.size()))] if not dvs.is_empty() else -1.0
-	var sofa: ItemState = (_house.get(&"sim") as CarrySim).items[0]
 	var summary: Dictionary = {
 		"role": role, "latency_ms": latency, "carried_moving_s": carried_time,
 		"frames": dvs.size(), "dv_p50": pct.call(0.5), "dv_p95": pct.call(0.95), "dv_p99": pct.call(0.99),
 		"dv_max": dvs.back() if not dvs.is_empty() else -1.0, "spikes": spikes,
-		"end_center": [sofa.center.x, sofa.center.y], "holders": sofa.holder_count(),
+		"end_center": [_last_center.x, _last_center.y], "holders": _last_holders,
 		"host_state": _state,
 	}
 	var path: String = "user://net_test_%s.json" % role

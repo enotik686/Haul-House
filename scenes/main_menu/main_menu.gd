@@ -15,7 +15,7 @@ func _ready() -> void:
 	_title.text = tr("Грузчики")
 	_subtitle.text = tr("Вывезите всё до рассвета. Тихо!")
 	_play.text = tr("Играть")
-	_net.text = tr("Сетевой тест")
+	_net.text = tr("Игра с друзьями")
 	_quit.text = tr("Выход")
 	_money.text = tr("Касса: $%d") % SaveManager.data.money
 	_play.disabled = FIRST_HOUSE.scene == null

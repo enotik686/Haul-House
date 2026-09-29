@@ -13,21 +13,39 @@ var balance: GameBalance
 var state: State = State.MENU
 var current_house: HouseData
 var last_result: ShiftResult
+## Network shift: peer ids in mover order (seat 0 = host). Set by the host when
+## it starts a shift and sent to clients with "start"; drop-ins append.
+var seats: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
 	balance = load(BALANCE_PATH) as GameBalance
 	assert(balance != null, "GameBalance missing at " + BALANCE_PATH)
 	EventBus.shift_ended.connect(_on_shift_ended)
+	NetService.received.connect(_on_net_received)
+	EventBus.net_closed.connect(_on_net_closed)
+	# Steam lobby owner hosts; members connect to the owner (also mid-shift).
+	EventBus.steam_lobby_created.connect(func(id: int) -> void: NetService.host_steam(id))
+	EventBus.steam_lobby_joined.connect(func(id: int, is_owner: bool) -> void:
+		if not is_owner:
+			NetService.join_steam(id))
 
 
 func start_shift(house: HouseData) -> void:
 	get_tree().paused = false
 	current_house = house
 	state = State.SHIFT
+	SteamService.set_rich_presence("status", tr("В смене: %s") % tr(house.display_name))
 	EventBus.shift_started.emit(house)
 	if house.scene != null:
 		get_tree().change_scene_to_packed(house.scene)
+
+
+## Host: starts `house` for everyone in the session.
+func start_net_shift(house: HouseData) -> void:
+	seats = NetService.peer_ids()
+	NetService.send(0, &"start", {"house": house.resource_path, "seats": seats}, true)
+	start_shift(house)
 
 
 ## Shows the results of `last_result`. Called by the house after the shift ends.
@@ -44,12 +62,29 @@ func go_to_lobby() -> void:
 
 func go_to_menu() -> void:
 	get_tree().paused = false
+	if SteamService.lobby_id == 0:
+		SteamService.clear_rich_presence()
+	seats = PackedInt32Array()
 	state = State.MENU
 	current_house = null
 	get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+
+
+## Clients follow the host into a shift (also when dropping into one).
+func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
+	if kind == &"start" and not NetService.is_host():
+		seats = data["seats"]
+		start_shift(load(data["house"]) as HouseData)
+
+
+func _on_net_closed() -> void:
+	SteamService.leave_lobby()
+	if state != State.MENU:
+		go_to_menu()
 
 
 func _on_shift_ended(result: ShiftResult) -> void:
 	last_result = result
 	state = State.RESULTS
 	SaveManager.record_shift(result)
+	SteamService.on_shift_result(result)

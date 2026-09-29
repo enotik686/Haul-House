@@ -39,4 +39,10 @@ signal net_connected
 signal net_failed
 signal net_closed
 
+# Steam lobbies (SteamService)
+signal steam_lobby_created(lobby_id: int)
+signal steam_lobby_joined(lobby_id: int, is_owner: bool)
+signal steam_lobby_members_changed(lobby_id: int)
+signal steam_lobby_failed
+
 @warning_ignore_restore("unused_signal")

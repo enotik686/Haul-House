@@ -12,6 +12,8 @@ var grounded: bool = true
 ## False for movers driven by the network (their state is written from
 ## snapshots); CarrySim then skips their input and physics.
 var simulated: bool = true
+## False once the player behind this mover left the session.
+var present: bool = true
 ## True while walking on a staircase (see WalkSurfaces for the 2.5D rule).
 var on_stairs: bool = false
 var item: ItemState = null
