@@ -442,3 +442,102 @@ msgstr "PACE"
 
 msgid "колесо мыши"
 msgstr "mouse wheel"
+
+msgid "Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      Esc — пауза"
+msgstr "Player 1: A/D W Space E, wheel or R/F — pace      Player 2: ←/→ ↑ right Ctrl Enter, PgUp/PgDn — pace      Esc — pause"
+
+msgid "Соло с Бобом"
+msgstr "Solo with Bob"
+
+msgid "Ты и бот Боб. Боб ходит медленно."
+msgstr "You and Bob the bot. Bob walks slowly."
+
+msgid "Вдвоём на одном экране"
+msgstr "Two players, one screen"
+
+msgid "Второй игрок: стрелки или второй геймпад"
+msgstr "Player 2: arrow keys or a second gamepad"
+
+msgid "Онлайн — Steam (1–4)"
+msgstr "Online — Steam (1–4)"
+
+msgid "Только друзья Steam: приглашение или «Присоединиться»"
+msgstr "Steam friends only: invite or \"Join game\""
+
+msgid "Нужен запущенный Steam"
+msgstr "Steam must be running"
+
+msgid "Авторы"
+msgstr "Credits"
+
+msgid "Команда"
+msgstr "Team"
+
+msgid "Движок и библиотеки"
+msgstr "Engine and libraries"
+
+msgid "%s зовёт тебя в смену"
+msgstr "%s invites you to a shift"
+
+msgid "Друг"
+msgstr "A friend"
+
+msgid "Приглашение Steam"
+msgstr "Steam invite"
+
+msgid "Принять"
+msgstr "Accept"
+
+msgid "Позже"
+msgstr "Later"
+
+msgid "Пригласить друзей"
+msgstr "Invite friends"
+
+msgid "Оверлей Steam"
+msgstr "Steam overlay"
+
+msgid "Закрыть"
+msgstr "Close"
+
+msgid "Steam не запущен"
+msgstr "Steam is not running"
+
+msgid "в игре"
+msgstr "in game"
+
+msgid "в сети"
+msgstr "online"
+
+msgid "не в сети"
+msgstr "offline"
+
+msgid "Приглашён"
+msgstr "Invited"
+
+msgid "Пригласить"
+msgstr "Invite"
+
+msgid "Показать не в сети (%d)"
+msgstr "Show offline (%d)"
+
+msgid "Список друзей пуст"
+msgstr "Your friends list is empty"
+
+msgid "Покинуть сессию"
+msgstr "Leave session"
+
+msgid "Команда (до 4)"
+msgstr "Crew (up to 4)"
+
+msgid "Открываем лобби Steam…"
+msgstr "Opening a Steam lobby…"
+
+msgid "Друзья могут зайти и сами: «Присоединиться к игре» в списке друзей Steam."
+msgstr "Friends can also drop in: \"Join game\" in the Steam friends list."
+
+msgid "Ты в команде друга. Снаряжение — в фургоне на смене."
+msgstr "You are in a friend's crew. Gear is in the van during the shift."
+
+msgid "Ждём, пока хост начнёт смену…"
+msgstr "Waiting for the host to start the shift…"

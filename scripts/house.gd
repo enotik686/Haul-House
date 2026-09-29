@@ -30,6 +30,9 @@ const SKY_NIGHT := Color(0.063, 0.102, 0.243)
 const SKY_DAWN := Color(0.94, 0.6, 0.38)
 ## Voice gain between two players who both carry a radio, anywhere in the house.
 const RADIO_GAIN: float = 0.85
+## Shared camera on one screen: margin around both players, farthest zoom.
+const COUCH_MARGIN := Vector2(220.0, 200.0)
+const COUCH_MIN_ZOOM: float = 0.5
 ## Player colors by seat: blue, red, yellow, violet (green is Bob's).
 const PLAYER_COLORS: Array[Color] = [Color(0.31, 0.63, 1.0), Color(1.0, 0.37, 0.43), Color(1.0, 0.82, 0.3), Color(0.72, 0.5, 1.0)]
 
@@ -41,6 +44,10 @@ var sim: CarrySim
 var nav: NavGraph
 var monster: MonsterSim
 var player: MoverState
+## Players at this screen with their input action prefix ("" = the normal
+## actions; local two-player uses "p1_" and "p2_" so each has own keys).
+var local_players: Array[MoverState] = []
+var _prefixes: PackedStringArray = PackedStringArray()
 ## Solo helper; null when GameBalance has no bot.
 var bob: BotBrain
 var _bob_view: Character
@@ -113,11 +120,21 @@ func _ready() -> void:
 		peers.resize(maxi(1, _clip_movers()))
 	elif NetService.is_online():
 		peers = GameManager.seats if not GameManager.seats.is_empty() else NetService.peer_ids()
+	# Two players on one screen: two seats, no network, no Bob.
+	var couch: bool = not replaying and not NetService.is_online() and GameManager.mode == GameManager.Mode.LOCAL
+	if couch:
+		peers.append(0)
 	for i: int in peers.size():
 		add_seat(peers.size() > 1)
 	player = sim.movers[0]
 	player.tool = GameManager.selected_tool
 	set_cap(0, SaveManager.data.cap)
+	local_players = [player]
+	_prefixes = PackedStringArray([""])
+	if couch:
+		local_players.append(sim.movers[1])
+		sim.movers[1].tool = GameManager.selected_tool
+		_prefixes = PackedStringArray(["p1_", "p2_"])
 	if replaying:
 		_setup_replay()
 	elif NetService.is_online():
@@ -126,10 +143,11 @@ func _ready() -> void:
 		add_child(net)
 		net.setup(self, peers)
 		player = sim.movers[net.local_index]
+		local_players = [player]
 		player.tool = GameManager.selected_tool
 		set_cap(net.local_index, SaveManager.data.cap)
 		_hud.pause_tree = false
-	elif balance.bot != null:
+	elif balance.bot != null and not couch:
 		var bob_body: MoverState = sim.add_mover(sim.respawn_point + Vector2(-45.0, 0.0))
 		bob = BotBrain.new(balance.bot, sim, nav, bob_body, player)
 		_bob_view = Character.new()
@@ -171,7 +189,9 @@ func _ready() -> void:
 	if replaying:
 		_hud.set_status(tr("ПОВТОР — последние секунды перед провалом"))
 		return
-	if bob != null:
+	if local_players.size() > 1:
+		_hud.set_status(tr("Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      Esc — пауза"))
+	elif bob != null:
 		_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Q — позвать Боба   Esc — пауза"))
 	else:
 		_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Esc — пауза"))
@@ -188,16 +208,26 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null or over or not replay_clip.is_empty():
 		return
-	var step: float = 0.0
-	if event.is_action_pressed(&"pace_up"):
-		step = GameManager.balance.pace_step
-	elif event.is_action_pressed(&"pace_down"):
-		step = -GameManager.balance.pace_step
-	if step == 0.0:
-		return
-	player.pace = snappedf(clampf(player.pace + step, GameManager.balance.pace_min, 1.0), 0.01)
-	_hud.set_pace(player.pace)
-	get_viewport().set_input_as_handled()
+	for i: int in local_players.size():
+		var step: float = 0.0
+		if event.is_action_pressed(StringName(_prefixes[i] + "pace_up")):
+			step = GameManager.balance.pace_step
+		elif event.is_action_pressed(StringName(_prefixes[i] + "pace_down")):
+			step = -GameManager.balance.pace_step
+		if step == 0.0:
+			continue
+		var m: MoverState = local_players[i]
+		m.pace = snappedf(clampf(m.pace + step, GameManager.balance.pace_min, 1.0), 0.01)
+		if i == 0:
+			_hud.set_pace(m.pace)
+		get_viewport().set_input_as_handled()
+
+
+func _read_input(m: MoverState, prefix: String) -> void:
+	m.move = Input.get_axis(StringName(prefix + "move_left"), StringName(prefix + "move_right"))
+	m.climb = Input.is_action_pressed(StringName(prefix + "climb"))
+	m.jump = Input.is_action_pressed(StringName(prefix + "jump"))
+	m.grab = Input.is_action_pressed(StringName(prefix + "grab"))
 
 
 func _physics_process(delta: float) -> void:
@@ -212,10 +242,8 @@ func _physics_process(delta: float) -> void:
 	if autopilot.is_valid():
 		autopilot.call(self, delta)
 	else:
-		player.move = Input.get_axis(&"move_left", &"move_right")
-		player.climb = Input.is_action_pressed(&"climb")
-		player.jump = Input.is_action_pressed(&"jump")
-		player.grab = Input.is_action_pressed(&"grab")
+		for i: int in local_players.size():
+			_read_input(local_players[i], _prefixes[i])
 	if bob != null:
 		if Input.is_action_just_pressed(&"call_bot"):
 			bob.summon()
@@ -269,6 +297,8 @@ func _process(_delta: float) -> void:
 		scales.append(SPECTATOR_LIGHT)
 	_fog.update_players(feet, scales)
 	var focus: Vector2 = monster.body.pos if spectating else player.pos
+	if local_players.size() > 1:
+		focus = _couch_focus()
 	_camera.position = focus + Vector2(0, -80)
 	_update_sky()
 	_update_voices()
@@ -276,6 +306,19 @@ func _process(_delta: float) -> void:
 		_bob_view.bubble = tr(bob.bubble) if not bob.bubble.is_empty() else ""
 	_hints.queue_redraw()
 	_refresh_hud()
+
+
+## Two players on one screen share the camera: it looks at the middle and
+## zooms out (down to COUCH_MIN_ZOOM) so both stay in the frame.
+func _couch_focus() -> Vector2:
+	var box := Rect2(local_players[0].pos, Vector2.ZERO)
+	for m: MoverState in local_players:
+		box = box.expand(m.pos)
+	var view: Vector2 = get_viewport_rect().size
+	var need: Vector2 = (box.size + COUCH_MARGIN * 2.0) / view
+	var z: float = clampf(1.0 / maxf(need.x, need.y), COUCH_MIN_ZOOM, 1.0)
+	_camera.zoom = _camera.zoom.lerp(Vector2(z, z), minf(1.0, get_process_delta_time() * 3.0))
+	return box.get_center()
 
 
 ## Adds a mover for one more player (start of a shift or a drop-in) with its view.
@@ -323,7 +366,7 @@ func seat_names() -> PackedStringArray:
 	for m: MoverState in sim.movers:
 		if bob != null and m == bob.body:
 			out.append(tr(GameManager.balance.bot.display_name))
-		elif net == null:
+		elif net == null and local_players.size() < 2:
 			out.append(tr("Ты"))
 		else:
 			out.append(tr("Игрок %d") % (m.id + 1))
@@ -340,10 +383,10 @@ func _update_sky() -> void:
 
 
 ## Plays a sound and keeps it for the replay.
-func _sfx(name: StringName, at: Vector2, volume_db: float = 0.0) -> void:
-	Sfx.play(self, name, at, volume_db)
+func _sfx(sound: StringName, at: Vector2, volume_db: float = 0.0) -> void:
+	Sfx.play(self, sound, at, volume_db)
 	if replay_clip.is_empty():
-		recorder.add_fx(name, at, volume_db)
+		recorder.add_fx(sound, at, volume_db)
 
 
 ## The current record as a clip, with who is who (colors, local player).
@@ -692,6 +735,7 @@ func _on_house_creaked(at: Vector2) -> void:
 
 func _on_menu() -> void:
 	get_tree().paused = false
-	if net != null:
-		NetService.close()
-	GameManager.go_to_menu()
+	if net != null or GameManager.mode == GameManager.Mode.ONLINE:
+		GameManager.leave_online()
+	else:
+		GameManager.go_to_menu()

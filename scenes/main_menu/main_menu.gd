@@ -1,23 +1,44 @@
 extends Control
-## Placeholder main menu: into the garage (solo with Bob), play with friends, quit.
+## Main menu: pick how the crew plays (solo with Bob, two on one screen,
+## online through Steam), the credits, quit. Every mode goes through the
+## garage hub; online opens a friends-only Steam lobby there.
 
 @onready var _title: Label = %Title
 @onready var _subtitle: Label = %Subtitle
-@onready var _play: Button = %PlayButton
-@onready var _net: Button = %NetButton
-@onready var _quit: Button = %QuitButton
+@onready var _buttons: VBoxContainer = %Buttons
 @onready var _money: Label = %MoneyLabel
 
 
 func _ready() -> void:
 	_title.text = tr("Грузчики")
 	_subtitle.text = tr("Вывезите всё до рассвета. Тихо!")
-	_play.text = tr("Играть")
-	_net.text = tr("Игра с друзьями")
-	_quit.text = tr("Выход")
 	var save: SaveData = SaveManager.data
 	_money.text = tr("Касса: $%d") % save.money + "   ·   " + tr("Неделя %d") % save.week
-	_play.pressed.connect(GameManager.go_to_garage)
-	_net.pressed.connect(GameManager.go_to_lobby)
-	_quit.pressed.connect(func() -> void: get_tree().quit())
-	_play.grab_focus()
+	var solo := _button(tr("Соло с Бобом"), tr("Ты и бот Боб. Боб ходит медленно."))
+	solo.pressed.connect(func() -> void: _play(GameManager.Mode.SOLO))
+	var couch := _button(tr("Вдвоём на одном экране"), tr("Второй игрок: стрелки или второй геймпад"))
+	couch.pressed.connect(func() -> void: _play(GameManager.Mode.LOCAL))
+	var online := _button(tr("Онлайн — Steam (1–4)"), tr("Только друзья Steam: приглашение или «Присоединиться»"))
+	online.pressed.connect(GameManager.start_online)
+	if not SteamService.available:
+		online.disabled = true
+		online.tooltip_text = tr("Нужен запущенный Steam")
+	var credits := _button(tr("Авторы"), "")
+	credits.pressed.connect(GameManager.go_to_credits)
+	var quit := _button(tr("Выход"), "")
+	quit.pressed.connect(func() -> void: get_tree().quit())
+	solo.grab_focus()
+
+
+func _play(mode: GameManager.Mode) -> void:
+	GameManager.mode = mode
+	GameManager.go_to_garage()
+
+
+func _button(text: String, hint: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.tooltip_text = hint
+	b.custom_minimum_size = Vector2(0, 48)
+	_buttons.add_child(b)
+	return b

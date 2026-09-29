@@ -78,19 +78,76 @@ call_bot={
 }
 push_to_talk={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":86), Object(InputEventJoypadButton,"device":-1,"button_index":9)]
+"events": [Object(InputEventKey,"physical_keycode":86), Object(InputEventJoypadButton,"device":-1,"button_index":7)]
 }
 pace_up={
 "deadzone": 0.5,
-"events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":4,"canceled":false,"pressed":true,"double_click":false,"script":null), Object(InputEventKey,"physical_keycode":61), Object(InputEventJoypadButton,"device":-1,"button_index":11)]
+"events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":4,"canceled":false,"pressed":true,"double_click":false,"script":null), Object(InputEventKey,"physical_keycode":61), Object(InputEventJoypadButton,"device":-1,"button_index":10)]
 }
 pace_down={
 "deadzone": 0.5,
-"events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":5,"canceled":false,"pressed":true,"double_click":false,"script":null), Object(InputEventKey,"physical_keycode":45), Object(InputEventJoypadButton,"device":-1,"button_index":12)]
+"events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":5,"canceled":false,"pressed":true,"double_click":false,"script":null), Object(InputEventKey,"physical_keycode":45), Object(InputEventJoypadButton,"device":-1,"button_index":9)]
 }
 pause={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":6)]
+}
+
+p1_move_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventJoypadMotion,"device":0,"axis":0,"axis_value":-1.0), Object(InputEventJoypadButton,"device":0,"button_index":13)]
+}
+p1_move_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":68), Object(InputEventJoypadMotion,"device":0,"axis":0,"axis_value":1.0), Object(InputEventJoypadButton,"device":0,"button_index":14)]
+}
+p1_climb={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventJoypadMotion,"device":0,"axis":1,"axis_value":-1.0), Object(InputEventJoypadButton,"device":0,"button_index":11)]
+}
+p1_jump={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":32), Object(InputEventJoypadButton,"device":0,"button_index":0)]
+}
+p1_grab={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":69), Object(InputEventJoypadButton,"device":0,"button_index":2)]
+}
+p1_pace_up={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":4,"pressed":true), Object(InputEventKey,"physical_keycode":82), Object(InputEventJoypadButton,"device":0,"button_index":10)]
+}
+p1_pace_down={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":5,"pressed":true), Object(InputEventKey,"physical_keycode":70), Object(InputEventJoypadButton,"device":0,"button_index":9)]
+}
+p2_move_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194319), Object(InputEventJoypadMotion,"device":1,"axis":0,"axis_value":-1.0), Object(InputEventJoypadButton,"device":1,"button_index":13)]
+}
+p2_move_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194321), Object(InputEventJoypadMotion,"device":1,"axis":0,"axis_value":1.0), Object(InputEventJoypadButton,"device":1,"button_index":14)]
+}
+p2_climb={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194320), Object(InputEventJoypadMotion,"device":1,"axis":1,"axis_value":-1.0), Object(InputEventJoypadButton,"device":1,"button_index":11)]
+}
+p2_jump={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194326,"location":2), Object(InputEventKey,"physical_keycode":4194438), Object(InputEventJoypadButton,"device":1,"button_index":0)]
+}
+p2_grab={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194309), Object(InputEventKey,"physical_keycode":4194310), Object(InputEventJoypadButton,"device":1,"button_index":2)]
+}
+p2_pace_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194323), Object(InputEventKey,"physical_keycode":4194437), Object(InputEventJoypadButton,"device":1,"button_index":10)]
+}
+p2_pace_down={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194324), Object(InputEventKey,"physical_keycode":4194435), Object(InputEventJoypadButton,"device":1,"button_index":9)]
 }
 
 [haul_house]

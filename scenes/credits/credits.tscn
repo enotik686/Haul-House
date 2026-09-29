@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/lobby/lobby.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/credits/credits.gd" id="1"]
 
-[node name="Lobby" type="Control"]
+[node name="Credits" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,16 +20,25 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.047, 0.067, 0.133, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Scroll" type="ScrollContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
+horizontal_scroll_mode = 0
 
-[node name="Column" type="VBoxContainer" parent="Center"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 0)
+[node name="Center" type="CenterContainer" parent="Scroll"]
 layout_mode = 2
-theme_override_constants/separation = 10
+size_flags_horizontal = 3
+
+[node name="Column" type="VBoxContainer" parent="Scroll/Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+theme_override_constants/separation = 8

@@ -16,6 +16,7 @@ const CLOUD_SAVE: String = "save.json"
 ## Steamworks result codes we check.
 const RESULT_OK: int = 1
 const LOBBY_ENTER_SUCCESS: int = 1
+const PERSONA_OFFLINE: int = 0
 
 var available: bool = false
 var steam_id: int = 0
@@ -42,6 +43,9 @@ func _ready() -> void:
 	_steam.lobby_created.connect(_on_lobby_created)
 	_steam.lobby_joined.connect(_on_lobby_joined)
 	_steam.join_requested.connect(_on_join_requested)
+	_steam.lobby_invite.connect(func(inviter: int, lobby: int, _game: int) -> void:
+		if lobby != lobby_id:
+			EventBus.steam_invite_received.emit(inviter, lobby))
 	_steam.lobby_chat_update.connect(func(id: int, _changed: int, _by: int, _state: int) -> void:
 		if id == lobby_id:
 			EventBus.steam_lobby_members_changed.emit(id))
@@ -84,6 +88,39 @@ func is_lobby_owner() -> bool:
 func invite_friends() -> void:
 	if available and lobby_id != 0:
 		_steam.activateGameOverlayInviteDialog(lobby_id)
+
+
+## Sends a Steam invite for the current lobby to one friend (they get the
+## in-game popup, or a Steam notification when the game is closed).
+func invite_friend(friend_id: int) -> bool:
+	if not available or lobby_id == 0:
+		return false
+	return _steam.inviteUserToLobby(lobby_id, friend_id)
+
+
+## Friends for the invite window: [{id, name, online, in_game}], playing this
+## game first, then online, then offline; sorted by name inside each group.
+func friends() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not available:
+		return out
+	var flags: int = ClassDB.class_get_integer_constant(&"Steam", &"FRIEND_FLAG_IMMEDIATE")
+	var app_id: int = ProjectSettings.get_setting(APP_ID_SETTING, 480)
+	for i: int in _steam.getFriendCount(flags):
+		var id: int = _steam.getFriendByIndex(i, flags)
+		var game: Variant = _steam.getFriendGamePlayed(id)
+		var in_game: bool = game is Dictionary and int((game as Dictionary).get("id", 0)) == app_id
+		out.append({
+			"id": id, "name": friend_name(id),
+			"online": int(_steam.getFriendPersonaState(id)) != PERSONA_OFFLINE, "in_game": in_game,
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ra: int = 0 if a["in_game"] else (1 if a["online"] else 2)
+		var rb: int = 0 if b["in_game"] else (1 if b["online"] else 2)
+		if ra != rb:
+			return ra < rb
+		return String(a["name"]).naturalnocasecmp_to(String(b["name"])) < 0)
+	return out
 
 
 ## [{id, name}] of everyone in the current lobby.

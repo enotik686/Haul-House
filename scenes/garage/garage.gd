@@ -11,11 +11,18 @@ const COL_OK := Color(0.36, 0.84, 0.63)
 @onready var _col: VBoxContainer = %Column
 
 var _company: Company
+## Online status line (lobby errors).
+var _status: String = ""
 
 
 func _ready() -> void:
 	_company = SaveManager.company()
 	_rebuild()
+	if GameManager.mode == GameManager.Mode.ONLINE:
+		for s: Signal in [EventBus.net_peer_joined, EventBus.net_peer_left, EventBus.steam_lobby_members_changed, EventBus.steam_lobby_created]:
+			s.connect(func(_a: Variant = null) -> void: _rebuild.call_deferred())
+		EventBus.net_connected.connect(_rebuild.call_deferred)
+		EventBus.steam_lobby_failed.connect(func() -> void: _status = tr("Steam: не удалось создать или открыть лобби"); _rebuild.call_deferred())
 
 
 func _rebuild() -> void:
@@ -25,6 +32,9 @@ func _rebuild() -> void:
 	var catalog: Catalog = GameManager.catalog
 
 	_col.add_child(_label(tr("Гараж"), 36, COL_LAMP, true))
+	if _is_guest():
+		_build_guest()
+		return
 	_col.add_child(_label(tr("Касса $%d   ·   Неделя %d, смена %d из %d   ·   Аренда $%d после последней смены") % [
 		save.money, save.week, save.shift_in_week + 1, catalog.economy.shifts_per_week, _company.rent_due()], 15, COL_INK, true))
 
@@ -122,12 +132,17 @@ func _rebuild() -> void:
 		caps.add_child(b)
 	_col.add_child(caps)
 
+	var online: bool = GameManager.mode == GameManager.Mode.ONLINE
+	if online:
+		_build_crew()
 	var go := _button(tr("На смену"))
-	go.pressed.connect(func() -> void: GameManager.start_shift(GameManager.selected_house))
-	var friends := _button(tr("Игра с друзьями"))
-	friends.pressed.connect(GameManager.go_to_lobby)
-	var menu := _button(tr("В меню"))
-	menu.pressed.connect(GameManager.go_to_menu)
+	if online:
+		go.disabled = not NetService.is_host()
+		go.pressed.connect(func() -> void: GameManager.start_net_shift(GameManager.selected_house))
+	else:
+		go.pressed.connect(func() -> void: GameManager.start_shift(GameManager.selected_house))
+	var menu := _button(tr("Покинуть сессию") if online else tr("В меню"))
+	menu.pressed.connect(GameManager.leave_online if online else GameManager.go_to_menu)
 	go.grab_focus.call_deferred()
 
 
@@ -154,3 +169,38 @@ func _button(text: String) -> Button:
 	b.custom_minimum_size = Vector2(0, 44)
 	_col.add_child(b)
 	return b
+
+
+## Online and not the lobby owner: the host's crew runs the garage.
+func _is_guest() -> bool:
+	return GameManager.mode == GameManager.Mode.ONLINE and NetService.is_online() and not NetService.is_host()
+
+
+## Who is in the crew and a way to call friends (Steam invites only).
+func _build_crew() -> void:
+	_col.add_child(_label(tr("Команда (до 4)"), 13, COL_MUTE, false))
+	var names: PackedStringArray = []
+	for m: Dictionary in SteamService.lobby_members():
+		names.append(m["name"])
+	if names.is_empty():
+		names.append(tr("Открываем лобби Steam…") if SteamService.lobby_id == 0 else SteamService.player_name())
+	_col.add_child(_label("   ·   ".join(names), 18, COL_OK, false))
+	if not _status.is_empty():
+		_col.add_child(_label(_status, 13, COL_LAMP, false))
+	var invite := _button(tr("Пригласить друзей"))
+	invite.disabled = SteamService.lobby_id == 0
+	invite.pressed.connect(func() -> void: add_child(FriendsWindow.new()))
+	_col.add_child(_label(tr("Друзья могут зайти и сами: «Присоединиться к игре» в списке друзей Steam."), 13, COL_MUTE, false))
+
+
+## A guest waits for the host; their own cap still counts.
+func _build_guest() -> void:
+	_col.add_child(_label(tr("Ты в команде друга. Снаряжение — в фургоне на смене."), 15, COL_INK, true))
+	var names: PackedStringArray = []
+	for m: Dictionary in SteamService.lobby_members():
+		names.append(m["name"])
+	if not names.is_empty():
+		_col.add_child(_label("   ·   ".join(names), 18, COL_OK, true))
+	_col.add_child(_label(tr("Ждём, пока хост начнёт смену…"), 15, COL_LAMP, true))
+	var leave := _button(tr("Покинуть сессию"))
+	leave.pressed.connect(GameManager.leave_online)

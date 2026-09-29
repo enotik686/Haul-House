@@ -3,12 +3,15 @@ extends Node
 ## the last shift result. Holds the global GameBalance resource.
 
 enum State { MENU, SHIFT, RESULTS }
+## How the crew plays: solo with Bob, two players on one screen, or online
+## through Steam (1-4, friends only).
+enum Mode { SOLO, LOCAL, ONLINE }
 
 const BALANCE_PATH: String = "res://resources/balance.tres"
 const CATALOG_PATH: String = "res://resources/catalog.tres"
 const MAIN_MENU_SCENE: String = "res://scenes/main_menu/main_menu.tscn"
 const RESULTS_SCENE: String = "res://scenes/results/results.tscn"
-const LOBBY_SCENE: String = "res://scenes/lobby/lobby.tscn"
+const CREDITS_SCENE: String = "res://scenes/credits/credits.tscn"
 const GARAGE_SCENE: String = "res://scenes/garage/garage.tscn"
 const REPLAY_SCENE: String = "res://scenes/replay/replay.tscn"
 
@@ -22,6 +25,7 @@ var selected_tool: ToolData:
 ## House picked in the menu (solo Play and the host's network start).
 var selected_house: HouseData
 var state: State = State.MENU
+var mode: Mode = Mode.SOLO
 var current_house: HouseData
 var last_result: ShiftResult
 ## Clip of the last shift's highlight (see Replay), empty if none.
@@ -42,9 +46,8 @@ func _ready() -> void:
 	EventBus.net_closed.connect(_on_net_closed)
 	# Steam lobby owner hosts; members connect to the owner (also mid-shift).
 	EventBus.steam_lobby_created.connect(func(id: int) -> void: NetService.host_steam(id))
-	EventBus.steam_lobby_joined.connect(func(id: int, is_owner: bool) -> void:
-		if not is_owner:
-			NetService.join_steam(id))
+	EventBus.steam_lobby_joined.connect(_on_lobby_joined)
+	add_child(InvitePopup.new())
 
 
 func start_shift(house: HouseData) -> void:
@@ -79,12 +82,31 @@ func show_replay() -> void:
 func go_to_garage() -> void:
 	get_tree().paused = false
 	state = State.MENU
+	# The host brings the whole crew back to the hub.
+	if NetService.is_host():
+		NetService.send(0, &"hub", {}, true)
 	get_tree().change_scene_to_file(GARAGE_SCENE)
 
 
-func go_to_lobby() -> void:
-	state = State.MENU
-	get_tree().change_scene_to_file(LOBBY_SCENE)
+## Online: open a friends-only Steam lobby and wait in the garage (the hub).
+## Friends come by invite or "Join game"; the owner hosts.
+func start_online() -> void:
+	mode = Mode.ONLINE
+	if SteamService.lobby_id == 0:
+		SteamService.create_lobby()
+	go_to_garage()
+
+
+## Leaves the online session (host: closes it for everyone).
+func leave_online() -> void:
+	NetService.close()
+	SteamService.leave_lobby()
+	mode = Mode.SOLO
+	go_to_menu()
+
+
+func go_to_credits() -> void:
+	get_tree().change_scene_to_file(CREDITS_SCENE)
 
 
 func go_to_menu() -> void:
@@ -102,10 +124,13 @@ func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
 	if kind == &"start" and not NetService.is_host():
 		seats = data["seats"]
 		start_shift(load(data["house"]) as HouseData)
+	elif kind == &"hub" and not NetService.is_host():
+		go_to_garage()
 
 
 func _on_net_closed() -> void:
 	SteamService.leave_lobby()
+	mode = Mode.SOLO
 	if state != State.MENU:
 		go_to_menu()
 
@@ -115,3 +140,15 @@ func _on_shift_ended(result: ShiftResult) -> void:
 	state = State.RESULTS
 	SaveManager.record_shift(result)
 	SteamService.on_shift_result(result)
+
+
+## Joined a friend's lobby (invite, "Join game" or launch argument): connect
+## to the owner and wait in the hub; a running shift takes us in on "start".
+func _on_lobby_joined(id: int, is_owner: bool) -> void:
+	if is_owner:
+		return
+	mode = Mode.ONLINE
+	NetService.close()
+	NetService.join_steam(id)
+	if state != State.MENU or get_tree().current_scene == null or get_tree().current_scene.scene_file_path != GARAGE_SCENE:
+		go_to_garage()

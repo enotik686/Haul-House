@@ -83,14 +83,13 @@ func _build(r: ShiftResult) -> void:
 	if Replay.duration(GameManager.last_replay) > 0.0:
 		var replay := _button(tr("Повтор"))
 		replay.pressed.connect(GameManager.show_replay)
-	if not NetService.is_online():
+	# Online the host takes the whole crew back to the hub.
+	if not NetService.is_online() or NetService.is_host():
 		var garage := _button(tr("В гараж"))
 		garage.pressed.connect(GameManager.go_to_garage)
-	var menu := _button(tr("В меню"))
-	menu.pressed.connect(func() -> void:
-		NetService.close()
-		SteamService.leave_lobby()
-		GameManager.go_to_menu())
+	var online: bool = GameManager.mode == GameManager.Mode.ONLINE or NetService.is_online()
+	var menu := _button(tr("Покинуть сессию") if online else tr("В меню"))
+	menu.pressed.connect(GameManager.leave_online if online else GameManager.go_to_menu)
 	(menu if again.disabled else again).grab_focus()
 
 
@@ -99,12 +98,12 @@ func _add_week_report(rep: Dictionary) -> void:
 	if rep.is_empty():
 		return
 	if not rep["settled"]:
-		_add(_label(tr("Неделя %d: смена %d из %d. За неделю 0d, аренда 0d.") % [
+		_add(_label(tr("Неделя %d: смена %d из %d. За неделю $%d, аренда $%d.") % [
 			rep["week"], rep["shift"], rep["shifts_per_week"], rep["week_earnings"], rep["rent"]], 14, COL_INK))
 	elif rep["paid"]:
-		_add(_label(tr("Аренда 0d оплачена. Впереди неделя %d.") % [rep["rent"], rep["next_week"]], 16, COL_OK))
+		_add(_label(tr("Аренда $%d оплачена. Впереди неделя %d.") % [rep["rent"], rep["next_week"]], 16, COL_OK))
 	else:
-		_add(_label(tr("Не хватило на аренду 0d. Неделя начинается заново.") % rep["rent"], 16, COL_DANGER))
+		_add(_label(tr("Не хватило на аренду $%d. Неделя начинается заново.") % rep["rent"], 16, COL_DANGER))
 
 
 func _on_again() -> void:

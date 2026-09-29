@@ -3,7 +3,7 @@ extends SceneTree
 ## saves a screenshot. Needs a window (not --headless).
 ##
 ## godot --path . -s res://tools/screenshot.gd -- scene=res://scenes/house/family_house.tscn
-##     out=user://shot.png time=3 press="move_right@0-2;climb@0.5-1.5;grab@2.1-2.2" noise=100@1
+##     mode=local out=user://shot.png time=3 press="move_right@0-2;climb@0.5-1.5;grab@2.1-2.2" noise=100@1
 
 var _scene: String = "res://scenes/main_menu/main_menu.tscn"
 var _out: String = "user://screenshot.png"
@@ -24,6 +24,11 @@ func _initialize() -> void:
 		match kv[0]:
 			"scene":
 				_scene = kv[1]
+			"mode":
+				# solo | local | online (GameManager.Mode), untyped: autoloads are not
+				# visible to a main-loop script at parse time.
+				var gm: Node = root.get_node(^"GameManager")
+				gm.set(&"mode", ["solo", "local", "online"].find(kv[1]))
 			"out":
 				_out = kv[1]
 			"time":

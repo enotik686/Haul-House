@@ -46,5 +46,7 @@ signal steam_lobby_created(lobby_id: int)
 signal steam_lobby_joined(lobby_id: int, is_owner: bool)
 signal steam_lobby_members_changed(lobby_id: int)
 signal steam_lobby_failed
+## A friend invited us into their lobby (Steam invite): the popup asks.
+signal steam_invite_received(friend_id: int, lobby_id: int)
 
 @warning_ignore_restore("unused_signal")

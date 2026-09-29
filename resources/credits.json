@@ -1,0 +1,18 @@
+{
+	"sections": [
+		{
+			"title": "Команда",
+			"entries": [
+				{"name": "Грузчики (Haul House)", "author": "Aleksandr Neitan", "license": "", "url": ""}
+			]
+		},
+		{
+			"title": "Движок и библиотеки",
+			"entries": [
+				{"name": "Godot Engine 4.7", "author": "Juan Linietsky, Ariel Manzur and contributors", "license": "MIT", "url": "https://godotengine.org"},
+				{"name": "GodotSteam", "author": "Gramps and contributors", "license": "MIT", "url": "https://godotsteam.com"},
+				{"name": "Steamworks SDK", "author": "Valve Corporation", "license": "Steamworks SDK license", "url": "https://partner.steamgames.com"}
+			]
+		}
+	]
+}
