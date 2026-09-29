@@ -105,6 +105,10 @@ extends Resource
 ## Sounds at or above this are shown as a ring in the scene.
 @export var ring_min_noise: float = 8.0
 
+@export_group("Solo")
+## Helper bot in solo shifts.
+@export var bot: BotData
+
 @export_group("Fog")
 @export var light_radius: float = 230.0
 @export_range(0.0, 1.0) var dim_other_rooms: float = 0.9

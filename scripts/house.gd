@@ -27,6 +27,9 @@ var sim: CarrySim
 var nav: NavGraph
 var monster: MonsterSim
 var player: MoverState
+## Solo helper; null when GameBalance has no bot.
+var bob: BotBrain
+var _bob_view: Character
 var time_left: float = 0.0
 var over: bool = false
 var _last_done: Array[bool] = []
@@ -74,6 +77,13 @@ func _ready() -> void:
 	pv.name = "Player"
 	_actors.add_child(pv)
 	pv.setup(player, PLAYER_COLOR, "")
+	if balance.bot != null:
+		var bob_body: MoverState = sim.add_mover(sim.respawn_point + Vector2(-45.0, 0.0))
+		bob = BotBrain.new(balance.bot, sim, nav, bob_body, player)
+		_bob_view = Character.new()
+		_bob_view.name = "Bob"
+		_actors.add_child(_bob_view)
+		_bob_view.setup(bob_body, balance.bot.color, tr(balance.bot.display_name))
 
 	var rooms: Array[Rect2] = []
 	for r: Node in get_node(^"Backdrop/Rooms").get_children():
@@ -97,11 +107,10 @@ func _ready() -> void:
 	_stairs.queue_redraw()
 
 	_hud.resume_pressed.connect(func() -> void: _hud.show_pause(false))
-	_hud.retry_pressed.connect(_on_retry)
 	_hud.menu_pressed.connect(_on_menu)
 	time_left = house.shift_duration
 	_refresh_hud()
-	_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Esc — пауза"))
+	_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Q — позвать Боба   Esc — пауза"))
 	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
 
 
@@ -112,6 +121,10 @@ func _physics_process(delta: float) -> void:
 	player.climb = Input.is_action_pressed(&"climb")
 	player.jump = Input.is_action_pressed(&"jump")
 	player.grab = Input.is_action_pressed(&"grab")
+	if bob != null:
+		if Input.is_action_just_pressed(&"call_bot"):
+			bob.summon()
+		bob.think(delta)
 	sim.step(delta)
 	monster.step(delta, NoiseManager.level)
 	if monster.can_wake(NoiseManager.model.take_peak()):
@@ -121,6 +134,8 @@ func _physics_process(delta: float) -> void:
 	# Catches release items inside sim, so both lists go out after both steps.
 	_dispatch(sim.events)
 	_dispatch(monster.events)
+	if bob != null:
+		_dispatch(bob.events)
 
 	time_left = maxf(0.0, time_left - delta)
 	EventBus.shift_time_changed.emit(time_left)
@@ -133,7 +148,13 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	_camera.position = player.pos + Vector2(0, -80)
 	_van_label.visible = player.item != null
-	_fog.update_players([player.pos] as Array[Vector2])
+	# Every mover (Bob too) lights the room they stand in.
+	var feet: Array[Vector2] = []
+	for m: MoverState in sim.movers:
+		feet.append(m.pos)
+	_fog.update_players(feet)
+	if _bob_view != null:
+		_bob_view.bubble = tr(bob.bubble) if not bob.bubble.is_empty() else ""
 	_hints.queue_redraw()
 	_refresh_hud()
 
@@ -234,9 +255,17 @@ func _finish(won: bool) -> void:
 	r.time = house.shift_duration - time_left
 	r.stuns = monster.catches
 	r.wakes = monster.wakes
+	r.stumbles = bob.stumbles if bob != null else 0
+	for it: ItemState in sim.items:
+		r.items.append({
+			"id": it.data.id, "name": it.data.display_name, "delivered": it.delivered,
+			"integrity": it.integrity, "value": it.data.delivered_value(it.integrity) if it.delivered else 0,
+		})
 	r.stars = ShiftResult.compute_stars(r.money, r.max_money, GameManager.balance.star_thresholds)
 	EventBus.shift_ended.emit(r)
-	_hud.show_result(r)
+	_hud.toast(tr("Всё в фургоне") if won else tr("Рассвет застал вас"), Hud.COL_LAMP)
+	# A short beat on the final scene, then the results screen.
+	get_tree().create_timer(1.6).timeout.connect(GameManager.show_results)
 
 
 func _refresh_hud() -> void:
@@ -331,11 +360,6 @@ func _on_noise_emitted(amount: float, at: Vector2, loud: bool) -> void:
 func _on_house_creaked(_at: Vector2) -> void:
 	if house.shift_duration - time_left > house.first_creak_time:
 		_hud.toast(tr("Где-то в доме скрипнуло…"), Hud.COL_LAMP)
-
-func _on_retry() -> void:
-	get_tree().paused = false
-	GameManager.start_shift(house)
-
 
 func _on_menu() -> void:
 	get_tree().paused = false

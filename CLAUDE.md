@@ -49,6 +49,8 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 - `scenes/main_menu` (main scene) reads SaveManager, starts `family_house.tres` via GameManager; Play is disabled while `HouseData.scene` is empty.
 - Pure sim (no nodes, tested headless): `WalkSurfaces` (floors, stairs, walls; stairs are a back-wall depth lane: seen only when allowed) <- `MoverState`, `ItemState` <- `CarrySim` (`scripts/carry.gd`: walk, grab, tilt, tension, drag, fall, impacts, delivery; writes `events`, reads `GameBalance` + `ItemData`).
 - Monster (pure): `NavGraph` (`scripts/nav_graph.gd`, paths over floors + stairs from `WalkSurfaces`, also for Bob) <- `MonsterSim` (`scripts/monster.gd`, `MonsterData`: wake at the farthest `MonsterSpawns` marker, chase speed by noise, catch = stun/drop/fine, recoil, cooldown, leave after quiet; walks via `CarrySim.walk_body`). `House` wakes it when `NoiseModel.take_peak()` reaches `MonsterData.wake_noise`, then sets noise to `noise_after_wake`.
+- Bob (pure): `BotBrain` (`scripts/bot.gd`, `BotData` in `resources/bots/bob.tres`, linked from `GameBalance.bot`) writes input into its own `MoverState` in `CarrySim`: takes the free end when the player lifts a 2-grip item, keeps spacing along floor/stairs (`hold_spot`), walks via `NavGraph`, releases after the player, trips (+noise), `summon()` on Q. `House` spawns him when `GameBalance.bot` is set.
+- Results: `House._finish` builds `ShiftResult` (money, stars, per-item list, stats) -> `EventBus.shift_ended` -> `GameManager` stores it, `SaveManager.record_shift` adds money and sets `new_best` -> after 1.6 s `GameManager.show_results()` opens `scenes/results` (earnings, stars, damage list, stats, Again / Menu).
 - Fog: `Fog` (`scripts/fog.gd` + `assets/shaders/fog.gdshader`) dims rooms (`Backdrop/Rooms/*` rects) without players, light circle per player; `MonsterView` BODY (under fog, only in lit rooms) and EYES (above fog: eyes in the dark, blinking in the attic while asleep); `NoiseRing` for every loud sound >= `ring_min_noise`.
 - `House` (`scripts/house.gd`, root of `scenes/house/*.tscn`): builds `WalkSurfaces` from `Floors/*`, `Stairs/*`, `Walls/*` Line2D, delivery rect from `Van/DeliveryZone`, spawns items from `HouseData`, feeds input to `CarrySim`, turns `events` into EventBus signals, runs the shift clock, emits `shift_ended`. Views: `Character` (MoverState), `Item` (ItemState), `Hud` (money, dawn, noise, pause, result).
 - Controls (InputMap in project.godot): move_left/right A D, climb W (hold at a stair foot), jump Space, grab E, call_bot Q, pause Esc; gamepad too.
@@ -95,7 +97,7 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 
 ## Progress (keep this up to date!)
 
-**Current phase: 4 (Bob and results).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests. Phase 3 done 2026-09-29: NoiseModel (decay, creaks, peak), NavGraph, MonsterSim (wake, chase across floors, catch, leave), fog of war shader by room, monster body/eyes, noise rings, HUD monster state, 32 headless tests.
+**Current phase: 5 (Network test).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests. Phase 3 done 2026-09-29: NoiseModel (decay, creaks, peak), NavGraph, MonsterSim (wake, chase across floors, catch, leave), fog of war shader by room, monster body/eyes, noise rings, HUD monster state, 32 headless tests. Phase 4 done 2026-09-29: BotData + BotBrain (Bob takes the free end, keeps spacing up and down stairs, trips, follows, Q summon, lets go after the player), speech bubbles, results scene with per-item damage list and record, 40 headless tests.
 
 Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 
@@ -103,7 +105,7 @@ Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 - [x] Phase 1: Godot skeleton
 - [x] Phase 2: Solo core
 - [x] Phase 3: Noise and monster
-- [ ] Phase 4: Bob and results
+- [x] Phase 4: Bob and results
 - [ ] Phase 5: Network test
 - [ ] Phase 6: Steam
 - [ ] Phase 7: Voice

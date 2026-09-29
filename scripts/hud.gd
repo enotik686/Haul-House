@@ -1,11 +1,10 @@
 class_name Hud
 extends CanvasLayer
-## In-shift HUD: money, dawn timer, noise bar, toasts, pause and result panels.
-## Built in code (placeholder UI). Keeps working while the tree is paused.
+## In-shift HUD: money, dawn timer, noise bar, toasts, pause panel.
+## Built in code (placeholder UI); results live in scenes/results. Keeps working while the tree is paused.
 ## Minimum numbers on screen, per the design: money, dawn, noise, item chips.
 
 signal resume_pressed
-signal retry_pressed
 signal menu_pressed
 
 const COL_INK := Color(0.93, 0.95, 0.97)
@@ -27,12 +26,6 @@ var _chips: HBoxContainer
 var _status: Label
 var _toasts: VBoxContainer
 var _pause: Control
-var _result: Control
-var _result_title: Label
-var _result_money: Label
-var _result_stars: Label
-var _result_stats: Label
-var _retry: Button
 
 
 func _ready() -> void:
@@ -44,7 +37,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"pause") and not _result.visible:
+	if event.is_action_pressed(&"pause"):
 		if _pause.visible:
 			resume_pressed.emit()
 		else:
@@ -118,18 +111,6 @@ func show_pause(on: bool) -> void:
 	get_tree().paused = on
 	if on:
 		(_pause.find_child("Resume", true, false) as Button).grab_focus()
-
-
-func show_result(result: ShiftResult) -> void:
-	_pause.visible = false
-	_result.visible = true
-	_result_title.text = tr("Всё в фургоне") if result.won else tr("Рассвет застал вас")
-	_result_money.text = "$%d" % result.money
-	_result_stars.text = "★".repeat(result.stars) + "☆".repeat(3 - result.stars)
-	var t: int = floori(result.time)
-	_result_stats.text = tr("Вывезено: %d из %d") % [result.delivered_count, result.total_count] \
-		+ "\n" + tr("Время: %d:%02d") % [floori(t / 60.0), t % 60]
-	_retry.grab_focus()
 
 
 # --- building ----------------------------------------------------------------
@@ -232,21 +213,6 @@ func _build() -> void:
 	resume.name = "Resume"
 	_button(pcol, tr("В меню"), menu_pressed)
 
-	_result = _overlay(root)
-	var rcol := _overlay_column(_result)
-	_result_title = _label("", 14, COL_LAMP)
-	_result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rcol.add_child(_result_title)
-	_result_money = _title_label("$0")
-	rcol.add_child(_result_money)
-	_result_stars = _label("", 34, COL_LAMP)
-	_result_stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rcol.add_child(_result_stars)
-	_result_stats = _label("", 16, COL_INK)
-	_result_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rcol.add_child(_result_stats)
-	_retry = _button(rcol, tr("Ещё раз"), retry_pressed)
-	_button(rcol, tr("В меню"), menu_pressed)
 
 
 func _panel(parent: Control, width: float) -> PanelContainer:

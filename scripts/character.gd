@@ -7,6 +7,8 @@ extends Node2D
 var mover: MoverState
 var color: Color = Color(0.31, 0.63, 1.0)
 var display_name: String = ""
+## Speech bubble text (already translated), empty = none.
+var bubble: String = ""
 
 var _walk_phase: float = 0.0
 
@@ -54,9 +56,15 @@ func _draw() -> void:
 	# Arms reach up to the hand point while carrying
 	if mover.item != null:
 		draw_line(Vector2(-6 * f, -36), Vector2(9 * f, -32), color.darkened(0.25), 5.0)
+	draw_set_transform(Vector2.ZERO, 0.0)
 	if not display_name.is_empty():
 		var font: Font = ThemeDB.fallback_font
 		draw_string(font, Vector2(-40, -70), display_name, HORIZONTAL_ALIGNMENT_CENTER, 80, 12, Color(1, 1, 1, 0.8))
+	if not bubble.is_empty():
+		var font: Font = ThemeDB.fallback_font
+		var w: float = font.get_string_size(bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0
+		draw_rect(Rect2(-w * 0.5, -104, w, 22), Color(0.035, 0.05, 0.11, 0.88))
+		draw_string(font, Vector2(-w * 0.5, -88), bubble, HORIZONTAL_ALIGNMENT_CENTER, w, 13, Color(1, 1, 1))
 
 
 func _ellipse(center: Vector2, radius: Vector2, c: Color) -> void:

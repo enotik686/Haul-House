@@ -83,8 +83,8 @@ msgstr "Hauled: %d of %d"
 msgid "Время: %d:%02d"
 msgstr "Time: %d:%02d"
 
-msgid "A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Esc — пауза"
-msgstr "A/D — walk   W — take the stairs   Space — jump   E — grab/release   Esc — pause"
+msgid "A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Q — позвать Боба   Esc — пауза"
+msgstr "A/D — walk   W — take the stairs   Space — jump   E — grab/release   Q — call Bob   Esc — pause"
 
 msgid "Хватка сорвалась!"
 msgstr "Lost the grip!"
@@ -109,3 +109,45 @@ msgstr "hunting the noise"
 
 msgid "ДОМ ПРОСНУЛСЯ"
 msgstr "THE HOUSE IS AWAKE"
+
+msgid "Боб"
+msgstr "Bob"
+
+msgid "Бегу!"
+msgstr "Coming!"
+
+msgid "Иду!"
+msgstr "On my way!"
+
+msgid "Ой!"
+msgstr "Oops!"
+
+msgid "Новый рекорд!"
+msgstr "New record!"
+
+msgid "цел на %d%%"
+msgstr "%d%% intact"
+
+msgid "осталось в доме"
+msgstr "left in the house"
+
+msgid "Вывезено"
+msgstr "Hauled"
+
+msgid "%d из %d"
+msgstr "%d of %d"
+
+msgid "Время"
+msgstr "Time"
+
+msgid "Дом просыпался"
+msgstr "House woke up"
+
+msgid "Оглушений"
+msgstr "Knockouts"
+
+msgid "Боб споткнулся"
+msgstr "Bob tripped"
+
+msgid "Касса"
+msgstr "Cash"

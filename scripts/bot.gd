@@ -1,0 +1,182 @@
+class_name BotBrain
+extends RefCounted
+## Solo helper "Bob" (numbers in BotData). Pure: every step it reads CarrySim
+## and writes input into its own MoverState, like a player would.
+##   - Player picks up a 2-grip item: Bob runs to the free end and grabs it.
+##   - Carrying together: he keeps his feet one bar length (x hold_spacing)
+##     from the partner, measured along the real floor and stairs, so the item
+##     tilts but does not tear on the stairs.
+##   - Player lets go: Bob releases his end release_delay seconds later.
+##   - Every trip_interval he trips: freezes, makes a loud thud.
+##   - "Bob, come here" (summon()) or player far away: he walks over.
+##   - He never picks items up on his own.
+## Events: noise (amount, position, loud), trip (position), say (text).
+
+## Step used when walking the floor to find the holding spot.
+const SAMPLE_STEP: float = 4.0
+
+var data: BotData
+var sim: CarrySim
+var nav: NavGraph
+var body: MoverState
+## The mover Bob helps (the player).
+var partner: MoverState
+var stumbles: int = 0
+## Speech bubble for the view.
+var bubble: String = ""
+var bubble_time: float = 0.0
+var events: Array[Dictionary] = []
+
+## -1 / 1: which side of the partner Bob holds the item on.
+var _side: int = -1
+var _lonely: float = 0.0
+var _trip_timer: float = 0.0
+var _freeze: float = 0.0
+var _call: float = 0.0
+var _grab_cooldown: bool = false
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(p_data: BotData, p_sim: CarrySim, p_nav: NavGraph, p_body: MoverState, p_partner: MoverState, rng_seed: int = 0) -> void:
+	data = p_data
+	sim = p_sim
+	nav = p_nav
+	body = p_body
+	partner = p_partner
+	_rng.seed = rng_seed if rng_seed != 0 else randi()
+	_trip_timer = _next_trip()
+
+
+## "Bob, come here!"
+func summon() -> void:
+	_call = data.call_time
+	_say("Бегу!", 1.0)
+
+
+func think(dt: float) -> void:
+	events.clear()
+	body.move = 0.0
+	body.climb = false
+	body.jump = false
+	# Grab is edge-triggered: never hold it two steps in a row.
+	body.grab = false
+	if bubble_time > 0.0:
+		bubble_time -= dt
+		if bubble_time <= 0.0:
+			bubble = ""
+	if _call > 0.0:
+		_call -= dt
+	if body.stun > 0.0:
+		return
+	if _freeze > 0.0:
+		_freeze -= dt
+		return
+
+	if body.item != null:
+		_think_carrying(dt)
+		return
+	_lonely = 0.0
+
+	# Partner holds one end of a 2-grip item: go take the other.
+	var pi: ItemState = partner.item
+	if pi != null and pi.data.grips == 2 and pi.holders[1 - partner.grip] < 0:
+		_go_take(pi, 1 - partner.grip)
+		return
+
+	var far: float = nav.distance(body.pos, body.on_stairs, partner.pos, partner.on_stairs)
+	if _call > 0.0 or far > data.follow_far:
+		if far > data.follow_near:
+			_walk_to(partner.pos, partner.on_stairs)
+
+
+func _think_carrying(dt: float) -> void:
+	var it: ItemState = body.item
+	if it.data.grips != 2:
+		return
+	var other: int = it.holders[1 - body.grip]
+	if other < 0:
+		# Partner let go: hold on a moment, then drop it too.
+		_lonely += dt
+		if _lonely > data.release_delay:
+			body.grab = true
+			_lonely = 0.0
+		return
+	_lonely = 0.0
+
+	_trip_timer -= dt
+	if _trip_timer <= 0.0:
+		_trip_timer = _next_trip()
+		_freeze = data.trip_pause
+		stumbles += 1
+		var at: Vector2 = body.pos + Vector2(0.0, -30.0)
+		_say("Ой!", 1.2)
+		events.append({"type": &"trip", "position": at})
+		events.append({"type": &"noise", "amount": data.trip_noise, "position": at, "loud": true})
+		return
+
+	var mate: MoverState = sim.movers[other]
+	var spot: Dictionary = hold_spot(mate, _side, it.data.ideal_grip_spacing(sim.balance) * data.hold_spacing)
+	var target: Vector2 = spot["pos"]
+	if absf(target.x - body.pos.x) > 5.0 or (spot["stairs"] as bool) != body.on_stairs:
+		_walk_to(target, spot["stairs"])
+
+
+## Where Bob's feet should be: walk the floor/stairs from the partner's feet
+## towards `side` until the straight distance reaches `spacing`. Stairs are
+## followed only if one of the two already uses them (see WalkSurfaces).
+## Returns {"pos": Vector2, "stairs": bool}.
+func hold_spot(mate: MoverState, side: int, spacing: float) -> Dictionary:
+	var stairs_ok: bool = mate.on_stairs or body.on_stairs
+	var p: Vector2 = mate.pos
+	var on: bool = mate.on_stairs
+	var dx: float = SAMPLE_STEP
+	while dx <= spacing * 1.8:
+		var x: float = mate.pos.x + side * dx
+		var probe: float = p.y - sim.balance.step_up * 0.5
+		var s: WalkSurfaces.Hit = sim.surfaces.surface_at(x, probe, -INF if stairs_ok else INF)
+		if s == null or s.y - p.y > sim.balance.snap_down:
+			break
+		p = Vector2(x, s.y)
+		on = s.stairs
+		if p.distance_to(mate.pos) >= spacing:
+			break
+		dx += SAMPLE_STEP
+	return {"pos": p, "stairs": on}
+
+
+func _go_take(it: ItemState, grip: int) -> void:
+	var g: Vector2 = sim.grip_pos(it, grip)
+	var reach: Vector2 = body.pos + Vector2(0.0, -sim.balance.reach_height)
+	_say("Иду!", 0.4)
+	if reach.distance_to(g) < data.grab_reach:
+		if not _grab_cooldown:
+			body.grab = true
+			_side = 1 if g.x >= partner.pos.x else -1
+		_grab_cooldown = not _grab_cooldown
+		return
+	# The floor (or stairs) right under the free grip.
+	var under: WalkSurfaces.Hit = sim.surfaces.surface_at(g.x, g.y, -INF)
+	if under == null:
+		return
+	_walk_to(Vector2(g.x, under.y), under.stairs)
+
+
+func _walk_to(target: Vector2, target_stairs: bool) -> void:
+	var step: Dictionary = nav.next_step(body.pos, body.on_stairs, target, target_stairs)
+	body.move = step["dir"]
+	body.climb = step["climb"] or (target_stairs and not body.on_stairs)
+	if step["dir"] == 0 and absf(target.x - body.pos.x) > 1.0:
+		# Same segment but inside the arrive margin: creep the last pixels.
+		body.move = signf(target.x - body.pos.x) * 0.5
+
+
+func _next_trip() -> float:
+	return _rng.randf_range(data.trip_interval_min, data.trip_interval_max)
+
+
+## Bubble texts are Russian message ids; the view translates them.
+func _say(text: String, time: float) -> void:
+	if bubble != text:
+		events.append({"type": &"say", "text": text})
+	bubble = text
+	bubble_time = time

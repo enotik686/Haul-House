@@ -6,6 +6,7 @@ enum State { MENU, SHIFT, RESULTS }
 
 const BALANCE_PATH: String = "res://resources/balance.tres"
 const MAIN_MENU_SCENE: String = "res://scenes/main_menu/main_menu.tscn"
+const RESULTS_SCENE: String = "res://scenes/results/results.tscn"
 
 var balance: GameBalance
 var state: State = State.MENU
@@ -20,6 +21,7 @@ func _ready() -> void:
 
 
 func start_shift(house: HouseData) -> void:
+	get_tree().paused = false
 	current_house = house
 	state = State.SHIFT
 	EventBus.shift_started.emit(house)
@@ -27,7 +29,15 @@ func start_shift(house: HouseData) -> void:
 		get_tree().change_scene_to_packed(house.scene)
 
 
+## Shows the results of `last_result`. Called by the house after the shift ends.
+func show_results() -> void:
+	state = State.RESULTS
+	get_tree().paused = false
+	get_tree().change_scene_to_file(RESULTS_SCENE)
+
+
 func go_to_menu() -> void:
+	get_tree().paused = false
 	state = State.MENU
 	current_house = null
 	get_tree().change_scene_to_file(MAIN_MENU_SCENE)

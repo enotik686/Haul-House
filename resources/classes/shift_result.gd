@@ -13,6 +13,11 @@ extends Resource
 @export var stumbles: int = 0
 @export var wakes: int = 0
 @export var stars: int = 0
+## One entry per house item: {"id": StringName, "name": String, "delivered": bool,
+## "integrity": float, "value": int}. Drives the damage list on the results screen.
+@export var items: Array[Dictionary] = []
+## Set by SaveManager.record_shift when this beats the house best.
+@export var new_best: bool = false
 
 
 ## Stars by share of the house maximum; thresholds come from GameBalance.

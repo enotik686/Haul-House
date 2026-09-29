@@ -36,6 +36,7 @@ func save_game() -> void:
 func record_shift(result: ShiftResult) -> void:
 	data.money += result.money
 	var best: int = data.best_scores.get(result.house_id, 0)
+	result.new_best = result.money > best and result.money > 0
 	if result.money > best:
 		data.best_scores[result.house_id] = result.money
 	save_game()
