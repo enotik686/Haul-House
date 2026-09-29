@@ -178,6 +178,26 @@ func _ready() -> void:
 	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
 	if not house.rule_text.is_empty():
 		_hud.toast(tr(house.rule_text), Hud.COL_LAMP)
+	if bob != null:
+		_hud.toast(tr("Боб ходит медленно: сбавь темп колёсиком мыши, иначе его угол упадёт"), Hud.COL_MUTE)
+	_hud.set_pace(player.pace)
+
+
+## Mouse wheel (or -/=, d-pad): the walking pace. Carrying with someone means
+## walking in step, so the pace is the thing to agree on.
+func _unhandled_input(event: InputEvent) -> void:
+	if player == null or over or not replay_clip.is_empty():
+		return
+	var step: float = 0.0
+	if event.is_action_pressed(&"pace_up"):
+		step = GameManager.balance.pace_step
+	elif event.is_action_pressed(&"pace_down"):
+		step = -GameManager.balance.pace_step
+	if step == 0.0:
+		return
+	player.pace = snappedf(clampf(player.pace + step, GameManager.balance.pace_min, 1.0), 0.01)
+	_hud.set_pace(player.pace)
+	get_viewport().set_input_as_handled()
 
 
 func _physics_process(delta: float) -> void:
@@ -492,6 +512,11 @@ func dispatch(events: Array[Dictionary]) -> void:
 				if e["amount"] >= BIG_DAMAGE:
 					_mark_highlight()
 				_popup(sim.items[e["item"]].center, "-%d%%" % roundi(e["amount"]), Hud.COL_DANGER)
+			&"corner_drop":
+				_sfx(&"thud", e["position"], Sfx.volume_for_noise(GameManager.balance.corner_drop_noise))
+				_mark_highlight()
+				var who: String = seat_names()[e["mover"]]
+				_hud.toast(tr("Не в ногу! Угол упал у: %s") % who, Hud.COL_DANGER)
 			&"grip_broken":
 				EventBus.grip_broken.emit(e["item"])
 				_mark_highlight()

@@ -24,7 +24,7 @@ var money: int = 0
 ##   noise: amount, position, loud, kind   grab / release: item, mover, grip
 ##   thud: position, speed              scrape: position
 ##   damage: item, amount, integrity    grip_broken: item, position
-##   delivered: item, value
+##   delivered: item, value          corner_drop: item, mover, position
 ##   spill: item, position              chime: item, position
 ##   grab_request: mover, hold  (only without authority: ask the host to grab
 ##                  (hold = true) or release (hold = false); repeats are harmless)
@@ -71,7 +71,9 @@ func step(dt: float) -> void:
 		if m.simulated:
 			_step_mover(m, dt)
 		else:
-			# Remote movers are moved by the network; the host still hears their steps.
+			# Remote movers are moved by the network; the host still hears their
+			# steps and jumps.
+			_remote_jump_noise(m)
 			_step_noise(m, dt)
 	for it: ItemState in items:
 		if it.delivered:
@@ -223,7 +225,9 @@ func _step_mover(m: MoverState, dt: float) -> void:
 
 	var dir: float = 0.0 if m.stun > 0.0 else clampf(m.move, -1.0, 1.0)
 	if m.stun <= 0.0:
-		var target: float = dir * balance.base_walk_speed * mul
+		# Pace is the player's own choice (mouse wheel); two carriers must pick
+		# about the same one (see the slip in _pose_held).
+		var target: float = dir * balance.base_walk_speed * mul * clampf(m.pace, balance.pace_min, 1.0)
 		var acc: float = (balance.accel if dir != 0.0 else balance.decel) * maxf(balance.accel_min_factor, mul)
 		m.vel.x = move_toward(m.vel.x, target, acc * dt)
 	else:
@@ -237,14 +241,39 @@ func _step_mover(m: MoverState, dt: float) -> void:
 		m.vel.y = -jump
 		m.grounded = false
 		m.on_stairs = false
+		# Jumping is heard: the take-off thump (and the landing below).
+		_noise(balance.jump_noise, m.pos, true, &"jump", m)
 
 	m.pos.x += m.vel.x * dt
 	m.pos.x = surfaces.clamp_x(m.prev_x, m.pos.x, m.pos.y, balance.body_margin)
 	var landing: float = walk_body(m, dt)
 
-	if landing > balance.carry_land_speed and m.item != null:
-		_noise(balance.carry_land_noise, m.pos, true, &"land", m)
+	_land_noise(m, landing)
+	m.was_grounded = m.grounded
 	_step_noise(m, dt)
+
+
+## A hard landing is loud; with an item in hands it is louder still.
+func _land_noise(m: MoverState, landing: float) -> void:
+	var amount: float = 0.0
+	if landing > balance.land_noise_speed:
+		amount += balance.land_noise
+	if landing > balance.carry_land_speed and m.item != null:
+		amount += balance.carry_land_noise
+	_noise(amount, m.pos, true, &"land", m)
+
+
+## Jumps of a mover moved by the network, seen as changes of its grounded flag.
+func _remote_jump_noise(m: MoverState) -> void:
+	if m.grounded != m.was_grounded:
+		if not m.grounded and m.vel.y < 0.0:
+			_noise(balance.jump_noise, m.pos, true, &"jump", m)
+		elif m.grounded:
+			_land_noise(m, m.air_fall_speed)
+		m.air_fall_speed = 0.0
+	if not m.grounded:
+		m.air_fall_speed = maxf(m.air_fall_speed, m.vel.y)
+	m.was_grounded = m.grounded
 
 
 ## Heavy steps: continuous, quiet noise (does not reset decay), x on stairs.
@@ -342,15 +371,32 @@ func _pose_held(it: ItemState, dt: float) -> void:
 			var k: float = minf(1.0, dt * balance.tension_pull_rate)
 			m0.pos.x += sx * excess * 0.5 * k
 			m1.pos.x -= sx * excess * 0.5 * k
-			it.tension = clampf(excess / (ideal * 0.5), 0.0, 1.0)
-		# Past tension_break x ideal the grip tears and the item falls.
+			it.tension = clampf(excess / (ideal * (balance.slip_ratio - balance.tension_start)), 0.0, 1.0)
 		# Straps hold longer: the stronger tool of the two counts.
 		var grip_mul: float = maxf(_grip_mul(m0), _grip_mul(m1))
+		# Past tension_break x ideal (a fall, a knockback: a jump in one step) the
+		# whole grip tears and the item falls.
 		if authority and dist > ideal * balance.tension_break * grip_mul:
 			var at: Vector2 = it.center
 			release(m0)
 			release(m1)
 			events.append({"type": &"grip_broken", "item": it.id, "position": at})
+			return
+		# Walking out of step: the pull is gentle, so a pace gap of more than
+		# about a third stretches the bar past slip_ratio and the one lagging
+		# behind loses their end. That corner hits the floor; the other carrier
+		# keeps the item and drags it.
+		if authority and dist > ideal * balance.slip_ratio * grip_mul:
+			var lag: MoverState = _laggard(m0, m1)
+			var corner: Vector2 = grip_pos(it, lag.grip)
+			release(lag)
+			events.append({"type": &"corner_drop", "item": it.id, "mover": lag.id, "position": corner})
+			_noise(balance.corner_drop_noise, corner, true, &"impact", lag)
+			var hurt: float = balance.corner_drop_damage * data.fragility
+			if hurt >= 1.0:
+				it.integrity = maxf(0.0, it.integrity - hurt)
+				lag.damage_caused += hurt
+				events.append({"type": &"damage", "item": it.id, "amount": hurt, "integrity": it.integrity})
 			return
 		it.base = it.center + Vector2(0.0, data.height * 0.5)
 		it.vel = Vector2((m0.vel.x + m1.vel.x) * 0.5, 0.0)
@@ -509,6 +555,16 @@ func _blame(it: ItemState) -> MoverState:
 		if h >= 0:
 			return movers[h]
 	return movers[it.last_holder] if it.last_holder >= 0 and it.last_holder < movers.size() else null
+
+
+## The holder behind in the direction the pair walks (the slower one when
+## they stand).
+func _laggard(m0: MoverState, m1: MoverState) -> MoverState:
+	var walk: float = m0.vel.x + m1.vel.x
+	if absf(walk) < 10.0:
+		return m0 if absf(m0.vel.x) < absf(m1.vel.x) else m1
+	var behind_is_0: bool = (m0.pos.x < m1.pos.x) == (walk > 0.0)
+	return m0 if behind_is_0 else m1
 
 
 func _grip_mul(m: MoverState) -> float:

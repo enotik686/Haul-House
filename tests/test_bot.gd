@@ -20,6 +20,8 @@ func _world(player_at: Vector2, bob_at: Vector2) -> Dictionary:
 	sim.fall_limit_y = 600.0
 	var nav := NavGraph.new(s)
 	var player: MoverState = sim.add_mover(player_at)
+	# In step with Bob: the player matches his slow pace (mouse wheel).
+	player.pace = balance.bot.pace
 	var bob_body: MoverState = sim.add_mover(bob_at)
 	var bob := BotBrain.new(balance.bot, sim, nav, bob_body, player, 77)
 	return {"sim": sim, "player": player, "bob": bob, "body": bob_body}
@@ -58,7 +60,7 @@ func test_bob_takes_free_end() -> void:
 	var sim: CarrySim = w["sim"]
 	var it: ItemState = sim.add_item(sofa, Vector2(200, 0))
 	_player_grabs(w, it, 1)
-	_run(w, 5.0)
+	_run(w, 8.0)
 	var body: MoverState = w["body"]
 	assert_true(body.item == it, "Bob holds the sofa")
 	assert_eq(it.holder_count(), 2)
@@ -70,7 +72,7 @@ func test_carry_on_floor_keeps_spacing() -> void:
 	var p: MoverState = w["player"]
 	var it: ItemState = sim.add_item(sofa, Vector2(200, 0))
 	_player_grabs(w, it, 0)
-	_run(w, 4.0)
+	_run(w, 8.0)
 	assert_eq(it.holder_count(), 2, "both hold")
 	p.move = -1.0
 	var events: Array[Dictionary] = _run(w, 3.0)
@@ -85,7 +87,7 @@ func test_carry_down_the_stairs() -> void:
 	var p: MoverState = w["player"]
 	var it: ItemState = sim.add_item(sofa, Vector2(900, -280))
 	_player_grabs(w, it, 0)
-	_run(w, 4.0)
+	_run(w, 8.0)
 	assert_eq(it.holder_count(), 2, "Bob joined upstairs")
 	p.move = -1.0
 	var events: Array[Dictionary] = _run(w, 14.0)
@@ -101,7 +103,7 @@ func test_carry_up_the_stairs() -> void:
 	var p: MoverState = w["player"]
 	var it: ItemState = sim.add_item(sofa, Vector2(160, 0))
 	_player_grabs(w, it, 1)
-	_run(w, 5.0)
+	_run(w, 8.0)
 	assert_eq(it.holder_count(), 2, "Bob joined")
 	p.move = 1.0
 	p.climb = true
@@ -120,7 +122,7 @@ func test_bob_lets_go_after_player() -> void:
 	var body: MoverState = w["body"]
 	var it: ItemState = sim.add_item(sofa, Vector2(200, 0))
 	_player_grabs(w, it, 1)
-	_run(w, 5.0)
+	_run(w, 8.0)
 	sim.release(p)
 	_run(w, 0.5)
 	assert_true(body.item == it, "still holding half a second later")
@@ -161,5 +163,20 @@ func test_bob_never_takes_items_alone() -> void:
 	var w: Dictionary = _world(Vector2(-300, 0), Vector2(190, 0))
 	var sim: CarrySim = w["sim"]
 	var it: ItemState = sim.add_item(sofa, Vector2(200, 0))
-	_run(w, 5.0)
+	_run(w, 8.0)
 	assert_true(not it.is_held(), "Bob did not pick it up")
+
+
+func test_rushing_player_drops_bobs_corner() -> void:
+	var w: Dictionary = _world(Vector2(0, 0), Vector2(-300, 0))
+	var sim: CarrySim = w["sim"]
+	var p: MoverState = w["player"]
+	var it: ItemState = sim.add_item(sofa, Vector2(200, 0))
+	_player_grabs(w, it, 1)
+	_run(w, 8.0)
+	assert_eq(it.holder_count(), 2, "Bob joined")
+	p.pace = 1.0
+	p.move = 1.0 if (w["body"] as MoverState).pos.x < p.pos.x else -1.0
+	var events: Array[Dictionary] = _run(w, 3.0)
+	assert_true(_has(events, &"corner_drop"), "Bob walks slowly: his corner drops")
+	assert_true(p.item == it, "the player still has the sofa")

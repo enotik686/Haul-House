@@ -56,6 +56,7 @@ func summon() -> void:
 func think(dt: float) -> void:
 	events.clear()
 	body.move = 0.0
+	body.pace = data.call_pace if _call > 0.0 and body.item == null else data.pace
 	body.climb = false
 	body.jump = false
 	# Grab is edge-triggered: never hold it two steps in a row.

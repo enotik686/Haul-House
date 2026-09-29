@@ -66,6 +66,12 @@ func _draw() -> void:
 	if not display_name.is_empty():
 		var font: Font = ThemeDB.fallback_font
 		draw_string(font, Vector2(-40, -70), display_name, HORIZONTAL_ALIGNMENT_CENTER, 80, 12, Color(1, 1, 1, 0.8))
+	if mover.item != null and mover.item.data.grips == 2 and mover.simulated:
+		# Pace pips while carrying together: partners compare them to walk in step.
+		var pips: int = Hud.pace_pips(mover.pace)
+		for i: int in Hud.PACE_PIPS:
+			var lit: bool = i < pips
+			draw_rect(Rect2(-16 + i * 4, -88, 3, 6), Color(1.0, 0.71, 0.27, 0.95) if lit else Color(1, 1, 1, 0.18))
 	if talking > 0.05:
 		# Sound arcs next to the head: someone is talking (and you can hear them).
 		var c := Color(1, 1, 1, clampf(talking, 0.2, 0.9))

@@ -31,6 +31,12 @@ var grip: int = -1
 var stun: float = 0.0
 ## Current speed multiplier from the carried item (1 when empty-handed).
 var speed_mul: float = 1.0
+## Walking pace chosen by the player (mouse wheel): share of the max speed.
+var pace: float = 1.0
+## Grounded flag last step and the fastest fall since leaving the ground: the
+## host hears remote movers' jumps and landings from these.
+var was_grounded: bool = true
+var air_fall_speed: float = 0.0
 
 # Input, written by the scene (or bot) before every step.
 ## -1..1 horizontal intent.

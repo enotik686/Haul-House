@@ -234,3 +234,90 @@ func test_item_under_stairs_stays_on_floor() -> void:
 	_run(sim, 1.0)
 	assert_near(it.base.y, 0.0, 0.001)
 	assert_near(it.base.x, 500.0, 0.001)
+
+
+func test_pace_scales_walk_speed() -> void:
+	var sim := _make()
+	var m: MoverState = sim.add_mover(Vector2(-300, 0))
+	m.pace = 0.5
+	m.move = 1.0
+	_run(sim, 1.0)
+	assert_near(m.vel.x, balance.base_walk_speed * 0.5, 0.01)
+	m.pace = 0.0
+	_run(sim, 1.0)
+	assert_near(m.vel.x, balance.base_walk_speed * balance.pace_min, 0.01, "never slower than pace_min")
+
+
+func _pair_on_sofa(pace_a: float, pace_b: float) -> Dictionary:
+	var sim := _make()
+	var it: ItemState = sim.add_item(sofa, Vector2(-100, 0))
+	var a: MoverState = sim.add_mover(Vector2.ZERO)
+	var b: MoverState = sim.add_mover(Vector2.ZERO)
+	_grab(sim, a, it, 0)
+	_grab(sim, b, it, 1)
+	a.pace = pace_a
+	b.pace = pace_b
+	a.move = 1.0
+	b.move = 1.0
+	var events: Array[Dictionary] = _run(sim, 3.0)
+	return {"sim": sim, "it": it, "a": a, "b": b, "events": events}
+
+
+func test_same_pace_carries_together() -> void:
+	var r: Dictionary = _pair_on_sofa(0.7, 0.7)
+	assert_true(not _has(r["events"], &"corner_drop"), "in step: no drop")
+	assert_eq((r["it"] as ItemState).holder_count(), 2)
+
+
+func test_close_pace_still_holds() -> void:
+	var r: Dictionary = _pair_on_sofa(0.7, 0.9)
+	assert_true(not _has(r["events"], &"corner_drop"), "a small gap is pulled together")
+
+
+func test_out_of_step_drops_the_laggards_corner() -> void:
+	var r: Dictionary = _pair_on_sofa(0.4, 1.0)
+	var events: Array[Dictionary] = r["events"]
+	assert_true(_has(events, &"corner_drop"), "the corner dropped")
+	var a: MoverState = r["a"]
+	var b: MoverState = r["b"]
+	var it: ItemState = r["it"]
+	for e: Dictionary in events:
+		if e["type"] == &"corner_drop":
+			assert_eq(e["mover"], a.id, "the one behind lost the end")
+	assert_true(a.item == null and b.item == it, "the leader drags it on")
+	assert_true(it.integrity < 100.0, "the corner hit the floor")
+	assert_true(not _has(events, &"grip_broken"))
+
+
+func test_jumps_make_noise() -> void:
+	var sim := _make()
+	var m: MoverState = sim.add_mover(Vector2(-300, 0))
+	sim.step(DT)
+	m.jump = true
+	sim.step(DT)
+	var take_off: Array[Dictionary] = sim.events.duplicate()
+	m.jump = false
+	var events: Array[Dictionary] = _run(sim, 1.5)
+	var kinds: Array[StringName] = []
+	for e: Dictionary in take_off + events:
+		if e["type"] == &"noise":
+			kinds.append(e["kind"])
+	assert_true(kinds.has(&"jump"), "take-off is heard")
+	assert_true(kinds.has(&"land"), "landing is heard")
+	assert_true(m.noise_made >= balance.jump_noise + balance.land_noise - 0.01)
+
+
+func test_host_hears_remote_jumps() -> void:
+	var sim := _make()
+	var m: MoverState = sim.add_mover(Vector2(-300, 0))
+	m.simulated = false
+	sim.step(DT)
+	m.grounded = false
+	m.vel.y = -400.0
+	sim.step(DT)
+	assert_near(_noise_sum(sim.events), balance.jump_noise, 0.001, "remote take-off")
+	m.vel.y = 450.0
+	sim.step(DT)
+	m.grounded = true
+	sim.step(DT)
+	assert_near(_noise_sum(sim.events), balance.land_noise, 0.001, "remote landing")

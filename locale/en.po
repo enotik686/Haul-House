@@ -430,3 +430,15 @@ msgstr "Saving the clip: %s"
 
 msgid "Не удалось запустить запись ролика"
 msgstr "Could not start recording the clip"
+
+msgid "Боб ходит медленно: сбавь темп колёсиком мыши, иначе его угол упадёт"
+msgstr "Bob walks slowly: lower your pace with the mouse wheel or his corner drops"
+
+msgid "Не в ногу! Угол упал у: %s"
+msgstr "Out of step! Corner dropped by: %s"
+
+msgid "ТЕМП"
+msgstr "PACE"
+
+msgid "колесо мыши"
+msgstr "mouse wheel"

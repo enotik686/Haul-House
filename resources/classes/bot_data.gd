@@ -31,3 +31,10 @@ extends Resource
 @export var follow_far: float = 110.0
 ## ...and stops this close.
 @export var follow_near: float = 75.0
+
+@export_group("Pace")
+## Bob always walks slowly: his pace (share of full speed). A player carrying
+## with him has to slow down to it (mouse wheel), or his corner drops.
+@export_range(0.3, 1.0) var pace: float = 0.55
+## When called ("Bob, come here") he hurries a bit.
+@export_range(0.3, 1.0) var call_pace: float = 0.75

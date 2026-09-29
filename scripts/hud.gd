@@ -13,6 +13,7 @@ const COL_LAMP := Color(1.0, 0.71, 0.27)
 const COL_DANGER := Color(1.0, 0.35, 0.3)
 const COL_OK := Color(0.36, 0.84, 0.63)
 const TOAST_TIME: float = 3.4
+const PACE_PIPS: int = 8
 
 ## False in network games: the pause menu opens but the world keeps running.
 var pause_tree: bool = true
@@ -27,6 +28,7 @@ var _monster_state: Label
 var _monster_active: bool = false
 var _chips: HBoxContainer
 var _status: Label
+var _pace: Label
 var _toasts: VBoxContainer
 var _pause: Control
 
@@ -91,6 +93,18 @@ func set_items(colors: Array[Color], delivered: Array[bool]) -> void:
 		chip.custom_minimum_size = Vector2(26, 18)
 		chip.color = COL_OK if delivered[i] else colors[i]
 		_chips.add_child(chip)
+
+
+## Walking pace (mouse wheel) as pips: slow ... full.
+func set_pace(pace: float) -> void:
+	var pips: int = pace_pips(pace)
+	_pace.text = tr("ТЕМП") + "  " + "▮".repeat(pips) + "▯".repeat(PACE_PIPS - pips) + "   " + tr("колесо мыши")
+
+
+## 1..PACE_PIPS filled pips for a pace in pace_min..1.
+static func pace_pips(pace: float) -> int:
+	var lo: float = GameManager.balance.pace_min
+	return clampi(roundi(1.0 + (pace - lo) / (1.0 - lo) * (PACE_PIPS - 1)), 1, PACE_PIPS)
 
 
 func set_status(text: String) -> void:
@@ -195,6 +209,8 @@ func _build() -> void:
 	noise_col.add_child(_noise)
 	_monster_state = _label(tr("порог 100"), 11, COL_MUTE)
 	noise_col.add_child(_monster_state)
+	_pace = _label("", 13, COL_INK)
+	noise_col.add_child(_pace)
 
 	var fill := Control.new()
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL

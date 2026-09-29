@@ -8,6 +8,9 @@ extends Resource
 
 @export_group("Movement")
 @export var base_walk_speed: float = 165.0
+## Pace (mouse wheel): the slowest share of full speed and one wheel step.
+@export var pace_min: float = 0.3
+@export var pace_step: float = 0.1
 @export var accel: float = 1500.0
 @export var decel: float = 2400.0
 @export var jump_speed: float = 440.0
@@ -20,6 +23,12 @@ extends Resource
 @export var tension_start: float = 1.1
 ## Hands farther than ideal x this: the grip breaks and the item falls.
 @export var tension_break: float = 2.6
+## Hands farther than ideal x this: the one lagging behind loses their end,
+## that corner drops and the other keeps dragging (walk in step!).
+@export var slip_ratio: float = 1.45
+## A dropped corner hits the floor: noise and a little damage (x fragility).
+@export var corner_drop_noise: float = 7.0
+@export var corner_drop_damage: float = 3.0
 ## Speed multiplier when one mover drags a 2-grip item alone.
 @export var drag_speed_mul: float = 0.55
 ## Radius in which a mover can reach a grip point.
@@ -53,7 +62,7 @@ extends Resource
 ## Grips sit this far below the item's top edge.
 @export var grip_inset: float = 10.0
 ## How fast tension pulls two holders together (share of excess per second x dt).
-@export var tension_pull_rate: float = 10.0
+@export var tension_pull_rate: float = 1.2
 ## A dragged end rests this far above the floor and probes this high for it.
 @export var drag_end_lift: float = 3.0
 @export var drag_end_probe: float = 26.0
@@ -65,6 +74,10 @@ extends Resource
 ## Landing from a jump with an item faster than this makes a loud noise.
 @export var carry_land_speed: float = 520.0
 @export var carry_land_noise: float = 3.0
+## Jumping is noisy: the take-off, and any landing faster than land_noise_speed.
+@export var jump_noise: float = 3.0
+@export var land_noise_speed: float = 380.0
+@export var land_noise: float = 4.0
 ## A released item keeps this share of the mover's velocity.
 @export var release_velocity_keep: float = 0.5
 @export var item_friction: float = 300.0
