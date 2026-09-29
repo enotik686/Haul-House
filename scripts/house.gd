@@ -92,6 +92,7 @@ func _ready() -> void:
 		add_seat(peers.size() > 1)
 	player = sim.movers[0]
 	player.tool = GameManager.selected_tool
+	set_cap(0, SaveManager.data.cap)
 	if NetService.is_online():
 		net = NetShift.new()
 		net.name = "NetShift"
@@ -99,6 +100,7 @@ func _ready() -> void:
 		net.setup(self, peers)
 		player = sim.movers[net.local_index]
 		player.tool = GameManager.selected_tool
+		set_cap(net.local_index, SaveManager.data.cap)
 		_hud.pause_tree = false
 	elif balance.bot != null:
 		var bob_body: MoverState = sim.add_mover(sim.respawn_point + Vector2(-45.0, 0.0))
@@ -244,6 +246,13 @@ func _voice_noise(delta: float) -> void:
 			rate = maxf(rate * m.tool.voice_noise_mul, m.tool.voice_noise_min_per_sec * level)
 		if rate > 0.0:
 			EventBus.noise_emitted.emit(rate * delta, m.pos, true, &"voice")
+
+
+## Cosmetic cap for a seat (empty id = default).
+func set_cap(index: int, cap_id: StringName) -> void:
+	if index < _views.size():
+		var c: CosmeticData = GameManager.catalog.cosmetic_by_id(cap_id)
+		_views[index].cap_color = c.color if c != null else Color(0, 0, 0, 0)
 
 
 ## Proximity voice for a remote player: plays at their mover (NetShift calls this).

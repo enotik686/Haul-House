@@ -24,6 +24,7 @@ func _build(r: ShiftResult) -> void:
 	_add(_label("★".repeat(r.stars) + "☆".repeat(3 - r.stars), 38, COL_LAMP))
 	if r.new_best:
 		_add(_label(tr("Новый рекорд!"), 16, COL_LAMP))
+	_add_week_report(SaveManager.last_report)
 
 	# Item list: damage is the story of the shift.
 	var list := VBoxContainer.new()
@@ -75,12 +76,28 @@ func _build(r: ShiftResult) -> void:
 	again.disabled = GameManager.current_house == null or (NetService.is_online() and not NetService.is_host())
 	if NetService.is_online() and not NetService.is_host():
 		again.text = tr("Ждём хоста…")
+	if not NetService.is_online():
+		var garage := _button(tr("В гараж"))
+		garage.pressed.connect(GameManager.go_to_garage)
 	var menu := _button(tr("В меню"))
 	menu.pressed.connect(func() -> void:
 		NetService.close()
 		SteamService.leave_lobby()
 		GameManager.go_to_menu())
 	(menu if again.disabled else again).grab_focus()
+
+
+## Where the week stands, and the rent verdict after its last shift.
+func _add_week_report(rep: Dictionary) -> void:
+	if rep.is_empty():
+		return
+	if not rep["settled"]:
+		_add(_label(tr("Неделя %d: смена %d из %d. За неделю 0d, аренда 0d.") % [
+			rep["week"], rep["shift"], rep["shifts_per_week"], rep["week_earnings"], rep["rent"]], 14, COL_INK))
+	elif rep["paid"]:
+		_add(_label(tr("Аренда 0d оплачена. Впереди неделя %d.") % [rep["rent"], rep["next_week"]], 16, COL_OK))
+	else:
+		_add(_label(tr("Не хватило на аренду 0d. Неделя начинается заново.") % rep["rent"], 16, COL_DANGER))
 
 
 func _on_again() -> void:
@@ -94,11 +111,11 @@ func _add(c: Control) -> void:
 	_col.add_child(c)
 
 
-func _label(text: String, size: int, color: Color) -> Label:
+func _label(text: String, font_size: int, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override(&"font_size", size)
+	l.add_theme_font_size_override(&"font_size", font_size)
 	l.add_theme_color_override(&"font_color", color)
 	return l
 

@@ -9,12 +9,15 @@ const CATALOG_PATH: String = "res://resources/catalog.tres"
 const MAIN_MENU_SCENE: String = "res://scenes/main_menu/main_menu.tscn"
 const RESULTS_SCENE: String = "res://scenes/results/results.tscn"
 const LOBBY_SCENE: String = "res://scenes/lobby/lobby.tscn"
+const GARAGE_SCENE: String = "res://scenes/garage/garage.tscn"
 
 var balance: GameBalance
 ## Houses and tools on offer.
 var catalog: Catalog
-## Tool the local player brings into the next shift (null = none).
-var selected_tool: ToolData
+## Tools the local player brings (combined, from the company loadout; null = none).
+var selected_tool: ToolData:
+	get:
+		return SaveManager.company().loadout()
 ## House picked in the menu (solo Play and the host's network start).
 var selected_house: HouseData
 var state: State = State.MENU
@@ -63,6 +66,12 @@ func show_results() -> void:
 	state = State.RESULTS
 	get_tree().paused = false
 	get_tree().change_scene_to_file(RESULTS_SCENE)
+
+
+func go_to_garage() -> void:
+	get_tree().paused = false
+	state = State.MENU
+	get_tree().change_scene_to_file(GARAGE_SCENE)
 
 
 func go_to_lobby() -> void:

@@ -11,6 +11,8 @@ var display_name: String = ""
 var bubble: String = ""
 ## 0..1 how loud this player is talking right now (drawn as sound arcs).
 var talking: float = 0.0
+## Cap color (cosmetic); defaults to the player color.
+var cap_color: Color = Color(0, 0, 0, 0)
 
 var _walk_phase: float = 0.0
 
@@ -53,8 +55,9 @@ func _draw() -> void:
 	draw_rect(Rect2(4, -40, 4, 10), Color(1, 1, 1, 0.22))
 	# Head and cap with a visor pointing where they face
 	draw_circle(Vector2(0, -49), 11.5, Color(0.94, 0.77, 0.61))
-	draw_rect(Rect2(-12, -61, 24, 9), color)
-	draw_rect(Rect2(4.0 if f > 0 else -16.0, -54, 12, 4), color.darkened(0.2))
+	var cap: Color = cap_color if cap_color.a > 0.0 else color
+	draw_rect(Rect2(-12, -61, 24, 9), cap)
+	draw_rect(Rect2(4.0 if f > 0 else -16.0, -54, 12, 4), cap.darkened(0.2))
 	draw_circle(Vector2(5.0 * f, -48), 1.8, Color(0.1, 0.08, 0.12))
 	# Arms reach up to the hand point while carrying
 	if mover.item != null:

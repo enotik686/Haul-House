@@ -1,0 +1,156 @@
+extends Control
+## The garage: the company hub between shifts. Cash, the week and its rent,
+## which house to take, the shop (tools, a bigger van for more tool slots,
+## caps) and the way out to a shift. Everything goes through Company.
+
+const COL_INK := Color(0.93, 0.95, 0.97)
+const COL_MUTE := Color(0.58, 0.63, 0.75)
+const COL_LAMP := Color(1.0, 0.71, 0.27)
+const COL_OK := Color(0.36, 0.84, 0.63)
+
+@onready var _col: VBoxContainer = %Column
+
+var _company: Company
+
+
+func _ready() -> void:
+	_company = SaveManager.company()
+	_rebuild()
+
+
+func _rebuild() -> void:
+	for c: Node in _col.get_children():
+		c.queue_free()
+	var save: SaveData = _company.save
+	var catalog: Catalog = GameManager.catalog
+
+	_col.add_child(_label(tr("Гараж"), 36, COL_LAMP, true))
+	_col.add_child(_label(tr("Касса $%d   ·   Неделя %d, смена %d из %d   ·   Аренда $%d после последней смены") % [
+		save.money, save.week, save.shift_in_week + 1, catalog.economy.shifts_per_week, _company.rent_due()], 15, COL_INK, true))
+
+	# House: locked ones show when they open up.
+	_col.add_child(_label(tr("Заказ"), 13, COL_MUTE, false))
+	var pick := OptionButton.new()
+	for i: int in catalog.houses.size():
+		var h: HouseData = catalog.houses[i]
+		var text: String = tr(h.display_name)
+		var best: int = save.best_scores.get(h.id, 0)
+		if best > 0:
+			text += "   " + tr("рекорд $%d") % best
+		if not _company.house_unlocked(h):
+			text += "   " + tr("(с недели %d)") % h.min_week
+		pick.add_item(text)
+		pick.set_item_disabled(i, not _company.house_unlocked(h))
+	if not _company.house_unlocked(GameManager.selected_house):
+		GameManager.selected_house = catalog.houses[0]
+	pick.select(catalog.houses.find(GameManager.selected_house))
+	pick.item_selected.connect(func(i: int) -> void:
+		GameManager.selected_house = catalog.houses[i]
+		_rebuild())
+	_col.add_child(pick)
+	if not GameManager.selected_house.rule_text.is_empty():
+		_col.add_child(_label(tr(GameManager.selected_house.rule_text), 13, COL_MUTE, false))
+
+	# Tools: each has an upside and a price in noise or speed.
+	_col.add_child(_label(tr("Инструменты (слотов: %d)") % _company.tool_slots(), 13, COL_MUTE, false))
+	for t: ToolData in catalog.tools:
+		var row := HBoxContainer.new()
+		var info := _label(tr(t.display_name) + " — " + tr(t.description), 14, COL_INK, false)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(info)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(150, 34)
+		if not _company.owns_tool(t.id):
+			b.text = tr("Купить $%d") % t.shop_price
+			b.disabled = save.money < t.shop_price
+			b.pressed.connect(func() -> void: _do(_company.buy_tool(t)))
+		elif save.equipped_tools.has(t.id):
+			b.text = tr("Снять")
+			b.pressed.connect(func() -> void:
+				_company.toggle_equipped(t.id)
+				_do(true))
+		else:
+			b.text = tr("Взять")
+			b.pressed.connect(func() -> void:
+				_company.toggle_equipped(t.id)
+				_do(true))
+		row.add_child(b)
+		_col.add_child(row)
+
+	# Van: more tool slots.
+	var van_row := HBoxContainer.new()
+	var van_info := _label(tr("Фура, уровень %d") % save.van_level, 14, COL_INK, false)
+	van_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	van_row.add_child(van_info)
+	var van := Button.new()
+	van.custom_minimum_size = Vector2(150, 34)
+	var price: int = _company.van_upgrade_price()
+	if price < 0:
+		van.text = tr("Максимум")
+		van.disabled = true
+	else:
+		van.text = tr("+1 слот $%d") % price
+		van.disabled = save.money < price
+		van.pressed.connect(func() -> void: _do(_company.buy_van_upgrade()))
+	van_row.add_child(van)
+	_col.add_child(van_row)
+
+	# Caps: looks only.
+	_col.add_child(_label(tr("Кепка"), 13, COL_MUTE, false))
+	var caps := HFlowContainer.new()
+	for c: CosmeticData in catalog.cosmetics:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(120, 34)
+		# The cap color as a thick border: readable for any color, black included.
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.1, 0.16)
+		sb.border_color = c.color
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(6)
+		for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
+			b.add_theme_stylebox_override(state, sb)
+		if save.cap == c.id:
+			b.text = tr("Надета")
+			b.disabled = true
+		elif _company.owns_cosmetic(c.id):
+			b.text = tr(c.display_name)
+		else:
+			b.text = tr(c.display_name) + " $%d" % c.price
+			b.disabled = save.money < c.price
+		b.pressed.connect(func() -> void: _do(_company.buy_or_wear(c)))
+		caps.add_child(b)
+	_col.add_child(caps)
+
+	var go := _button(tr("На смену"))
+	go.pressed.connect(func() -> void: GameManager.start_shift(GameManager.selected_house))
+	var friends := _button(tr("Игра с друзьями"))
+	friends.pressed.connect(GameManager.go_to_lobby)
+	var menu := _button(tr("В меню"))
+	menu.pressed.connect(GameManager.go_to_menu)
+	go.grab_focus.call_deferred()
+
+
+## Saves after a successful purchase or change and redraws.
+func _do(ok: bool) -> void:
+	if ok:
+		SaveManager.save_game()
+	_rebuild()
+
+
+func _label(text: String, font_size: int, color: Color, centered: bool) -> Label:
+	var l := Label.new()
+	l.text = text
+	if centered:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override(&"font_size", font_size)
+	l.add_theme_color_override(&"font_color", color)
+	return l
+
+
+func _button(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 44)
+	_col.add_child(b)
+	return b

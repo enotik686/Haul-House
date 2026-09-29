@@ -6,12 +6,31 @@ extends Resource
 
 @export var houses: Array[HouseData] = []
 @export var tools: Array[ToolData] = []
+@export var cosmetics: Array[CosmeticData] = []
+@export var economy: EconomyData
+
+
+## Tools by ids joined with "+" (a combined loadout, see ToolData.combine).
+func tools_by_ids(ids: String) -> ToolData:
+	var list: Array[ToolData] = []
+	for id: String in ids.split("+", false):
+		var t: ToolData = tool_by_id(StringName(id))
+		if t != null:
+			list.append(t)
+	return ToolData.combine(list)
 
 
 func tool_by_id(id: StringName) -> ToolData:
 	for t: ToolData in tools:
 		if t.id == id:
 			return t
+	return null
+
+
+func cosmetic_by_id(id: StringName) -> CosmeticData:
+	for c: CosmeticData in cosmetics:
+		if c.id == id:
+			return c
 	return null
 
 

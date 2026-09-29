@@ -23,3 +23,28 @@ extends Resource
 ## minimum for monsters that normally ignore voice).
 @export var voice_noise_mul: float = 1.0
 @export var voice_noise_min_per_sec: float = 0.0
+
+
+## Effects of several tools at once: multipliers multiply, a radio is a radio,
+## the strongest voice-noise minimum counts. Returns null for no tools.
+static func combine(tools: Array[ToolData]) -> ToolData:
+	if tools.is_empty():
+		return null
+	if tools.size() == 1:
+		return tools[0]
+	var t := ToolData.new()
+	var ids: PackedStringArray = []
+	for x: ToolData in tools:
+		ids.append(String(x.id))
+		t.speed_mul *= x.speed_mul
+		t.step_noise_mul *= x.step_noise_mul
+		t.drag_noise_mul *= x.drag_noise_mul
+		t.light_radius_mul *= x.light_radius_mul
+		t.grip_break_mul *= x.grip_break_mul
+		t.stairs_speed_mul *= x.stairs_speed_mul
+		t.voice_everywhere = t.voice_everywhere or x.voice_everywhere
+		t.voice_noise_mul *= x.voice_noise_mul
+		t.voice_noise_min_per_sec = maxf(t.voice_noise_min_per_sec, x.voice_noise_min_per_sec)
+	t.id = StringName("+".join(ids))
+	t.display_name = " + ".join(ids)
+	return t

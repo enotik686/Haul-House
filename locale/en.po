@@ -304,3 +304,75 @@ msgstr "best $%d"
 
 msgid "Без инструмента"
 msgstr "No tool"
+
+msgid "Неделя %d"
+msgstr "Week %d"
+
+msgid "Гараж"
+msgstr "Garage"
+
+msgid "Касса $%d   ·   Неделя %d, смена %d из %d   ·   Аренда $%d после последней смены"
+msgstr "Cash $%d   ·   Week %d, shift %d of %d   ·   Rent $%d after the last shift"
+
+msgid "Заказ"
+msgstr "Job"
+
+msgid "(с недели %d)"
+msgstr "(from week %d)"
+
+msgid "Инструменты (слотов: %d)"
+msgstr "Tools (slots: %d)"
+
+msgid "Купить $%d"
+msgstr "Buy $%d"
+
+msgid "Снять"
+msgstr "Unequip"
+
+msgid "Взять"
+msgstr "Equip"
+
+msgid "Фура, уровень %d"
+msgstr "Van, level %d"
+
+msgid "Максимум"
+msgstr "Maxed out"
+
+msgid "+1 слот $%d"
+msgstr "+1 slot $%d"
+
+msgid "Кепка"
+msgstr "Cap"
+
+msgid "Надета"
+msgstr "Wearing"
+
+msgid "На смену"
+msgstr "Start the shift"
+
+msgid "В гараж"
+msgstr "To the garage"
+
+msgid "Красная кепка"
+msgstr "Red cap"
+
+msgid "Жёлтая кепка"
+msgstr "Yellow cap"
+
+msgid "Чёрная кепка"
+msgstr "Black cap"
+
+msgid "Белая кепка"
+msgstr "White cap"
+
+msgid "Рыжая кепка"
+msgstr "Orange cap"
+
+msgid "Неделя %d: смена %d из %d. За неделю $%d, аренда $%d."
+msgstr "Week %d: shift %d of %d. This week $%d, rent $%d."
+
+msgid "Аренда $%d оплачена. Впереди неделя %d."
+msgstr "Rent $%d paid. On to week %d."
+
+msgid "Не хватило на аренду $%d. Неделя начинается заново."
+msgstr "Not enough for the $%d rent. The week starts over."

@@ -39,6 +39,8 @@ var _snaps := SnapshotBuffer.new()
 var _states: Dictionary[int, SnapshotBuffer] = {}
 var _pending_events: Array[Dictionary] = []
 var _tool_sent: bool = false
+## mover index -> cap cosmetic id (host collects them, snapshots share them).
+var caps: Dictionary[int, StringName] = {}
 
 
 func setup(p_house: House, peers: PackedInt32Array) -> void:
@@ -117,7 +119,7 @@ func post_step(delta: float) -> void:
 			# Tell the host which tool we brought once (it applies the effects).
 			_tool_sent = true
 			var t: ToolData = sim.movers[local_index].tool
-			NetService.send(1, &"tool", {"id": t.id if t != null else &""}, true)
+			NetService.send(1, &"tool", {"id": String(t.id) if t != null else "", "cap": String(SaveManager.data.cap)}, true)
 		# Client: grab/release are requests to the host.
 		for e: Dictionary in sim.events:
 			if e["type"] == &"grab_request":
@@ -159,7 +161,9 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 				_states[from].push(data["t"], NetService.now(), data)
 		&"tool":
 			if is_host and mover_of.has(from):
-				sim.movers[mover_of[from]].tool = GameManager.catalog.tool_by_id(data["id"])
+				sim.movers[mover_of[from]].tool = GameManager.catalog.tools_by_ids(data["id"])
+				caps[mover_of[from]] = StringName(data.get("cap", ""))
+				house.set_cap(mover_of[from], caps[mover_of[from]])
 		&"grab":
 			if is_host and mover_of.has(from):
 				sim.request_grab(sim.movers[mover_of[from]], data["hold"])
@@ -214,11 +218,14 @@ func _snapshot() -> Dictionary:
 	var tools := PackedStringArray()
 	for m: MoverState in sim.movers:
 		tools.append(String(m.tool.id) if m.tool != null else "")
+	var cap_list := PackedStringArray()
+	for i: int in sim.movers.size():
+		cap_list.append(String(SaveManager.data.cap) if i == local_index else String(caps.get(i, &"")))
 	var mo: MoverState = house.monster.body
 	return {
 		"t": NetService.now(), "seats": seats, "m": mf, "mh": mh, "i": itf, "ih": ith,
 		"mo": PackedFloat32Array([float(house.monster.active), mo.pos.x, mo.pos.y, mo.face, float(mo.on_stairs)]),
-		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left, "tools": tools,
+		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left, "tools": tools, "caps": cap_list,
 	}
 
 
@@ -264,7 +271,11 @@ func _apply_snapshot(t: float) -> void:
 			m.present = mf_b[i * MOVER_F + 8] > 0.5
 		var tool_ids: PackedStringArray = latest["tools"]
 		if i != local_index and i < tool_ids.size():
-			m.tool = GameManager.catalog.tool_by_id(StringName(tool_ids[i]))
+			m.tool = GameManager.catalog.tools_by_ids(tool_ids[i])
+			var cap_ids: PackedStringArray = latest.get("caps", PackedStringArray())
+			if i < cap_ids.size() and caps.get(i, &"") != StringName(cap_ids[i]):
+				caps[i] = StringName(cap_ids[i])
+				house.set_cap(i, caps[i])
 		var item_id: int = mh[i * 2]
 		m.item = sim.items[item_id] if item_id >= 0 else null
 		m.grip = mh[i * 2 + 1]

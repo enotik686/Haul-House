@@ -11,8 +11,17 @@
 [ext_resource type="Resource" path="res://resources/tools/cart.tres" id="9"]
 [ext_resource type="Resource" path="res://resources/tools/rags.tres" id="10"]
 [ext_resource type="Resource" path="res://resources/tools/radio.tres" id="11"]
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="12"]
+[ext_resource type="Resource" path="res://resources/cosmetics/cap_red.tres" id="13"]
+[ext_resource type="Resource" path="res://resources/cosmetics/cap_yellow.tres" id="14"]
+[ext_resource type="Resource" path="res://resources/cosmetics/cap_black.tres" id="15"]
+[ext_resource type="Resource" path="res://resources/cosmetics/cap_white.tres" id="16"]
+[ext_resource type="Resource" path="res://resources/cosmetics/cap_orange.tres" id="17"]
+[ext_resource type="Resource" path="res://resources/economy.tres" id="18"]
 
 [resource]
 script = ExtResource("1")
 houses = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 tools = Array[ExtResource("3")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11")])
+cosmetics = Array[ExtResource("12")]([ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17")])
+economy = ExtResource("18")

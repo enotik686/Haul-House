@@ -4,6 +4,8 @@ extends Node
 const SAVE_PATH: String = "user://save.json"
 
 var data: SaveData = SaveData.new()
+## Week report of the last recorded shift (see Company.record_shift).
+var last_report: Dictionary = {}
 
 
 func _ready() -> void:
@@ -38,10 +40,12 @@ func save_game() -> void:
 	SteamService.on_save_written(SAVE_PATH)
 
 
+## The company view of the save (week, rent, shop).
+func company() -> Company:
+	return Company.new(data, GameManager.catalog)
+
+
+## Books a shift: money, best score, the week and its rent. Keeps the report.
 func record_shift(result: ShiftResult) -> void:
-	data.money += result.money
-	var best: int = data.best_scores.get(result.house_id, 0)
-	result.new_best = result.money > best and result.money > 0
-	if result.money > best:
-		data.best_scores[result.house_id] = result.money
+	last_report = company().record_shift(result)
 	save_game()

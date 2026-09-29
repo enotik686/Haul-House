@@ -14,6 +14,8 @@ extends Resource
 @export_multiline var rule_text: String = ""
 ## Noise decays this much faster (or slower) here.
 @export var noise_decay_mul: float = 1.0
+## The company takes this house's contracts from this week on.
+@export var min_week: int = 1
 
 @export_group("Items")
 ## Items placed in the house; item_positions[i] is the floor point of items[i].

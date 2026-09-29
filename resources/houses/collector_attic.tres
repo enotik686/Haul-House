@@ -21,5 +21,6 @@ monster = ExtResource("2")
 shift_duration = 240.0
 rule_text = "Скрипач слышит голоса, а не шаги. Говорите шёпотом."
 noise_decay_mul = 1.0
+min_week = 2
 items = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("10")])
 item_positions = PackedVector2Array(250, 0, 700, 0, 950, 0, 800, -240, 1000, -240, 700, -440, 480, -440, 600, -440)

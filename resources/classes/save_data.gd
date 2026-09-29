@@ -3,21 +3,31 @@ extends RefCounted
 ## Persistent progression. Stored as JSON (never as a Resource, so a save file
 ## cannot carry scripts). Bump SAVE_VERSION and extend migrate() on format changes.
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
 
 var save_version: int = SAVE_VERSION
 var money: int = 0
 var week: int = 1
 var shift_in_week: int = 0
+## Money earned during the current week (for the week report).
+var week_earnings: int = 0
+## Highest week the company ever reached; unlocks houses and never goes down.
+var best_week: int = 1
+var weeks_paid: int = 0
+var rent_failures: int = 0
+## Tools the company owns.
 var unlocked_tools: Array[StringName] = []
+## Tools the player takes into the next shift (up to the van's slots).
+var equipped_tools: Array[StringName] = []
+var van_level: int = 0
+var owned_cosmetics: Array[StringName] = []
+## Equipped cap cosmetic id, empty = default cap.
+var cap: StringName = &""
 ## house id -> best money
 var best_scores: Dictionary[StringName, int] = {}
 
 
 func to_dict() -> Dictionary:
-	var tools: Array[String] = []
-	for t: StringName in unlocked_tools:
-		tools.append(String(t))
 	var best: Dictionary = {}
 	for key: StringName in best_scores:
 		best[String(key)] = best_scores[key]
@@ -26,20 +36,35 @@ func to_dict() -> Dictionary:
 		"money": money,
 		"week": week,
 		"shift_in_week": shift_in_week,
-		"unlocked_tools": tools,
+		"week_earnings": week_earnings,
+		"best_week": best_week,
+		"weeks_paid": weeks_paid,
+		"rent_failures": rent_failures,
+		"unlocked_tools": _strings(unlocked_tools),
+		"equipped_tools": _strings(equipped_tools),
+		"van_level": van_level,
+		"owned_cosmetics": _strings(owned_cosmetics),
+		"cap": String(cap),
 		"best_scores": best,
 	}
 
 
 static func from_dict(data: Dictionary) -> SaveData:
 	var s := SaveData.new()
-	var migrated: Dictionary = migrate(data)
-	s.money = int(migrated.get("money", 0))
-	s.week = int(migrated.get("week", 1))
-	s.shift_in_week = int(migrated.get("shift_in_week", 0))
-	for t: Variant in migrated.get("unlocked_tools", []):
-		s.unlocked_tools.append(StringName(str(t)))
-	var best: Dictionary = migrated.get("best_scores", {})
+	var m: Dictionary = migrate(data)
+	s.money = int(m.get("money", 0))
+	s.week = int(m.get("week", 1))
+	s.shift_in_week = int(m.get("shift_in_week", 0))
+	s.week_earnings = int(m.get("week_earnings", 0))
+	s.best_week = int(m.get("best_week", 1))
+	s.weeks_paid = int(m.get("weeks_paid", 0))
+	s.rent_failures = int(m.get("rent_failures", 0))
+	s.unlocked_tools = _names(m.get("unlocked_tools", []))
+	s.equipped_tools = _names(m.get("equipped_tools", []))
+	s.van_level = int(m.get("van_level", 0))
+	s.owned_cosmetics = _names(m.get("owned_cosmetics", []))
+	s.cap = StringName(str(m.get("cap", "")))
+	var best: Dictionary = m.get("best_scores", {})
 	for key: Variant in best:
 		s.best_scores[StringName(str(key))] = int(best[key])
 	return s
@@ -51,5 +76,31 @@ static func migrate(data: Dictionary) -> Dictionary:
 	var version: int = int(out.get("save_version", 0))
 	if version < 1:
 		version = 1
+	if version < 2:
+		# v2: company progression (week report, van, cosmetics, equipped tools).
+		out["best_week"] = maxi(1, int(out.get("week", 1)))
+		out["week_earnings"] = 0
+		out["weeks_paid"] = maxi(0, int(out.get("week", 1)) - 1)
+		out["rent_failures"] = 0
+		out["equipped_tools"] = []
+		out["van_level"] = 0
+		out["owned_cosmetics"] = []
+		out["cap"] = ""
+		version = 2
 	out["save_version"] = version
+	return out
+
+
+static func _strings(list: Array[StringName]) -> Array[String]:
+	var out: Array[String] = []
+	for v: StringName in list:
+		out.append(String(v))
+	return out
+
+
+static func _names(list: Variant) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if list is Array:
+		for v: Variant in list:
+			out.append(StringName(str(v)))
 	return out
