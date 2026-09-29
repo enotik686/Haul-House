@@ -391,11 +391,16 @@ func _sfx(sound: StringName, at: Vector2, volume_db: float = 0.0, lane: int = 0)
 func _replay_clip_now() -> Dictionary:
 	var c: Dictionary = recorder.clip(house.id)
 	var colors: Array[String] = []
-	for v: Character3D in _views:
-		colors.append(v.color.to_html())
+	var outfits: Array[String] = []
+	var views: Array[Character3D] = _views.duplicate()
 	if _bob_view != null:
-		colors.append(_bob_view.color.to_html())
+		views.append(_bob_view)
+	for v: Character3D in views:
+		colors.append(v.color.to_html())
+		outfits.append(Outfit.encode(v.outfit_ids))
 	c["colors"] = colors
+	c["outfits"] = outfits
+	c["names"] = Array(seat_names())
 	c["local"] = player.id
 	return c
 
@@ -408,8 +413,15 @@ func _clip_movers() -> int:
 ## Replay mode: seat colors from the clip, camera on the recorded local player.
 func _setup_replay() -> void:
 	var colors: Array = replay_clip.get("colors", [])
-	for i: int in mini(colors.size(), _views.size()):
-		_views[i].color = Color.html(colors[i])
+	var outfits: Array = replay_clip.get("outfits", [])
+	var names: Array = replay_clip.get("names", [])
+	for i: int in _views.size():
+		if i < colors.size():
+			_views[i].color = Color.html(colors[i])
+		if i < outfits.size():
+			_views[i].set_outfit(Outfit.decode(outfits[i]))
+		if i < names.size():
+			_views[i].display_name = names[i]
 	player = sim.movers[clampi(int(replay_clip.get("local", 0)), 0, sim.movers.size() - 1)]
 
 

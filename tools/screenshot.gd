@@ -7,6 +7,7 @@ extends SceneTree
 
 var _scene: String = "res://scenes/main_menu/main_menu.tscn"
 var _out: String = "user://screenshot.png"
+var _clip_out: String = ""
 var _time: float = 2.0
 ## [action, start, end]
 var _presses: Array = []
@@ -35,6 +36,9 @@ func _initialize() -> void:
 				gm.set(&"mode", ["solo", "local", "online"].find(kv[1]))
 			"out":
 				_out = kv[1]
+			"clip":
+				# Also save the house's replay record (JSON) here.
+				_clip_out = kv[1]
 			"time":
 				_time = kv[1].to_float()
 			"noise":
@@ -74,4 +78,10 @@ func _save() -> void:
 	var path: String = ProjectSettings.globalize_path(_out)
 	img.save_png(path)
 	print("screenshot: ", path)
+	if not _clip_out.is_empty() and current_scene != null and current_scene.has_method(&"finish_from_host"):
+		var clip: Dictionary = current_scene.call(&"_replay_clip_now")
+		var f: FileAccess = FileAccess.open(_clip_out, FileAccess.WRITE)
+		f.store_string(JSON.stringify(clip))
+		f.close()
+		print("clip: ", _clip_out)
 	quit()

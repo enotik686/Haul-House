@@ -125,7 +125,7 @@ Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 - [x] Phase 7: Voice
 - [x] Phase 8: Content
 - [x] Phase 9: Progression
-- [~] Phase 10: Viral polish. Done: awards, synthesized SFX, spectator on stun, dawn sky, 15 s replay + save-to-video. Owner request 2026-09-30 done: pace + carrying in step, noisy jumps, game modes (solo / two on one screen / Steam invites only, friends window, invite popup), gear from the van (1-4 each), 3 monsters with tricks + several per house, outfits (4 slots x 6), 3D diorama with depth rooms and cutaway, 9-14 rooms per house, Kenney + Poly Haven assets and credits. Left: verify replay/video with the 3D view, play-test balance (pace gap, Bob pace, monster tricks), the Steam invite flow with a second account, laptop performance (Forward+ vs Mobile), polish (hair colors, more props, the plinth plaque).
+- [~] Phase 10: Viral polish. Done: awards, synthesized SFX, spectator on stun, dawn sky, 15 s replay + save-to-video. Owner request 2026-09-30 done: pace + carrying in step, noisy jumps, game modes (solo / two on one screen / Steam invites only, friends window, invite popup), gear from the van (1-4 each), 3 monsters with tricks + several per house, outfits (4 slots x 6), 3D diorama with depth rooms and cutaway, 9-14 rooms per house, Kenney + Poly Haven assets and credits. Replay + video render verified with the 3D view (clip keeps names and outfits). Left: play-test balance (pace gap, Bob pace, monster tricks), the Steam invite flow with a second account, laptop performance (Forward+ vs Mobile), polish (hair colors, more props, the plinth plaque).
 - [ ] Phase 11: Demo and store page
 - [ ] Phase 12: Early Access
 

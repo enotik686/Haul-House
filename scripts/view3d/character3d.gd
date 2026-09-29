@@ -20,6 +20,8 @@ var bubble: String = ""
 ## 0..1 how loud this player is talking right now.
 var talking: float = 0.0
 var pieces: Dictionary[StringName, CosmeticData] = {}
+## The outfit as ids (kept for replays).
+var outfit_ids: Dictionary[StringName, StringName] = {}
 
 var _body: Node3D
 var _hips: Node3D
@@ -56,6 +58,7 @@ func setup(p_mover: MoverState, p_color: Color, p_name: String) -> void:
 
 
 func set_outfit(ids: Dictionary[StringName, StringName]) -> void:
+	outfit_ids = ids.duplicate()
 	pieces = Outfit.pieces(ids, GameManager.catalog)
 	if _body != null:
 		_dress()
