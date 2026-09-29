@@ -3,13 +3,15 @@ extends SceneTree
 ## saves a screenshot. Needs a window (not --headless).
 ##
 ## godot --path . -s res://tools/screenshot.gd -- scene=res://scenes/house/family_house.tscn
-##     out=user://shot.png time=3 press="move_right@0-2;climb@0.5-1.5;grab@2.1-2.2"
+##     out=user://shot.png time=3 press="move_right@0-2;climb@0.5-1.5;grab@2.1-2.2" noise=100@1
 
 var _scene: String = "res://scenes/main_menu/main_menu.tscn"
 var _out: String = "user://screenshot.png"
 var _time: float = 2.0
 ## [action, start, end]
 var _presses: Array = []
+## [level, time]: set NoiseManager level once (e.g. to wake the monster).
+var _noise: Array = []
 var _t: float = 0.0
 var _started: bool = false
 
@@ -26,6 +28,9 @@ func _initialize() -> void:
 				_out = kv[1]
 			"time":
 				_time = kv[1].to_float()
+			"noise":
+				var nv: PackedStringArray = kv[1].split("@")
+				_noise = [nv[0].to_float(), nv[1].to_float()]
 			"press":
 				for spec: String in kv[1].split(";", false):
 					var parts: PackedStringArray = spec.split("@")
@@ -42,6 +47,9 @@ func _process(delta: float) -> bool:
 			Input.action_press(p[0])
 		elif not on and Input.is_action_pressed(p[0]):
 			Input.action_release(p[0])
+	if not _noise.is_empty() and _t >= _noise[1]:
+		root.get_node(^"NoiseManager").call(&"set_level", _noise[0])
+		_noise = []
 	if _t >= _time and not _started:
 		_started = true
 		_save.call_deferred()

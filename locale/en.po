@@ -94,3 +94,18 @@ msgstr "%s is in the van  +$%d"
 
 msgid "← В ФУРГОН"
 msgstr "← TO THE VAN"
+
+msgid "Дом проснулся. Что-то идёт на шум."
+msgstr "The house woke up. Something is coming for the noise."
+
+msgid "Стало тихо. Оно ушло."
+msgstr "It's quiet now. It left."
+
+msgid "Где-то в доме скрипнуло…"
+msgstr "Something creaked in the house…"
+
+msgid "идёт на шум"
+msgstr "hunting the noise"
+
+msgid "ДОМ ПРОСНУЛСЯ"
+msgstr "THE HOUSE IS AWAKE"

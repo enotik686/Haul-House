@@ -2,16 +2,20 @@ class_name House
 extends Node2D
 ## Scene side of a shift. Builds WalkSurfaces from the scene's Line2D nodes,
 ## runs CarrySim at the physics rate, feeds it player input, turns sim events
-## into EventBus signals and runs the shift clock. All gameplay rules live in
-## CarrySim; this node only wires things together.
+## into EventBus signals, runs the monster (MonsterSim), fog and the shift
+## clock. All gameplay rules live in the pure sims; this node only wires them.
 ##
 ## Expected children (see scenes/house/*.tscn):
 ##   Floors/*, Stairs/*  Line2D, walkable segments (first and last point)
 ##   Walls/*             Line2D, vertical blockers (x of the first point)
 ##   Van/DeliveryZone    Control, items whose center enters it are delivered
 ##   Spawn               Marker2D, player start (feet)
-##   Actors              Node2D, items and movers are added here
-##   Hints, Camera2D, Hud
+##   Actors              Node2D, items, movers and the monster body are added here
+##   Backdrop/Rooms/*    Control rects, rooms for the fog
+##   CreakPoints/*       Marker2D, where the house creaks
+##   MonsterSpawns/*     Marker2D, where the monster may wake (floor points)
+##   AtticEyes           Marker2D, sleeping monster's eyes
+##   Fog, Overlay (noise rings, monster eyes), Hints, Camera2D, Hud
 
 const PLAYER_COLOR := Color(0.31, 0.63, 1.0)
 
@@ -20,6 +24,8 @@ const PLAYER_COLOR := Color(0.31, 0.63, 1.0)
 
 var house: HouseData
 var sim: CarrySim
+var nav: NavGraph
+var monster: MonsterSim
 var player: MoverState
 var time_left: float = 0.0
 var over: bool = false
@@ -31,6 +37,8 @@ var _last_done: Array[bool] = []
 @onready var _hud: Hud = $Hud
 @onready var _stairs: Node2D = $Stairs
 @onready var _van_label: CanvasItem = $Van/Label
+@onready var _fog: Fog = $Fog
+@onready var _overlay: Node2D = $Overlay
 
 
 func _ready() -> void:
@@ -40,8 +48,6 @@ func _ready() -> void:
 		GameManager.current_house = house
 		GameManager.state = GameManager.State.SHIFT
 	get_tree().paused = false
-	NoiseManager.reset()
-
 	var balance: GameBalance = GameManager.balance
 	var surfaces: WalkSurfaces = build_surfaces(self)
 	sim = CarrySim.new(balance, surfaces)
@@ -57,11 +63,32 @@ func _ready() -> void:
 		_actors.add_child(view)
 		view.setup(state)
 
+	nav = NavGraph.new(surfaces)
+	monster = MonsterSim.new(house.monster, sim, nav)
+	var body := MonsterView.new()
+	body.name = "MonsterBody"
+	_actors.add_child(body)
+
 	player = sim.add_mover(sim.respawn_point)
 	var pv := Character.new()
 	pv.name = "Player"
 	_actors.add_child(pv)
 	pv.setup(player, PLAYER_COLOR, "")
+
+	var rooms: Array[Rect2] = []
+	for r: Node in get_node(^"Backdrop/Rooms").get_children():
+		if r is Control:
+			rooms.append(Rect2((r as Control).position, (r as Control).size))
+	_fog.setup(rooms, balance)
+	var sleep_at: Vector2 = ($AtticEyes as Marker2D).position
+	body.setup(monster, _fog, MonsterView.Mode.BODY, sleep_at)
+	var eyes := MonsterView.new()
+	eyes.name = "MonsterEyes"
+	_overlay.add_child(eyes)
+	eyes.setup(monster, _fog, MonsterView.Mode.EYES, sleep_at)
+	NoiseManager.begin_shift(house, _markers(^"CreakPoints"))
+	EventBus.noise_emitted.connect(_on_noise_emitted)
+	EventBus.house_creaked.connect(_on_house_creaked)
 
 	_camera.position = player.pos
 	_camera.reset_smoothing()
@@ -86,7 +113,14 @@ func _physics_process(delta: float) -> void:
 	player.jump = Input.is_action_pressed(&"jump")
 	player.grab = Input.is_action_pressed(&"grab")
 	sim.step(delta)
+	monster.step(delta, NoiseManager.level)
+	if monster.can_wake(NoiseManager.model.take_peak()):
+		monster.wake(_markers(^"MonsterSpawns"))
+		# Waking takes the edge off: noise drops so players get a chance.
+		NoiseManager.set_level(house.monster.noise_after_wake)
+	# Catches release items inside sim, so both lists go out after both steps.
 	_dispatch(sim.events)
+	_dispatch(monster.events)
 
 	time_left = maxf(0.0, time_left - delta)
 	EventBus.shift_time_changed.emit(time_left)
@@ -99,6 +133,7 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	_camera.position = player.pos + Vector2(0, -80)
 	_van_label.visible = player.item != null
+	_fog.update_players([player.pos] as Array[Vector2])
 	_hints.queue_redraw()
 	_refresh_hud()
 
@@ -174,6 +209,17 @@ func _dispatch(events: Array[Dictionary]) -> void:
 				EventBus.item_delivered.emit(e["item"], e["value"])
 				EventBus.money_changed.emit(sim.money)
 				_hud.toast(tr("%s в фургоне  +$%d") % [tr(it.data.display_name), e["value"]], Hud.COL_OK)
+			&"woke":
+				EventBus.monster_woke.emit(e["position"])
+				_hud.toast(tr("Дом проснулся. Что-то идёт на шум."), Hud.COL_DANGER)
+			&"left":
+				EventBus.monster_left.emit(e["position"])
+				_hud.toast(tr("Стало тихо. Оно ушло."), Hud.COL_OK)
+			&"caught":
+				EventBus.mover_caught.emit(e["mover"], e["position"])
+				EventBus.money_changed.emit(sim.money)
+				if e["fine"] > 0:
+					_popup(e["position"] + Vector2(0, -40), "-$%d" % e["fine"], Hud.COL_DANGER)
 
 
 func _finish(won: bool) -> void:
@@ -186,6 +232,8 @@ func _finish(won: bool) -> void:
 	r.delivered_count = sim.delivered_count()
 	r.total_count = sim.items.size()
 	r.time = house.shift_duration - time_left
+	r.stuns = monster.catches
+	r.wakes = monster.wakes
 	r.stars = ShiftResult.compute_stars(r.money, r.max_money, GameManager.balance.star_thresholds)
 	EventBus.shift_ended.emit(r)
 	_hud.show_result(r)
@@ -194,6 +242,7 @@ func _finish(won: bool) -> void:
 func _refresh_hud() -> void:
 	_hud.set_money(sim.money, house.max_money())
 	_hud.set_time(time_left, house.shift_duration)
+	_hud.set_monster(monster.active)
 	var colors: Array[Color] = []
 	var done: Array[bool] = []
 	for it: ItemState in sim.items:
@@ -255,6 +304,33 @@ func _draw_stair_steps() -> void:
 				var w: float = absf(b.x - a.x) / steps
 				_stairs.draw_rect(Rect2(p.x - w * 0.5, p.y - 2, w + 0.5, 6), Color(0.54, 0.38, 0.27))
 
+
+func _exit_tree() -> void:
+	NoiseManager.end_shift()
+
+
+## Positions of a group of Marker2D children, in house space.
+func _markers(path: NodePath) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for m: Node in get_node(path).get_children():
+		if m is Marker2D:
+			out.append((m as Marker2D).position)
+	return out
+
+
+## Every loud sound shows a ring, so players see who gave them away.
+func _on_noise_emitted(amount: float, at: Vector2, loud: bool) -> void:
+	if not loud or amount < GameManager.balance.ring_min_noise:
+		return
+	var ring := NoiseRing.new()
+	ring.power = amount
+	ring.position = at
+	_overlay.add_child(ring)
+
+
+func _on_house_creaked(_at: Vector2) -> void:
+	if house.shift_duration - time_left > house.first_creak_time:
+		_hud.toast(tr("Где-то в доме скрипнуло…"), Hud.COL_LAMP)
 
 func _on_retry() -> void:
 	get_tree().paused = false

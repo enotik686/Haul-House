@@ -43,14 +43,16 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 - `SettingsManager`: `user://settings.cfg`, applies volume/locale/window via AudioBus, emits `settings_changed`.
 - `SaveManager`: `user://save.json` <-> `SaveData` (JSON, not a Resource, so a save cannot carry scripts; `SaveData.migrate()` handles `save_version`). `record_shift(ShiftResult)` adds money and best score.
 - `GameManager`: loads `resources/balance.tres` (`GameBalance`), state MENU/SHIFT/RESULTS, `start_shift(HouseData)` switches to `HouseData.scene`, on `shift_ended` stores the result and calls SaveManager.
-- `NoiseManager`: sums `noise_emitted` into `level` (capped by `GameBalance.noise_max`), emits `noise_changed`. Decay, creaks and wake come in Phase 3 as a pure model.
+- `NoiseManager`: drives a pure `NoiseModel` (`scripts/noise_model.gd`: level, decay after the last loud sound, creaks from `HouseData`, `take_peak()` for the wake check). Adds every `noise_emitted`, emits `noise_changed` and `house_creaked`. `begin_shift(house, creak_points)` / `end_shift()` are called by `House`.
 - `VoiceService`: placeholder until Phase 7.
 - Data: `GameBalance` (global numbers: gravity, walk, tension 1.1/2.6, drag 0.55, impacts, noise decay, fog, star thresholds). `HouseData` -> `MonsterData` + `Array[ItemData]` + `item_positions` + creak params + `scene`. `ItemData` (shape, grips, speed factor, carry noise, price, fragility). `ToolData` (multipliers). `ShiftResult.compute_stars()`.
 - `scenes/main_menu` (main scene) reads SaveManager, starts `family_house.tres` via GameManager; Play is disabled while `HouseData.scene` is empty.
 - Pure sim (no nodes, tested headless): `WalkSurfaces` (floors, stairs, walls; stairs are a back-wall depth lane: seen only when allowed) <- `MoverState`, `ItemState` <- `CarrySim` (`scripts/carry.gd`: walk, grab, tilt, tension, drag, fall, impacts, delivery; writes `events`, reads `GameBalance` + `ItemData`).
+- Monster (pure): `NavGraph` (`scripts/nav_graph.gd`, paths over floors + stairs from `WalkSurfaces`, also for Bob) <- `MonsterSim` (`scripts/monster.gd`, `MonsterData`: wake at the farthest `MonsterSpawns` marker, chase speed by noise, catch = stun/drop/fine, recoil, cooldown, leave after quiet; walks via `CarrySim.walk_body`). `House` wakes it when `NoiseModel.take_peak()` reaches `MonsterData.wake_noise`, then sets noise to `noise_after_wake`.
+- Fog: `Fog` (`scripts/fog.gd` + `assets/shaders/fog.gdshader`) dims rooms (`Backdrop/Rooms/*` rects) without players, light circle per player; `MonsterView` BODY (under fog, only in lit rooms) and EYES (above fog: eyes in the dark, blinking in the attic while asleep); `NoiseRing` for every loud sound >= `ring_min_noise`.
 - `House` (`scripts/house.gd`, root of `scenes/house/*.tscn`): builds `WalkSurfaces` from `Floors/*`, `Stairs/*`, `Walls/*` Line2D, delivery rect from `Van/DeliveryZone`, spawns items from `HouseData`, feeds input to `CarrySim`, turns `events` into EventBus signals, runs the shift clock, emits `shift_ended`. Views: `Character` (MoverState), `Item` (ItemState), `Hud` (money, dawn, noise, pause, result).
 - Controls (InputMap in project.godot): move_left/right A D, climb W (hold at a stair foot), jump Space, grab E, call_bot Q, pause Esc; gamepad too.
-- `tools/screenshot.gd`: run a scene with scripted input and save a PNG (`godot --path . -s res://tools/screenshot.gd -- scene=... out=... time=... press="move_right@0-2;grab@2-2.1"`).
+- `tools/screenshot.gd`: run a scene with scripted input and save a PNG (`godot --path . -s res://tools/screenshot.gd -- scene=... out=... time=... press="move_right@0-2;grab@2-2.1" noise=100@3`).
 
 ## Running and testing
 
@@ -93,14 +95,14 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 
 ## Progress (keep this up to date!)
 
-**Current phase: 3 (Noise and monster).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests.
+**Current phase: 4 (Bob and results).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests. Phase 3 done 2026-09-29: NoiseModel (decay, creaks, peak), NavGraph, MonsterSim (wake, chase across floors, catch, leave), fog of war shader by room, monster body/eyes, noise rings, HUD monster state, 32 headless tests.
 
 Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 
 - [x] Phase 0: Prototype (browser)
 - [x] Phase 1: Godot skeleton
 - [x] Phase 2: Solo core
-- [ ] Phase 3: Noise and monster
+- [x] Phase 3: Noise and monster
 - [ ] Phase 4: Bob and results
 - [ ] Phase 5: Network test
 - [ ] Phase 6: Steam

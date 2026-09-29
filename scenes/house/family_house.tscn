@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/house.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/fog.gd" id="3"]
 
 [node name="FamilyHouse" type="Node2D"]
 script = ExtResource("1")
@@ -30,40 +31,49 @@ color = Color(0.102, 0.165, 0.173, 1)
 color = Color(0.169, 0.133, 0.2, 1)
 polygon = PackedVector2Array(-40, -560, 800, -880, 1640, -560)
 
-[node name="Attic" type="Polygon2D" parent="Backdrop"]
+[node name="AtticSpace" type="Polygon2D" parent="Backdrop"]
 color = Color(0.106, 0.078, 0.063, 1)
 polygon = PackedVector2Array(40, -575, 800, -840, 1560, -575)
 
-[node name="Hall" type="ColorRect" parent="Backdrop"]
+[node name="Rooms" type="Node2D" parent="Backdrop"]
+
+[node name="Hall" type="ColorRect" parent="Backdrop/Rooms"]
 offset_top = -560.0
 offset_right = 650.0
 color = Color(0.275, 0.392, 0.396, 1)
 
-[node name="Kitchen" type="ColorRect" parent="Backdrop"]
+[node name="Kitchen" type="ColorRect" parent="Backdrop/Rooms"]
 offset_left = 650.0
-offset_top = -258.0
+offset_top = -280.0
 offset_right = 1150.0
 color = Color(0.42, 0.365, 0.247, 1)
 
-[node name="Living" type="ColorRect" parent="Backdrop"]
+[node name="Living" type="ColorRect" parent="Backdrop/Rooms"]
 offset_left = 1150.0
-offset_top = -258.0
+offset_top = -280.0
 offset_right = 1600.0
 color = Color(0.306, 0.247, 0.369, 1)
 
-[node name="Bedroom" type="ColorRect" parent="Backdrop"]
+[node name="Bedroom" type="ColorRect" parent="Backdrop/Rooms"]
 offset_left = 650.0
 offset_top = -560.0
 offset_right = 1100.0
 offset_bottom = -280.0
 color = Color(0.388, 0.251, 0.353, 1)
 
-[node name="Kids" type="ColorRect" parent="Backdrop"]
+[node name="Kids" type="ColorRect" parent="Backdrop/Rooms"]
 offset_left = 1100.0
 offset_top = -560.0
 offset_right = 1600.0
 offset_bottom = -280.0
 color = Color(0.247, 0.353, 0.388, 1)
+
+[node name="Attic" type="ColorRect" parent="Backdrop/Rooms"]
+offset_top = -860.0
+offset_right = 1600.0
+offset_bottom = -575.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
 
 [node name="UpperSlab" type="ColorRect" parent="Backdrop"]
 offset_left = 650.0
@@ -217,6 +227,48 @@ text = "← В ФУРГОН"
 position = Vector2(-250, 0)
 
 [node name="Actors" type="Node2D" parent="."]
+
+[node name="CreakPoints" type="Node2D" parent="."]
+
+[node name="Hall" type="Marker2D" parent="CreakPoints"]
+position = Vector2(500, -420)
+
+[node name="Bedroom" type="Marker2D" parent="CreakPoints"]
+position = Vector2(900, -420)
+
+[node name="Kids" type="Marker2D" parent="CreakPoints"]
+position = Vector2(1350, -420)
+
+[node name="Kitchen" type="Marker2D" parent="CreakPoints"]
+position = Vector2(900, -130)
+
+[node name="Attic" type="Marker2D" parent="CreakPoints"]
+position = Vector2(800, -700)
+
+[node name="MonsterSpawns" type="Node2D" parent="."]
+
+[node name="KidsFar" type="Marker2D" parent="MonsterSpawns"]
+position = Vector2(1500, -280)
+
+[node name="BedroomDoor" type="Marker2D" parent="MonsterSpawns"]
+position = Vector2(720, -280)
+
+[node name="LivingFar" type="Marker2D" parent="MonsterSpawns"]
+position = Vector2(1500, 0)
+
+[node name="Kitchen" type="Marker2D" parent="MonsterSpawns"]
+position = Vector2(700, 0)
+
+[node name="HallDoor" type="Marker2D" parent="MonsterSpawns"]
+position = Vector2(100, 0)
+
+[node name="AtticEyes" type="Marker2D" parent="."]
+position = Vector2(1010, -680)
+
+[node name="Fog" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Overlay" type="Node2D" parent="."]
 
 [node name="Hints" type="Node2D" parent="."]
 

@@ -19,6 +19,7 @@ signal grip_broken(item_id: int)
 # Noise. `amount` is how much the sound added; `loud` sounds reset decay and show a ring.
 signal noise_emitted(amount: float, position: Vector2, loud: bool)
 signal noise_changed(level: float)
+signal house_creaked(position: Vector2)
 
 # Monster
 signal monster_woke(position: Vector2)

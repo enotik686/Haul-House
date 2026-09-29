@@ -56,6 +56,14 @@ func wall_count() -> int:
 	return _walls.size()
 
 
+func floors() -> Array[PackedVector2Array]:
+	return _floors
+
+
+func stairs() -> Array[PackedVector2Array]:
+	return _stairs
+
+
 ## The highest surface at `x` that is not above `min_y`, or null.
 ## Stairs count only where their height is at or below `stairs_min_y`.
 func surface_at(x: float, min_y: float, stairs_min_y: float = INF) -> Hit:
@@ -111,12 +119,12 @@ static func _y_on(seg: PackedVector2Array, x: float) -> float:
 	return lerpf(a.y, b.y, (x - a.x) / (b.x - a.x))
 
 
-static func _better(best: Hit, seg: PackedVector2Array, x: float, min_y: float, stairs: bool) -> Hit:
+static func _better(best: Hit, seg: PackedVector2Array, x: float, min_y: float, is_stairs: bool) -> Hit:
 	var y: float = _y_on(seg, x)
 	if is_nan(y) or y < min_y:
 		return best
 	# On a tie (where stairs meet a floor) the floor wins, so a mover walking
 	# off the end of the stairs is back on the floor.
-	if best == null or y < best.y - 0.001 or (absf(y - best.y) <= 0.001 and best.stairs and not stairs):
-		return Hit.new(y, atan2(seg[1].y - seg[0].y, seg[1].x - seg[0].x), stairs)
+	if best == null or y < best.y - 0.001 or (absf(y - best.y) <= 0.001 and best.stairs and not is_stairs):
+		return Hit.new(y, atan2(seg[1].y - seg[0].y, seg[1].x - seg[0].x), is_stairs)
 	return best

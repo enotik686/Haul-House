@@ -21,6 +21,10 @@ extends Resource
 @export var catch_noise: float = 10.0
 @export var recoil_time: float = 2.5
 @export var attack_cooldown: float = 4.0
+## A mover within this box around the monster's feet is caught.
+@export var catch_reach: Vector2 = Vector2(26.0, 50.0)
+## Knockback of a caught mover: x away from the monster, y up.
+@export var knockback: Vector2 = Vector2(240.0, 260.0)
 
 @export_group("Leave")
 ## Leaves when noise stays below leave_noise for leave_time seconds.

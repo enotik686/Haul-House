@@ -203,7 +203,7 @@ func _step_mover(m: MoverState, dt: float) -> void:
 
 	m.pos.x += m.vel.x * dt
 	m.pos.x = surfaces.clamp_x(m.prev_x, m.pos.x, m.pos.y, balance.body_margin)
-	var landing: float = _walk_physics(m, dt)
+	var landing: float = walk_body(m, dt)
 
 	if landing > balance.carry_land_speed and m.item != null:
 		_noise(balance.carry_land_noise, m.pos, true)
@@ -213,9 +213,10 @@ func _step_mover(m: MoverState, dt: float) -> void:
 		_noise(m.item.data.carry_noise_per_sec * mul_stairs * dt, m.pos, false)
 
 
-## Keeps a mover on floors/stairs, applies gravity. Returns the vertical speed
+## Keeps a body (mover or monster) on floors/stairs, applies gravity. Public so
+## AI bodies outside `movers` walk by the same rules. Returns the vertical speed
 ## of a landing this step (0 if none).
-func _walk_physics(m: MoverState, dt: float) -> float:
+func walk_body(m: MoverState, dt: float) -> float:
 	if m.grounded:
 		# Holding "climb" at a stair foot lets the stairs into the query.
 		var stairs_ok: bool = m.on_stairs
