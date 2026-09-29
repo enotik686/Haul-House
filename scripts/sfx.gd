@@ -1,0 +1,137 @@
+class_name Sfx
+extends RefCounted
+## Placeholder sound effects synthesized at runtime (no audio files yet): short
+## tones with envelopes and filtered noise bursts, rendered once into
+## AudioStreamWAV and cached. The design rule: a sound is as loud as the noise
+## it adds, so a bad mistake is never quiet.
+
+const RATE: int = 22050
+
+static var _cache: Dictionary[StringName, AudioStreamWAV] = {}
+
+
+## The stream for a named effect (built on first use).
+static func stream(name: StringName) -> AudioStreamWAV:
+	if _cache.has(name):
+		return _cache[name]
+	var s: PackedFloat32Array
+	match name:
+		&"thud":
+			s = _mix([_tone(130.0, 42.0, 0.28, 0.9, &"sine"), _noise(0.14, 0.35, 0.08)])
+		&"scrape":
+			s = _noise(0.3, 0.25, 0.6)
+		&"creak":
+			s = _mix([_tone(190.0, 140.0, 0.9, 0.25, &"saw"), _tone(96.0, 88.0, 0.9, 0.3, &"triangle")])
+		&"chime":
+			s = _mix([_tone(523.0, 523.0, 1.4, 0.4, &"sine"), _tone(1046.0, 1046.0, 1.0, 0.15, &"sine")])
+		&"spill":
+			s = _noise(0.35, 0.3, 0.3)
+		&"grab":
+			s = _tone(340.0, 300.0, 0.06, 0.25, &"square")
+		&"deliver":
+			s = _concat(_tone(660.0, 660.0, 0.14, 0.5, &"triangle"), _tone(880.0, 880.0, 0.2, 0.5, &"triangle"))
+		&"wake":
+			s = _mix([_tone(62.0, 40.0, 1.6, 0.9, &"saw"), _noise(0.9, 0.3, 0.05)])
+		&"leave":
+			s = _tone(210.0, 110.0, 0.7, 0.4, &"sine")
+		&"catch":
+			s = _mix([_tone(320.0, 70.0, 0.55, 0.6, &"square"), _noise(0.25, 0.5, 0.2)])
+		&"trip":
+			s = _mix([_tone(160.0, 60.0, 0.22, 0.6, &"sine"), _noise(0.12, 0.3, 0.1)])
+		_:
+			s = _tone(440.0, 440.0, 0.1, 0.3, &"sine")
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = RATE
+	wav.stereo = false
+	var bytes := PackedByteArray()
+	bytes.resize(s.size() * 2)
+	for i: int in s.size():
+		bytes.encode_s16(i * 2, clampi(roundi(s[i] * 32767.0), -32768, 32767))
+	wav.data = bytes
+	_cache[name] = wav
+	return wav
+
+
+## Volume for a sound that added `noise` to the scale: loud mistakes are loud.
+static func volume_for_noise(noise: float) -> float:
+	return linear_to_db(clampf(0.2 + noise / 40.0, 0.2, 1.0))
+
+
+## Plays an effect at a position under `parent` (a house), on the SFX bus.
+static func play(parent: Node, name: StringName, at: Vector2, volume_db: float = 0.0) -> void:
+	if parent == null or not parent.is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var p := AudioStreamPlayer2D.new()
+	p.stream = stream(name)
+	p.volume_db = volume_db
+	p.position = at
+	p.bus = &"SFX"
+	p.max_distance = 3000.0
+	p.finished.connect(p.queue_free)
+	parent.add_child(p)
+	p.play()
+
+
+# --- synthesis ------------------------------------------------------------
+
+
+## Tone gliding exponentially from f0 to f1 with a fast attack, exponential decay.
+static func _tone(f0: float, f1: float, dur: float, vol: float, wave: StringName) -> PackedFloat32Array:
+	var n: int = int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase: float = 0.0
+	for i: int in n:
+		var t: float = float(i) / n
+		var f: float = f0 * pow(f1 / f0, t)
+		phase = fmod(phase + f / RATE, 1.0)
+		var v: float
+		match wave:
+			&"square":
+				v = 1.0 if phase < 0.5 else -1.0
+			&"saw":
+				v = phase * 2.0 - 1.0
+			&"triangle":
+				v = 1.0 - absf(phase * 4.0 - 2.0)
+			_:
+				v = sin(phase * TAU)
+		var env: float = minf(1.0, t * 50.0) * exp(-4.0 * t)
+		out[i] = v * env * vol
+	return out
+
+
+## White noise through a one-pole low-pass (`bright` 0..1), decaying.
+static func _noise(dur: float, vol: float, bright: float) -> PackedFloat32Array:
+	var n: int = int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	var y: float = 0.0
+	var a: float = clampf(bright, 0.01, 1.0)
+	for i: int in n:
+		var t: float = float(i) / n
+		y += a * (rng.randf_range(-1.0, 1.0) - y)
+		out[i] = y * vol * (1.0 - t) * minf(1.0, t * 80.0) * 2.0
+	return out
+
+
+static func _mix(parts: Array) -> PackedFloat32Array:
+	var n: int = 0
+	for p: PackedFloat32Array in parts:
+		n = maxi(n, p.size())
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for p: PackedFloat32Array in parts:
+		for i: int in p.size():
+			out[i] += p[i]
+	for i: int in n:
+		out[i] = clampf(out[i], -1.0, 1.0)
+	return out
+
+
+static func _concat(a: PackedFloat32Array, b: PackedFloat32Array) -> PackedFloat32Array:
+	var out := a.duplicate()
+	out.append_array(b)
+	return out

@@ -50,6 +50,7 @@ func save_settings() -> void:
 func apply() -> void:
 	AudioBus.set_bus_volume(&"Master", master_volume)
 	AudioBus.set_bus_volume(&"Voice", voice_volume)
+	AudioBus.set_bus_volume(&"SFX", sfx_volume)
 	if not locale.is_empty():
 		TranslationServer.set_locale(locale)
 	if DisplayServer.get_name() != "headless":

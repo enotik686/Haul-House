@@ -10,6 +10,7 @@ const MAIN_MENU_SCENE: String = "res://scenes/main_menu/main_menu.tscn"
 const RESULTS_SCENE: String = "res://scenes/results/results.tscn"
 const LOBBY_SCENE: String = "res://scenes/lobby/lobby.tscn"
 const GARAGE_SCENE: String = "res://scenes/garage/garage.tscn"
+const REPLAY_SCENE: String = "res://scenes/replay/replay.tscn"
 
 var balance: GameBalance
 ## Houses and tools on offer.
@@ -23,6 +24,8 @@ var selected_house: HouseData
 var state: State = State.MENU
 var current_house: HouseData
 var last_result: ShiftResult
+## Clip of the last shift's highlight (see Replay), empty if none.
+var last_replay: Dictionary = {}
 ## Network shift: peer ids in mover order (seat 0 = host). Set by the host when
 ## it starts a shift and sent to clients with "start"; drop-ins append.
 var seats: PackedInt32Array = PackedInt32Array()
@@ -66,6 +69,11 @@ func show_results() -> void:
 	state = State.RESULTS
 	get_tree().paused = false
 	get_tree().change_scene_to_file(RESULTS_SCENE)
+
+
+func show_replay() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(REPLAY_SCENE)
 
 
 func go_to_garage() -> void:

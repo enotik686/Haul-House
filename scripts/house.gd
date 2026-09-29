@@ -17,6 +17,17 @@ extends Node2D
 ##   AtticEyes           Marker2D, sleeping monster's eyes
 ##   Fog, Overlay (noise rings, monster eyes), Hints, Camera2D, Hud
 
+## Seconds after a fail before its replay clip is cut.
+const HIGHLIGHT_AFTER: float = 1.5
+## A hit this bad (integrity %) is a highlight.
+const BIG_DAMAGE: float = 15.0
+## Pause at the end of the replay before it loops.
+const REPLAY_PAUSE: float = 1.0
+## Light around the monster while a knocked-out player watches it.
+const SPECTATOR_LIGHT: float = 0.8
+## Night and dawn sky colors: the sky itself is the timer.
+const SKY_NIGHT := Color(0.063, 0.102, 0.243)
+const SKY_DAWN := Color(0.94, 0.6, 0.38)
 ## Voice gain between two players who both carry a radio, anywhere in the house.
 const RADIO_GAIN: float = 0.85
 ## Player colors by seat: blue, red, yellow, violet (green is Bob's).
@@ -45,6 +56,17 @@ var _last_done: Array[bool] = []
 var _views: Array[Character] = []
 ## Remote players'"'"' voices by peer id (network shifts only).
 var _voices: Dictionary[int, VoiceSpeaker] = {}
+## Rolling record of the shift for the auto replay.
+var recorder := Replay.new()
+## When set before _ready, the house plays this clip instead of a live shift.
+var replay_clip: Dictionary = {}
+var _highlight: Dictionary = {}
+var _highlight_at: float = -1.0
+var _elapsed: float = 0.0
+var _replay_t: float = 0.0
+var _replay_frame: int = -1
+## Awards computed by the host (clients show these).
+var _host_awards: Array[Dictionary] = []
 
 @onready var _actors: Node2D = $Actors
 @onready var _hints: Node2D = $Hints
@@ -86,14 +108,19 @@ func _ready() -> void:
 
 	# One seat (mover) per player: host first, then clients (GameManager.seats).
 	var peers := PackedInt32Array([0])
-	if NetService.is_online():
+	var replaying: bool = not replay_clip.is_empty()
+	if replaying:
+		peers.resize(maxi(1, _clip_movers()))
+	elif NetService.is_online():
 		peers = GameManager.seats if not GameManager.seats.is_empty() else NetService.peer_ids()
 	for i: int in peers.size():
 		add_seat(peers.size() > 1)
 	player = sim.movers[0]
 	player.tool = GameManager.selected_tool
 	set_cap(0, SaveManager.data.cap)
-	if NetService.is_online():
+	if replaying:
+		_setup_replay()
+	elif NetService.is_online():
 		net = NetShift.new()
 		net.name = "NetShift"
 		add_child(net)
@@ -121,12 +148,15 @@ func _ready() -> void:
 	eyes.name = "MonsterEyes"
 	_overlay.add_child(eyes)
 	eyes.setup(monster, _fog, MonsterView.Mode.EYES, sleep_at)
-	if net == null or net.is_host:
-		NoiseManager.begin_shift(house, _markers(^"CreakPoints"))
-	else:
+	if replaying:
 		NoiseManager.reset()
-	EventBus.noise_emitted.connect(_on_noise_emitted)
-	EventBus.house_creaked.connect(_on_house_creaked)
+	else:
+		if net == null or net.is_host:
+			NoiseManager.begin_shift(house, _markers(^"CreakPoints"))
+		else:
+			NoiseManager.reset()
+		EventBus.noise_emitted.connect(_on_noise_emitted)
+		EventBus.house_creaked.connect(_on_house_creaked)
 
 	_camera.position = player.pos
 	_camera.reset_smoothing()
@@ -138,6 +168,9 @@ func _ready() -> void:
 	_hud.menu_pressed.connect(_on_menu)
 	time_left = house.shift_duration
 	_refresh_hud()
+	if replaying:
+		_hud.set_status(tr("ПОВТОР — последние секунды перед провалом"))
+		return
 	if bob != null:
 		_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Q — позвать Боба   Esc — пауза"))
 	else:
@@ -148,6 +181,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not replay_clip.is_empty():
+		_play_replay(delta)
+		return
 	if over:
 		return
 	# Remote state first, so input (and bots) decide on what this frame shows.
@@ -180,6 +216,11 @@ func _physics_process(delta: float) -> void:
 		dispatch(bob.events)
 	if net != null:
 		net.post_step(delta)
+	_elapsed += delta
+	recorder.record(delta, sim, monster, NoiseManager.level, time_left)
+	if _highlight_at >= 0.0 and _elapsed >= _highlight_at:
+		_highlight = _replay_clip_now()
+		_highlight_at = -1.0
 	if not authority:
 		# Clients get the clock and the end of the shift from the host.
 		return
@@ -193,7 +234,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
-	_camera.position = player.pos + Vector2(0, -80)
 	_van_label.visible = player.item != null
 	# Every mover (Bob too) lights the room they stand in.
 	var feet: Array[Vector2] = []
@@ -202,7 +242,15 @@ func _process(_delta: float) -> void:
 		if m.present:
 			feet.append(m.pos)
 			scales.append(m.tool.light_radius_mul if m.tool != null else 1.0)
+	# Spectator: while you are knocked out you watch the monster (lit, visible).
+	var spectating: bool = player.stun > 0.0 and monster.active
+	if spectating:
+		feet.append(monster.body.pos)
+		scales.append(SPECTATOR_LIGHT)
 	_fog.update_players(feet, scales)
+	var focus: Vector2 = monster.body.pos if spectating else player.pos
+	_camera.position = focus + Vector2(0, -80)
+	_update_sky()
 	_update_voices()
 	if _bob_view != null:
 		_bob_view.bubble = tr(bob.bubble) if not bob.bubble.is_empty() else ""
@@ -245,7 +293,91 @@ func _voice_noise(delta: float) -> void:
 		if m.tool != null:
 			rate = maxf(rate * m.tool.voice_noise_mul, m.tool.voice_noise_min_per_sec * level)
 		if rate > 0.0:
+			m.noise_made += rate * delta
 			EventBus.noise_emitted.emit(rate * delta, m.pos, true, &"voice")
+
+
+## Display names by mover index for awards.
+func seat_names() -> PackedStringArray:
+	var out := PackedStringArray()
+	for m: MoverState in sim.movers:
+		if bob != null and m == bob.body:
+			out.append(tr(GameManager.balance.bot.display_name))
+		elif net == null:
+			out.append(tr("Ты"))
+		else:
+			out.append(tr("Игрок %d") % (m.id + 1))
+	return out
+
+
+## The sky warms up in the last part of the shift, so dawn reads without numbers.
+func _update_sky() -> void:
+	var sky: ColorRect = get_node_or_null(^"Backdrop/Sky")
+	if sky == null or house.shift_duration <= 0.0:
+		return
+	var p: float = 1.0 - time_left / house.shift_duration
+	sky.color = SKY_NIGHT.lerp(SKY_DAWN, clampf((p - 0.55) / 0.45, 0.0, 1.0) * 0.8)
+
+
+## Plays a sound and keeps it for the replay.
+func _sfx(name: StringName, at: Vector2, volume_db: float = 0.0) -> void:
+	Sfx.play(self, name, at, volume_db)
+	if replay_clip.is_empty():
+		recorder.add_fx(name, at, volume_db)
+
+
+## The current record as a clip, with who is who (colors, local player).
+func _replay_clip_now() -> Dictionary:
+	var c: Dictionary = recorder.clip(house.id)
+	var colors: Array[String] = []
+	for v: Character in _views:
+		colors.append(v.color.to_html())
+	if _bob_view != null:
+		colors.append(_bob_view.color.to_html())
+	c["colors"] = colors
+	c["local"] = player.id
+	return c
+
+
+func _clip_movers() -> int:
+	var fr: Array = replay_clip.get("frames", [])
+	return 0 if fr.is_empty() else floori(PackedFloat32Array(fr[0]["m"]).size() / float(Replay.MOVER_F))
+
+
+## Replay mode: seat colors from the clip, camera on the recorded local player.
+func _setup_replay() -> void:
+	var colors: Array = replay_clip.get("colors", [])
+	for i: int in mini(colors.size(), _views.size()):
+		_views[i].color = Color.html(colors[i])
+	player = sim.movers[clampi(int(replay_clip.get("local", 0)), 0, sim.movers.size() - 1)]
+
+
+## Plays the clip into the sim state; effects fire as their frames pass; loops.
+func _play_replay(delta: float) -> void:
+	_replay_t += delta
+	var total: float = Replay.duration(replay_clip)
+	if _replay_t > total + REPLAY_PAUSE:
+		_replay_t = 0.0
+		_replay_frame = -1
+	var info: Dictionary = Replay.apply(replay_clip, minf(_replay_t, total), sim, monster)
+	if info.is_empty():
+		return
+	for fx: Array in Replay.fx_between(replay_clip, _replay_frame, info["frame"]):
+		var at := Vector2(fx[1], fx[2])
+		if fx[0] == "ring":
+			_spawn_ring(at, fx[3])
+		else:
+			Sfx.play(self, StringName(fx[0]), at, fx[3])
+	_replay_frame = info["frame"]
+	time_left = info["time_left"]
+	NoiseManager.set_level(info["noise"])
+
+
+## A fail worth replaying just happened: keep the clip a moment later, so the
+## aftermath is in it too.
+func _mark_highlight() -> void:
+	if _highlight_at < 0.0:
+		_highlight_at = _elapsed + HIGHLIGHT_AFTER
 
 
 ## Cosmetic cap for a seat (empty id = default).
@@ -342,39 +474,59 @@ func dispatch(events: Array[Dictionary]) -> void:
 		match e["type"]:
 			&"noise":
 				EventBus.noise_emitted.emit(e["amount"], e["position"], e["loud"], e.get("kind", &"impact"))
+			&"thud":
+				_sfx(&"thud", e["position"], Sfx.volume_for_noise((e["speed"] - 120.0) / 9.0))
+			&"scrape":
+				_sfx(&"scrape", e["position"], -8.0)
+			&"spill":
+				_sfx(&"spill", e["position"], -6.0)
+			&"trip":
+				_sfx(&"trip", e["position"], Sfx.volume_for_noise(9.0))
 			&"grab":
 				EventBus.item_grabbed.emit(e["item"], e["mover"], e["grip"])
+				_sfx(&"grab", sim.items[e["item"]].center, -10.0)
 			&"release":
 				EventBus.item_released.emit(e["item"], e["mover"])
 			&"damage":
 				EventBus.item_damaged.emit(e["item"], e["amount"], e["integrity"])
+				if e["amount"] >= BIG_DAMAGE:
+					_mark_highlight()
 				_popup(sim.items[e["item"]].center, "-%d%%" % roundi(e["amount"]), Hud.COL_DANGER)
 			&"grip_broken":
 				EventBus.grip_broken.emit(e["item"])
+				_mark_highlight()
 				_hud.toast(tr("Хватка сорвалась!"), Hud.COL_DANGER)
 			&"delivered":
 				var it: ItemState = sim.items[e["item"]]
 				EventBus.item_delivered.emit(e["item"], e["value"])
+				_sfx(&"deliver", ($Van/DeliveryZone as Control).position + Vector2(120, 100), -4.0)
 				EventBus.money_changed.emit(sim.money)
 				_hud.toast(tr("%s в фургоне  +$%d") % [tr(it.data.display_name), e["value"]], Hud.COL_OK)
 			&"chime":
+				_sfx(&"chime", e["position"], Sfx.volume_for_noise(14.0))
 				_hud.toast(tr("%s пробили!") % tr(sim.items[e["item"]].data.display_name), Hud.COL_LAMP)
 			&"woke":
 				EventBus.monster_woke.emit(e["position"])
+				_mark_highlight()
+				_sfx(&"wake", e["position"])
 				_hud.toast(tr("Дом проснулся. Что-то идёт на шум."), Hud.COL_DANGER)
 			&"left":
 				EventBus.monster_left.emit(e["position"])
+				_sfx(&"leave", e["position"], -6.0)
 				_hud.toast(tr("Стало тихо. Оно ушло."), Hud.COL_OK)
 			&"caught":
 				EventBus.mover_caught.emit(e["mover"], e["position"])
+				_mark_highlight()
+				_sfx(&"catch", e["position"], Sfx.volume_for_noise(10.0))
 				EventBus.money_changed.emit(sim.money)
 				if e["fine"] > 0:
 					_popup(e["position"] + Vector2(0, -40), "-$%d" % e["fine"], Hud.COL_DANGER)
 
 
 ## Client side: the host ended the shift.
-func finish_from_host(won: bool) -> void:
+func finish_from_host(won: bool, awards: Array = []) -> void:
 	if not over:
+		_host_awards.assign(awards)
 		_finish(won)
 
 
@@ -399,6 +551,11 @@ func _finish(won: bool) -> void:
 			"integrity": it.integrity, "value": it.data.delivered_value(it.integrity) if it.delivered else 0,
 		})
 	r.stars = ShiftResult.compute_stars(r.money, r.max_money, GameManager.balance.star_thresholds)
+	if net == null or net.is_host:
+		r.awards = Awards.compute(sim.movers, seat_names())
+	else:
+		r.awards = _host_awards
+	GameManager.last_replay = _highlight if not _highlight.is_empty() else _replay_clip_now()
 	EventBus.shift_ended.emit(r)
 	_hud.toast(tr("Всё в фургоне") if won else tr("Рассвет застал вас"), Hud.COL_LAMP)
 	# A short beat on the final scene, then the results screen.
@@ -442,7 +599,7 @@ func _popup(at: Vector2, text: String, color: Color) -> void:
 
 ## Ring + key over the nearest free grip the player can take.
 func _draw_hints() -> void:
-	if player == null or player.item != null or over:
+	if player == null or player.item != null or over or not replay_clip.is_empty():
 		return
 	var found: Vector2i = sim.nearest_free_grip(player, GameManager.balance.grip_hint_radius)
 	if found.x < 0:
@@ -491,13 +648,19 @@ func _markers(path: NodePath) -> PackedVector2Array:
 func _on_noise_emitted(amount: float, at: Vector2, loud: bool, _kind: StringName) -> void:
 	if not loud or amount < GameManager.balance.ring_min_noise:
 		return
+	_spawn_ring(at, amount)
+	recorder.add_fx(&"ring", at, amount)
+
+
+func _spawn_ring(at: Vector2, amount: float) -> void:
 	var ring := NoiseRing.new()
 	ring.power = amount
 	ring.position = at
 	_overlay.add_child(ring)
 
 
-func _on_house_creaked(_at: Vector2) -> void:
+func _on_house_creaked(at: Vector2) -> void:
+	_sfx(&"creak", at, Sfx.volume_for_noise(house.creak_noise(house.shift_duration - time_left)))
 	if house.shift_duration - time_left > house.first_creak_time:
 		_hud.toast(tr("Где-то в доме скрипнуло…"), Hud.COL_LAMP)
 

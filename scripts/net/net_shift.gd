@@ -21,7 +21,7 @@ const MOVER_F: int = 9
 const ITEM_F: int = 11
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"woke", &"left", &"caught", &"chime"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab"]
 
 var house: House
 var sim: CarrySim
@@ -141,7 +141,8 @@ func post_step(delta: float) -> void:
 ## Host: tells clients the shift is over (with stats only the host knows).
 func send_end(won: bool) -> void:
 	if is_host:
-		NetService.send(0, &"end", {"won": won, "wakes": house.monster.wakes, "stuns": house.monster.catches}, true)
+		var awards: Array = Awards.compute(sim.movers, house.seat_names())
+		NetService.send(0, &"end", {"won": won, "wakes": house.monster.wakes, "stuns": house.monster.catches, "awards": awards}, true)
 
 
 func _queue_event(e: Dictionary) -> void:
@@ -177,7 +178,7 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 			if not is_host:
 				house.monster.wakes = data["wakes"]
 				house.monster.catches = data["stuns"]
-				house.finish_from_host(data["won"])
+				house.finish_from_host(data["won"], data.get("awards", []))
 
 
 func _on_events(list: Array) -> void:

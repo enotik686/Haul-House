@@ -141,5 +141,6 @@ func _catch(m: MoverState) -> void:
 	recoil = data.recoil_time
 	dir_away = -side
 	catches += 1
+	m.times_caught += 1
 	events.append({"type": &"caught", "mover": m.id, "position": m.pos, "fine": fine})
 	events.append({"type": &"noise", "amount": data.catch_noise, "position": m.pos, "loud": true, "kind": &"catch"})

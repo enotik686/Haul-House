@@ -25,6 +25,10 @@ func _build(r: ShiftResult) -> void:
 	if r.new_best:
 		_add(_label(tr("Новый рекорд!"), 16, COL_LAMP))
 	_add_week_report(SaveManager.last_report)
+	# Funny awards: the part people screenshot.
+	for a: Dictionary in r.awards:
+		var line: String = "%s — %s (%s)" % [tr(a["title"]), a["name"], tr(a["detail"]) % a["value"]]
+		_add(_label(line, 15, COL_LAMP))
 
 	# Item list: damage is the story of the shift.
 	var list := VBoxContainer.new()
@@ -76,6 +80,9 @@ func _build(r: ShiftResult) -> void:
 	again.disabled = GameManager.current_house == null or (NetService.is_online() and not NetService.is_host())
 	if NetService.is_online() and not NetService.is_host():
 		again.text = tr("Ждём хоста…")
+	if Replay.duration(GameManager.last_replay) > 0.0:
+		var replay := _button(tr("Повтор"))
+		replay.pressed.connect(GameManager.show_replay)
 	if not NetService.is_online():
 		var garage := _button(tr("В гараж"))
 		garage.pressed.connect(GameManager.go_to_garage)

@@ -18,6 +18,8 @@ extends Resource
 @export var items: Array[Dictionary] = []
 ## Set by SaveManager.record_shift when this beats the house best.
 @export var new_best: bool = false
+## Funny awards: [{title, name, detail, value}] (see Awards.compute).
+@export var awards: Array[Dictionary] = []
 
 
 ## Stars by share of the house maximum; thresholds come from GameBalance.

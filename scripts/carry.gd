@@ -180,11 +180,13 @@ func release(m: MoverState) -> void:
 	var idx: int = m.grip
 	# The other holder keeps the item; the released end becomes the dragged end.
 	if it.data.grips == 2 and it.holders[1 - idx] >= 0:
+		m.abandons += 1
 		it.free_end = grip_pos(it, idx)
 		it.free_end_vy = 0.0
 	it.holders[idx] = -1
 	m.item = null
 	m.grip = -1
+	it.last_holder = m.id
 	if not it.is_held():
 		var up: Vector2 = ItemState.up_vec(it.angle)
 		it.base = it.center - up * it.data.height * 0.5
@@ -241,7 +243,7 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	var landing: float = walk_body(m, dt)
 
 	if landing > balance.carry_land_speed and m.item != null:
-		_noise(balance.carry_land_noise, m.pos, true, &"land")
+		_noise(balance.carry_land_noise, m.pos, true, &"land", m)
 	_step_noise(m, dt)
 
 
@@ -250,7 +252,7 @@ func _step_noise(m: MoverState, dt: float) -> void:
 	if m.item != null and m.grounded and absf(m.vel.x) > balance.step_noise_min_speed:
 		var mul_stairs: float = balance.stairs_step_noise_mul if m.on_stairs else 1.0
 		var mul_tool: float = m.tool.step_noise_mul if m.tool != null else 1.0
-		_noise(m.item.data.carry_noise_per_sec * mul_stairs * mul_tool * dt, m.pos, false, &"step")
+		_noise(m.item.data.carry_noise_per_sec * mul_stairs * mul_tool * dt, m.pos, false, &"step", m)
 
 
 ## Keeps a body (mover or monster) on floors/stairs, applies gravity. Public so
@@ -389,7 +391,7 @@ func _pose_held(it: ItemState, dt: float) -> void:
 	if it.dragging and absf(holder.vel.x) > balance.drag_min_speed:
 		# Loud (resets decay) but small per step, so no ring.
 		var drag_mul: float = holder.tool.drag_noise_mul if holder.tool != null else 1.0
-		_noise(balance.drag_noise_per_sec * drag_mul * dt, it.free_end, true, &"drag")
+		_noise(balance.drag_noise_per_sec * drag_mul * dt, it.free_end, true, &"drag", holder)
 		it.scrape_timer -= dt
 		if it.scrape_timer <= 0.0:
 			it.scrape_timer = balance.scrape_interval
@@ -456,7 +458,7 @@ func _impact(it: ItemState, speed: float) -> void:
 	if speed < balance.impact_noise_speed:
 		return
 	var amount: float = minf(balance.impact_noise_max, (speed - balance.impact_noise_offset) / balance.impact_noise_div)
-	_noise(amount, it.center, true, &"impact")
+	_noise(amount, it.center, true, &"impact", _blame(it))
 	events.append({"type": &"thud", "position": it.center, "speed": speed})
 	if speed > balance.impact_damage_speed:
 		_hurt(it, (speed - balance.impact_damage_speed) / balance.impact_damage_div)
@@ -467,10 +469,18 @@ func _hurt(it: ItemState, amount: float) -> void:
 	if amount < 1.0:
 		return
 	it.integrity = maxf(0.0, it.integrity - amount)
+	var who: MoverState = _blame(it)
+	if who != null:
+		who.damage_caused += amount
 	events.append({"type": &"damage", "item": it.id, "amount": amount, "integrity": it.integrity})
 
 
 func _deliver(it: ItemState) -> void:
+	# Remember who carried it in before the holders are cleared.
+	var carriers: Array[int] = []
+	for h: int in it.holders:
+		if h >= 0:
+			carriers.append(h)
 	for i: int in 2:
 		var id: int = it.holders[i]
 		if id >= 0:
@@ -480,13 +490,25 @@ func _deliver(it: ItemState) -> void:
 	it.delivered = true
 	var value: int = it.data.delivered_value(it.integrity)
 	money += value
+	for h: int in carriers:
+		movers[h].hauled_value += roundi(float(value) / carriers.size())
 	events.append({"type": &"delivered", "item": it.id, "value": value})
 
 
-func _noise(amount: float, at: Vector2, loud: bool, kind: StringName) -> void:
+func _noise(amount: float, at: Vector2, loud: bool, kind: StringName, by: MoverState = null) -> void:
 	if amount <= 0.0 or not authority:
 		return
+	if by != null:
+		by.noise_made += amount
 	events.append({"type": &"noise", "amount": amount, "position": at, "loud": loud, "kind": kind})
+
+
+## Who is to blame for what an item does: a holder, else whoever let go last.
+func _blame(it: ItemState) -> MoverState:
+	for h: int in it.holders:
+		if h >= 0:
+			return movers[h]
+	return movers[it.last_holder] if it.last_holder >= 0 and it.last_holder < movers.size() else null
 
 
 func _grip_mul(m: MoverState) -> float:
@@ -498,7 +520,7 @@ func _grip_mul(m: MoverState) -> float:
 func _item_specials(it: ItemState, dt: float) -> void:
 	var d: ItemData = it.data
 	if d.tilt_noise_per_sec > 0.0 and absf(it.angle) > d.tilt_threshold:
-		_noise(d.tilt_noise_per_sec * dt, it.center, true, &"spill")
+		_noise(d.tilt_noise_per_sec * dt, it.center, true, &"spill", _blame(it))
 		if d.tilt_damage_per_sec > 0.0:
 			it.integrity = maxf(0.0, it.integrity - d.tilt_damage_per_sec * dt)
 		it.scrape_timer -= dt

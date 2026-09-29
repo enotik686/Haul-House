@@ -5,6 +5,7 @@ extends Node
 
 func _ready() -> void:
 	# Voice playback bus (own volume slider) and a silent bus for mic capture.
+	ensure_bus(&"SFX")
 	ensure_bus(&"Voice")
 	ensure_bus(&"Mic", true)
 

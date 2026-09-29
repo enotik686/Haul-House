@@ -376,3 +376,57 @@ msgstr "Rent $%d paid. On to week %d."
 
 msgid "Не хватило на аренду $%d. Неделя начинается заново."
 msgstr "Not enough for the $%d rent. The week starts over."
+
+msgid "Ты"
+msgstr "You"
+
+msgid "Самый громкий"
+msgstr "The Loudest"
+
+msgid "%d шума"
+msgstr "%d noise"
+
+msgid "Уронил всё ценное"
+msgstr "Dropped Everything Valuable"
+
+msgid "-%d%% целостности"
+msgstr "-%d%% integrity"
+
+msgid "Сбежал от друга"
+msgstr "Ran Off on a Friend"
+
+msgid "бросил край %d раз"
+msgstr "let go of the end %d times"
+
+msgid "Любимчик монстра"
+msgstr "The Monster's Favorite"
+
+msgid "пойман %d раз"
+msgstr "caught %d times"
+
+msgid "Золотые руки"
+msgstr "Golden Hands"
+
+msgid "вынес на $%d"
+msgstr "hauled $%d"
+
+msgid "ПОВТОР — последние секунды перед провалом"
+msgstr "REPLAY — the last seconds before it went wrong"
+
+msgid "Повтор"
+msgstr "Replay"
+
+msgid "Сохранить ролик"
+msgstr "Save clip"
+
+msgid "Назад к итогам"
+msgstr "Back to results"
+
+msgid "Не удалось сохранить повтор"
+msgstr "Could not save the replay"
+
+msgid "Ролик сохраняется: %s"
+msgstr "Saving the clip: %s"
+
+msgid "Не удалось запустить запись ролика"
+msgstr "Could not start recording the clip"

@@ -25,6 +25,8 @@ var dragging: bool = false
 var scrape_timer: float = 0.0
 ## Seconds until the next chime (items with ItemData.chime_noise).
 var chime_timer: float = 0.0
+## Mover who last held it: gets the blame for its falls.
+var last_holder: int = -1
 
 
 func holder_count() -> int:

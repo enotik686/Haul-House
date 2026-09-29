@@ -118,7 +118,7 @@ Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 - [x] Phase 7: Voice
 - [x] Phase 8: Content
 - [x] Phase 9: Progression
-- [ ] Phase 10: Viral polish
+- [~] Phase 10: Viral polish (done: awards, synthesized SFX, spectator on stun, dawn sky, 15 s replay + save-to-video; left: verify replay/video in-game, art pass. Next owner request: sprites, real 2.5D depth rooms with cutaway walls, 8-15 rooms per house)
 - [ ] Phase 11: Demo and store page
 - [ ] Phase 12: Early Access
 

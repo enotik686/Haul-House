@@ -1,0 +1,56 @@
+extends TestCase
+## The auto replay: a rolling 15 s window that plays back the same motion.
+
+const DT: float = 1.0 / 60.0
+
+var balance: GameBalance = load("res://resources/balance.tres") as GameBalance
+var box: ItemData = load("res://resources/items/box.tres") as ItemData
+var shadow: MonsterData = load("res://resources/monsters/shadow.tres") as MonsterData
+
+
+func _world() -> Array:
+	var s := WalkSurfaces.new()
+	s.add_floor(Vector2(-2000, 0), Vector2(4000, 0))
+	var sim := CarrySim.new(balance, s)
+	var m: MoverState = sim.add_mover(Vector2(0, 0))
+	sim.add_item(box, Vector2(0, 0))
+	var monster := MonsterSim.new(shadow, sim, NavGraph.new(s))
+	return [sim, m, monster]
+
+
+func test_window_keeps_last_seconds() -> void:
+	var w: Array = _world()
+	var rec := Replay.new()
+	for i: int in roundi(25.0 / DT):
+		(w[0] as CarrySim).step(DT)
+		rec.record(DT, w[0], w[2], 0.0, 100.0)
+	var d: float = Replay.duration(rec.clip(&"x"))
+	assert_true(d > Replay.LENGTH - 0.2 and d <= Replay.LENGTH + 0.05, "about 15 s kept, got %f" % d)
+
+
+func test_playback_matches_recording_and_survives_json() -> void:
+	var w: Array = _world()
+	var sim: CarrySim = w[0]
+	var m: MoverState = w[1]
+	var rec := Replay.new()
+	m.move = 1.0
+	var truth: Array[float] = []
+	for i: int in roundi(3.0 / DT):
+		sim.step(DT)
+		rec.record(DT, sim, w[2], 12.0, 50.0)
+		truth.append(m.pos.x)
+	rec.add_fx(&"ring", Vector2(1, 2), 20.0)
+	sim.step(DT)
+	rec.record(1.0 / Replay.RATE, sim, w[2], 12.0, 50.0)
+	var clip: Dictionary = JSON.parse_string(JSON.stringify(rec.clip(&"family_house")))
+	assert_eq(clip["house"], "family_house")
+	# Play it back into a fresh world.
+	var w2: Array = _world()
+	var out: Dictionary = Replay.apply(clip, 1.0, w2[0], w2[2])
+	var first_t: float = float(clip["frames"][0]["t"])
+	var expected: float = truth[clampi(roundi((first_t + 1.0) / DT) - 1, 0, truth.size() - 1)]
+	assert_near((w2[1] as MoverState).pos.x, expected, 4.0, "position at 1 s matches the recording")
+	assert_near(out["noise"], 12.0, 0.001)
+	var fx: Array = Replay.fx_between(clip, 0, clip["frames"].size() - 1)
+	assert_eq(fx.size(), 1, "the effect is in the clip")
+	assert_eq(fx[0][0], "ring")

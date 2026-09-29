@@ -108,6 +108,7 @@ func _think_carrying(dt: float) -> void:
 		_trip_timer = _next_trip()
 		_freeze = data.trip_pause
 		stumbles += 1
+		body.noise_made += data.trip_noise
 		var at: Vector2 = body.pos + Vector2(0.0, -30.0)
 		_say("Ой!", 1.2)
 		events.append({"type": &"trip", "position": at})

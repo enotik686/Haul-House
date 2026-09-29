@@ -14,6 +14,14 @@ var grounded: bool = true
 var simulated: bool = true
 ## False once the player behind this mover left the session.
 var present: bool = true
+
+# Shift stats for the funny awards on the results screen.
+var noise_made: float = 0.0
+var damage_caused: float = 0.0
+## Let go of a 2-grip item while a friend still held the other end.
+var abandons: int = 0
+var times_caught: int = 0
+var hauled_value: int = 0
 ## True while walking on a staircase (see WalkSurfaces for the 2.5D rule).
 var on_stairs: bool = false
 ## Tool this mover brought (null = none).
