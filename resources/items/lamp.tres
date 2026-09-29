@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"lamp"
+model = "lampSquareFloor"
 display_name = "Торшер"
 color = Color(0.93, 0.78, 0.45, 1)
 length = 30.0

@@ -26,24 +26,11 @@ func test_catalog_size() -> void:
 
 
 func test_every_house_is_playable() -> void:
+	# Geometry and reachability: see test_house_scene.
 	for h: HouseData in catalog.houses:
-		var root: Node2D = h.scene.instantiate() as Node2D
-		var s: WalkSurfaces = House.build_surfaces(root)
-		var nav := NavGraph.new(s)
-		var spawn: Vector2 = (root.get_node(^"Spawn") as Marker2D).position
-		assert_true(s.floor_count() >= 2 and s.stairs_count() >= 1, "%s has floors and stairs" % h.id)
-		assert_true(root.get_node(^"Backdrop/Rooms").get_child_count() >= 3, "%s has rooms" % h.id)
-		for i: int in h.item_positions.size():
-			var p: Vector2 = h.item_positions[i]
-			var hit: WalkSurfaces.Hit = s.surface_at(p.x, p.y - 1.0)
-			assert_true(hit != null and absf(hit.y - p.y) < 0.01, "%s item %d rests on a floor" % [h.id, i])
-			assert_true(nav.distance(spawn, false, p, false) < INF, "%s item %d reachable from the van" % [h.id, i])
-		for m: Node in root.get_node(^"MonsterSpawns").get_children():
-			var mp: Vector2 = (m as Marker2D).position
-			var mh: WalkSurfaces.Hit = s.surface_at(mp.x, mp.y - 1.0)
-			assert_true(mh != null and absf(mh.y - mp.y) < 0.01, "%s spawn %s on a floor" % [h.id, m.name])
-		assert_true(root.get_node(^"CreakPoints").get_child_count() > 0, "%s creaks" % h.id)
-		root.free()
+		assert_true(h.layout != null, "%s has a layout" % h.id)
+		assert_true(h.scene != null and h.scene.resource_path == "res://scenes/house/house.tscn", "%s uses the house scene" % h.id)
+		assert_eq(h.item_lanes.size(), h.items.size(), "%s: a lane per item" % h.id)
 
 
 func _flat() -> CarrySim:

@@ -1,0 +1,526 @@
+class_name Diorama
+extends Node3D
+## The house as a lit dollhouse cut open towards the camera, built from a
+## HouseLayout: rooms with wallpaper, floors, lamps and furniture props in rows
+## that go deeper into the house, staircases along the back walls, doorways
+## between rows, a roof, the yard with trees and the van, a night sky.
+##
+## Fog of war: a room nobody is in is dark (lamp off, a black veil over its
+## open side); a player walking in lights it up. Cutaway: while the camera's
+## player is in a deeper row, the rows in front of it fade out so the camera
+## looks straight into the room they are in.
+
+const WALL_T: float = 0.06
+const SLAB_T: float = 0.12
+## Doorway size between rooms of one row and between rows (meters).
+const DOOR_W: float = 0.62
+const DOOR_H: float = 1.3
+## How dark an empty room's veil is, and how fast rooms light up / go dark.
+const VEIL: float = 0.9
+const LIGHT_RATE: float = 3.0
+## Cutaway: front rows fade to this.
+const CUT_FADE: float = 0.88
+
+const FLOORS: Dictionary[StringName, String] = {
+	&"planks": "res://assets/textures/old_planks_02_diff.jpg",
+	&"worn": "res://assets/textures/wood_floor_worn_diff.jpg",
+}
+const WALLPAPER: Dictionary[StringName, int] = {
+	&"plain": 0, &"stripes": 1, &"damask": 2, &"checks": 3, &"tiles": 4, &"wood": 5,
+}
+
+var layout: HouseLayout
+var camera: Camera3D
+var environment: Environment
+var sky_material: ShaderMaterial
+
+var _lamps: Array[OmniLight3D] = []
+var _veils: Array[MeshInstance3D] = []
+var _veil_mats: Array[StandardMaterial3D] = []
+## 0..1 per room: how lit it is now (eases towards lit / dark).
+var _lit: PackedFloat32Array = PackedFloat32Array()
+## Geometry of each lane that fades while the camera looks deeper (lane -> nodes).
+var _lane_pieces: Dictionary[int, Array] = {}
+var _cam_target: Vector3 = Vector3.ZERO
+var _cam_lane: float = 0.0
+var _materials: Dictionary[String, Material] = {}
+
+
+func build(p_layout: HouseLayout) -> void:
+	layout = p_layout
+	_environment()
+	_ground_and_yard()
+	for i: int in layout.rooms.size():
+		_room(i)
+	for st: StairData in layout.stairs:
+		_staircase(st)
+	_roof()
+	_camera_rig()
+
+
+## Which rooms have somebody in them this frame (indices into layout.rooms),
+## where the camera looks, which lane its player is in, how close dawn is.
+func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane: float, dawn: float, zoom: float = 1.0) -> void:
+	for i: int in _lit.size():
+		var want: float = 1.0 if lit_rooms.has(i) else 0.0
+		_lit[i] = move_toward(_lit[i], want, delta * LIGHT_RATE)
+		var k: float = _lit[i]
+		_lamps[i].light_energy = lerpf(0.0, 1.6, k)
+		_lamps[i].visible = k > 0.01
+		_veil_mats[i].albedo_color.a = VEIL * (1.0 - k)
+		_veils[i].visible = k < 0.99
+	# Cutaway: fade every lane in front of the one the camera looks into.
+	_cam_lane = lerpf(_cam_lane, view_lane, minf(1.0, delta * 4.0))
+	for lane: int in _lane_pieces:
+		var fade: float = clampf(_cam_lane - lane, 0.0, 1.0) * CUT_FADE
+		for g: Variant in _lane_pieces[lane]:
+			if is_instance_valid(g):
+				(g as GeometryInstance3D).transparency = fade
+	sky_material.set_shader_parameter(&"dawn", dawn)
+	environment.ambient_light_energy = lerpf(0.35, 0.8, dawn)
+	# Camera: a little above, looking slightly down into the rooms.
+	_cam_target = _cam_target.lerp(focus, minf(1.0, delta * 5.0)) if _cam_target != Vector3.ZERO else focus
+	var dist: float = 5.6 / zoom
+	var z_shift: float = -_cam_lane * View3D.LANE_DEPTH * 0.85
+	camera.position = _cam_target + Vector3(0.0, 1.3, dist + z_shift)
+	camera.look_at(_cam_target + Vector3(0.0, 0.82, z_shift - 1.0), Vector3.UP)
+
+
+func room_lit(room: int) -> float:
+	return _lit[room] if room >= 0 and room < _lit.size() else 1.0
+
+
+## Registers a node (item, character, prop) as part of a lane for the cutaway.
+func add_to_lane(lane: int, node: Node) -> void:
+	if not _lane_pieces.has(lane):
+		_lane_pieces[lane] = []
+	for g: Node in node.find_children("*", "GeometryInstance3D", true, false):
+		_lane_pieces[lane].append(g)
+	if node is GeometryInstance3D:
+		_lane_pieces[lane].append(node)
+
+
+# --- environment ------------------------------------------------------------
+
+
+func _environment() -> void:
+	var we := WorldEnvironment.new()
+	environment = Environment.new()
+	sky_material = ShaderMaterial.new()
+	sky_material.shader = load("res://assets/shaders/night_sky.gdshader")
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.35, 0.4, 0.62)
+	environment.ambient_light_energy = 0.35
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_exposure = 1.1
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.7
+	environment.glow_bloom = 0.08
+	environment.ssao_enabled = true
+	environment.ssao_radius = 0.6
+	environment.ssao_intensity = 1.6
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.1, 0.12, 0.25)
+	environment.fog_density = 0.012
+	environment.fog_sky_affect = 0.0
+	environment.adjustment_enabled = true
+	environment.adjustment_saturation = 1.1
+	we.environment = environment
+	add_child(we)
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color(0.55, 0.62, 0.95)
+	moon.light_energy = 0.35
+	moon.rotation_degrees = Vector3(-38.0, -30.0, 0.0)
+	moon.shadow_enabled = true
+	add_child(moon)
+
+
+func _ground_and_yard() -> void:
+	var x0: float = View3D.m(layout.van_x() - 1200.0)
+	var x1: float = View3D.m(layout.house_x1() + 1200.0)
+	var back: float = View3D.lane_back(layout.lanes() - 1) - 6.0
+	var y: float = -View3D.m(layout.floor_y[0])
+	var grass := View3D.mat(Color(0.14, 0.2, 0.13))
+	# The diorama plinth: the house stands on a dark wooden stage whose front
+	# edge shows the cut through the ground, like a model on a table.
+	var plinth := View3D.mat(Color(0.2, 0.13, 0.1), 0.6)
+	View3D.box(self, Vector3(x0, y - 4.0, 0.3), Vector3(x1, y - 0.01, 0.42), plinth)
+	var soil := View3D.mat(Color(0.16, 0.11, 0.08))
+	View3D.box(self, Vector3(x0, y - 0.55, back), Vector3(x1, y - 0.3, 0.3), soil)
+	View3D.box(self, Vector3(x0, y - 0.05, 0.36), Vector3(x1, y + 0.01, 0.44), View3D.mat(Color(0.55, 0.42, 0.25), 0.4))
+	View3D.box(self, Vector3(x0, y - 0.3, back), Vector3(x1, y - 0.005, 0.3), grass)
+	# A stone path from the van to the front door.
+	var path := View3D.mat(Color(0.3, 0.3, 0.32))
+	View3D.box(self, Vector3(View3D.m(layout.van_x() - 150.0), y - 0.004, -1.1), Vector3(View3D.m(layout.house_x0()), y + 0.002, -0.2), path)
+	for spec: String in layout.yard_props:
+		var parts: PackedStringArray = spec.split("@")
+		var x: float = float(parts[1])
+		var inside: bool = x > layout.house_x0() and x < layout.house_x1()
+		var z: float = View3D.lane_back(layout.lanes() - 1) - 1.2 if inside else -View3D.LANE_DEPTH * 0.9
+		_model("res://assets/models/nature/%s.glb" % parts[0], Vector3(View3D.m(x), y, z), 1.6, 0.0, self)
+	# The van, side on, its back doors towards the house.
+	var van: Node3D = _model("res://assets/models/vehicles/van.glb", Vector3(View3D.m(layout.van_x()), y, View3D.lane_z(0) - 0.25), 0.8, 90.0, self)
+	if van != null:
+		add_to_lane(0, van)
+
+
+# --- rooms -------------------------------------------------------------------
+
+
+func _room(i: int) -> void:
+	var r: RoomData = layout.rooms[i]
+	var fy: float = -View3D.m(layout.floor_y[r.storey])
+	var h: float = View3D.m(layout.room_height(r.storey))
+	var x0: float = View3D.m(r.x0)
+	var x1: float = View3D.m(r.x1)
+	var zf: float = View3D.lane_front(r.lane)
+	var zb: float = View3D.lane_back(r.lane)
+	var group := Node3D.new()
+	group.name = "Room%d" % i
+	add_child(group)
+	# Floor slabs (minus the stairwell) with their cut edge towards the camera.
+	var floor_mat: Material = _floor_material(r.floor_style)
+	for span: Vector2 in layout.floor_spans(r.storey, r.lane):
+		var a: float = maxf(View3D.m(span.x), x0)
+		var b: float = minf(View3D.m(span.y), x1)
+		if b - a < 0.01:
+			continue
+		View3D.box(group, Vector3(a, fy - SLAB_T, zb), Vector3(b, fy, zf), floor_mat)
+		View3D.box(group, Vector3(a, fy - SLAB_T, zf - 0.02), Vector3(b, fy, zf + 0.01), _flat("cut", Color(0.13, 0.1, 0.1)))
+	# Top storey: a ceiling slab under the roof.
+	if r.storey == layout.storeys() - 1:
+		View3D.box(group, Vector3(x0, fy + h, zb), Vector3(x1, fy + h + SLAB_T, zf), _textured("ceiling", "res://assets/textures/painted_plaster_wall_diff.jpg", Color(0.45, 0.42, 0.4), 1.0))
+	var paper: ShaderMaterial = _wallpaper(r, fy, fy + h)
+	# Back wall, with doorways to the row behind.
+	var holes: Array[float] = []
+	for d: DoorData in layout.doors:
+		if d.lane == r.lane and d.storey == r.storey and d.x >= r.x0 and d.x <= r.x1:
+			holes.append(View3D.m(d.x))
+	_wall_with_holes(group, x0, x1, fy, fy + h, zb, holes, paper)
+	for hx: float in holes:
+		_door_frame(group, hx, fy, zb)
+	# Window in a back wall with nothing behind it.
+	if r.window_at >= 0.0 and not _room_behind(r):
+		_window(group, lerpf(x0, x1, r.window_at), fy + h * 0.55, zb + WALL_T + 0.005)
+	# Side walls: a doorway to the next room of the row, full at the row ends.
+	_side_wall(group, r, x0, fy, h, zf, zb, true, paper)
+	_side_wall(group, r, x1, fy, h, zf, zb, false, paper)
+	# Room sign.
+	var room_sign := Label3D.new()
+	room_sign.text = tr(r.name)
+	room_sign.font_size = 26
+	room_sign.pixel_size = 0.0035
+	room_sign.modulate = Color(1.0, 0.9, 0.7, 0.55)
+	room_sign.outline_size = 0
+	room_sign.position = Vector3((x0 + x1) * 0.5 + 0.35, fy + h - 0.16, zb + WALL_T + 0.01)
+	room_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	group.add_child(room_sign)
+	# Props along the back wall.
+	for spec: String in r.props:
+		var parts: PackedStringArray = spec.split("@")
+		var sc: float = float(parts[2]) if parts.size() > 2 else 1.0
+		var px: float = View3D.m(r.x0 + float(parts[1]))
+		var flat: bool = parts[0].begins_with("rug")
+		var node: Node3D = _model("res://assets/models/furniture/%s.glb" % parts[0], Vector3(px, fy, 0.0), sc, 0.0, group)
+		if node != null:
+			# Kenney models grow from their front-left corner into -z: rugs lie in
+			# the middle of the room, the rest stand with their back to the wall.
+			var depth: float = model_box(node).size.z
+			node.position.z = (zf + zb) * 0.5 + depth * 0.5 if flat else zb + WALL_T + 0.02 + depth
+	# Lamp: a hanging bulb and its light, both off until someone comes in.
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3((x0 + x1) * 0.5, fy + h * 0.78, (zf + zb) * 0.5 + 0.1)
+	lamp.light_color = r.lamp if r.lamp.a > 0.0 else Color(1.0, 0.8, 0.55)
+	lamp.omni_range = maxf(x1 - x0, h) * 0.95
+	lamp.omni_attenuation = 1.2
+	lamp.shadow_enabled = true
+	lamp.light_energy = 0.0
+	group.add_child(lamp)
+	var bulb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.05
+	sm.height = 0.1
+	bulb.mesh = sm
+	bulb.material_override = View3D.glow(lamp.light_color, 3.0)
+	bulb.position = lamp.position + Vector3(0, 0.02, 0)
+	group.add_child(bulb)
+	View3D.box(group, lamp.position + Vector3(-0.005, 0.03, -0.005), Vector3(lamp.position.x + 0.005, fy + h, lamp.position.z + 0.005), _flat("cord", Color(0.05, 0.05, 0.05)))
+	_lamps.append(lamp)
+	_lit.append(0.0)
+	# The veil over the open side.
+	var veil := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(x1 - x0, h)
+	veil.mesh = qm
+	var vm := StandardMaterial3D.new()
+	vm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	vm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	vm.albedo_color = Color(0.01, 0.012, 0.03, VEIL)
+	vm.render_priority = 1
+	veil.material_override = vm
+	veil.position = Vector3((x0 + x1) * 0.5, fy + h * 0.5, zf + 0.02)
+	group.add_child(veil)
+	_veils.append(veil)
+	_veil_mats.append(vm)
+	add_to_lane(r.lane, group)
+
+
+func _room_behind(r: RoomData) -> bool:
+	for o: RoomData in layout.rooms:
+		if o.lane == r.lane + 1 and o.storey == r.storey and o.x0 < r.x1 and o.x1 > r.x0:
+			return true
+	return false
+
+
+func _row_neighbor(r: RoomData, x: float) -> bool:
+	for o: RoomData in layout.rooms:
+		if o != r and o.lane == r.lane and o.storey == r.storey and (is_equal_approx(o.x1, x) or is_equal_approx(o.x0, x)):
+			return true
+	return false
+
+
+func _side_wall(group: Node3D, r: RoomData, x: float, fy: float, h: float, zf: float, zb: float, left: bool, paper: Material) -> void:
+	var px: float = r.x0 if left else r.x1
+	var inner: bool = _row_neighbor(r, px)
+	# The ground floor's front row opens to the yard: the front door.
+	var front_door: bool = left and r.storey == 0 and r.lane == 0 and is_equal_approx(r.x0, layout.house_x0())
+	if inner and not left:
+		return # the neighbor builds the shared wall
+	var t: float = WALL_T * (0.5 if inner else 1.0)
+	var xa: float = x - t if left else x
+	var xb: float = x + t if left else x + t
+	var mat: Material = paper if inner else _flat("outer_%s" % layout.facade_color.to_html(), layout.facade_color)
+	if inner or front_door:
+		var walk: float = View3D.lane_z(r.lane)
+		var half: float = DOOR_W * 0.5 if inner else 0.42
+		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h, walk - half), mat)
+		View3D.box(group, Vector3(xa, fy, walk + half), Vector3(xb, fy + h, zf), mat)
+		View3D.box(group, Vector3(xa, fy + DOOR_H, walk - half), Vector3(xb, fy + h, walk + half), mat)
+	else:
+		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h, zf), mat)
+
+
+func _wall_with_holes(group: Node3D, x0: float, x1: float, y0: float, y1: float, z: float, holes: Array[float], mat: Material) -> void:
+	holes.sort()
+	var cur: float = x0
+	for hx: float in holes:
+		var a: float = hx - DOOR_W * 0.5
+		var b: float = hx + DOOR_W * 0.5
+		if a > cur:
+			View3D.box(group, Vector3(cur, y0, z), Vector3(a, y1, z + WALL_T), mat)
+		View3D.box(group, Vector3(a, y0 + DOOR_H, z), Vector3(b, y1, z + WALL_T), mat)
+		# A dark doorway until the room behind is seen.
+		View3D.box(group, Vector3(a, y0, z - 0.02), Vector3(b, y0 + DOOR_H, z - 0.01), _flat("dark", Color(0.02, 0.02, 0.03)))
+		cur = b
+	if cur < x1:
+		View3D.box(group, Vector3(cur, y0, z), Vector3(x1, y1, z + WALL_T), mat)
+
+
+func _door_frame(group: Node3D, x: float, fy: float, z: float) -> void:
+	var wood := _flat("frame", Color(0.36, 0.24, 0.16))
+	var a: float = x - DOOR_W * 0.5
+	var b: float = x + DOOR_W * 0.5
+	View3D.box(group, Vector3(a - 0.05, fy, z + WALL_T), Vector3(a, fy + DOOR_H + 0.05, z + WALL_T + 0.03), wood)
+	View3D.box(group, Vector3(b, fy, z + WALL_T), Vector3(b + 0.05, fy + DOOR_H + 0.05, z + WALL_T + 0.03), wood)
+	View3D.box(group, Vector3(a - 0.05, fy + DOOR_H, z + WALL_T), Vector3(b + 0.05, fy + DOOR_H + 0.06, z + WALL_T + 0.03), wood)
+
+
+func _window(group: Node3D, x: float, y: float, z: float) -> void:
+	var w: float = 0.5
+	var h: float = 0.62
+	var glass := View3D.glow(Color(0.35, 0.45, 0.8), 0.9)
+	View3D.box(group, Vector3(x - w * 0.5, y - h * 0.5, z), Vector3(x + w * 0.5, y + h * 0.5, z + 0.005), glass)
+	var frame := _flat("wframe", Color(0.85, 0.83, 0.78))
+	View3D.box(group, Vector3(x - w * 0.5 - 0.04, y - h * 0.5 - 0.04, z), Vector3(x + w * 0.5 + 0.04, y - h * 0.5, z + 0.03), frame)
+	View3D.box(group, Vector3(x - w * 0.5 - 0.04, y + h * 0.5, z), Vector3(x + w * 0.5 + 0.04, y + h * 0.5 + 0.04, z + 0.03), frame)
+	View3D.box(group, Vector3(x - w * 0.5 - 0.04, y - h * 0.5, z), Vector3(x - w * 0.5, y + h * 0.5, z + 0.03), frame)
+	View3D.box(group, Vector3(x + w * 0.5, y - h * 0.5, z), Vector3(x + w * 0.5 + 0.04, y + h * 0.5, z + 0.03), frame)
+	View3D.box(group, Vector3(x - 0.015, y - h * 0.5, z), Vector3(x + 0.015, y + h * 0.5, z + 0.02), frame)
+	View3D.box(group, Vector3(x - w * 0.5, y - 0.015, z), Vector3(x + w * 0.5, y + 0.015, z + 0.02), frame)
+	# Moonlight falling in.
+	var spot := SpotLight3D.new()
+	spot.light_color = Color(0.55, 0.65, 1.0)
+	spot.light_energy = 0.8
+	spot.spot_range = 3.0
+	spot.spot_angle = 30.0
+	spot.position = Vector3(x, y + 0.2, z + 0.1)
+	spot.rotation_degrees = Vector3(-35.0, 0.0, 0.0)
+	group.add_child(spot)
+
+
+# --- stairs and roof ---------------------------------------------------------
+
+
+func _staircase(st: StairData) -> void:
+	var group := Node3D.new()
+	group.name = "Stairs"
+	add_child(group)
+	var a := Vector2(View3D.m(st.x_bottom), -View3D.m(layout.floor_y[st.storey]))
+	var b := Vector2(View3D.m(st.x_top), -View3D.m(layout.floor_y[st.storey + 1]))
+	var steps: int = maxi(4, roundi((b.y - a.y) / 0.12))
+	var zb: float = View3D.lane_back(st.lane) + WALL_T
+	var zf: float = zb + 0.8
+	var wood := _flat("stairs", Color(0.5, 0.34, 0.22))
+	var dark := _flat("stairs_side", Color(0.3, 0.2, 0.14))
+	for k: int in steps:
+		var t0: float = float(k) / steps
+		var t1: float = float(k + 1) / steps
+		var xa: float = lerpf(a.x, b.x, t0)
+		var xb: float = lerpf(a.x, b.x, t1)
+		var top: float = lerpf(a.y, b.y, t1)
+		View3D.box(group, Vector3(minf(xa, xb), top - 0.05, zb), Vector3(maxf(xa, xb), top, zf), wood)
+		View3D.box(group, Vector3(minf(xa, xb), a.y, zb), Vector3(maxf(xa, xb), top - 0.05, zb + 0.08), dark)
+	# Banister on the open side.
+	var rail := _flat("rail", Color(0.28, 0.18, 0.12))
+	for k: int in range(0, steps + 1, 3):
+		var t: float = float(k) / steps
+		var p := Vector2(lerpf(a.x, b.x, t), lerpf(a.y, b.y, t))
+		View3D.box(group, Vector3(p.x - 0.015, p.y, zf - 0.04), Vector3(p.x + 0.015, p.y + 0.5, zf - 0.01), rail)
+	var mid := (a + b) * 0.5 + Vector2(0, 0.5)
+	var rail_bar := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(a.distance_to(b), 0.04, 0.04)
+	rail_bar.mesh = bm
+	rail_bar.material_override = rail
+	rail_bar.position = Vector3(mid.x, mid.y, zf - 0.025)
+	rail_bar.rotation.z = atan2(b.y - a.y, b.x - a.x)
+	group.add_child(rail_bar)
+	add_to_lane(st.lane, group)
+
+
+func _roof() -> void:
+	var top: int = layout.storeys() - 1
+	var y: float = -View3D.m(layout.floor_y[top]) + View3D.m(layout.room_height(top)) + SLAB_T
+	var x0: float = View3D.m(layout.house_x0()) - 0.2
+	var x1: float = View3D.m(layout.house_x1()) + 0.2
+	var zf: float = 0.25
+	var zb: float = View3D.lane_back(layout.lanes() - 1) - 0.25
+	var ridge: float = y + (zf - zb) * 0.45
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mid: float = (zf + zb) * 0.5
+	var quads: Array = [
+		[Vector3(x0, y, zf), Vector3(x1, y, zf), Vector3(x1, ridge, mid), Vector3(x0, ridge, mid)],
+		[Vector3(x1, y, zb), Vector3(x0, y, zb), Vector3(x0, ridge, mid), Vector3(x1, ridge, mid)],
+	]
+	for q: Array in quads:
+		st.add_vertex(q[0])
+		st.add_vertex(q[1])
+		st.add_vertex(q[2])
+		st.add_vertex(q[0])
+		st.add_vertex(q[2])
+		st.add_vertex(q[3])
+	for side: float in [x0, x1]:
+		st.add_vertex(Vector3(side, y, zf))
+		st.add_vertex(Vector3(side, ridge, mid))
+		st.add_vertex(Vector3(side, y, zb))
+	st.generate_normals()
+	var roof := MeshInstance3D.new()
+	roof.mesh = st.commit()
+	roof.material_override = _textured("roof", "res://assets/textures/roof_tiles_14_diff.jpg", layout.roof_color.lightened(0.35), 1.2)
+	add_child(roof)
+	# A chimney.
+	View3D.box(self, Vector3(x1 - 1.0, y, mid - 0.2), Vector3(x1 - 0.7, ridge + 0.4, mid + 0.1), _textured("brick", "res://assets/textures/brick_wall_001_diff.jpg", Color(0.8, 0.7, 0.7), 2.0))
+
+
+func _camera_rig() -> void:
+	camera = Camera3D.new()
+	camera.fov = 40.0
+	camera.near = 0.1
+	camera.far = 200.0
+	add_child(camera)
+	camera.make_current()
+
+
+# --- materials and models ----------------------------------------------------
+
+
+func _flat(key: String, c: Color) -> Material:
+	if not _materials.has(key):
+		_materials[key] = View3D.mat(c)
+	return _materials[key]
+
+
+func _floor_material(kind: StringName) -> Material:
+	var key: String = "floor_" + String(kind)
+	if _materials.has(key):
+		return _materials[key]
+	var m3 := StandardMaterial3D.new()
+	m3.roughness = 0.8
+	if FLOORS.has(kind):
+		m3.albedo_texture = load(FLOORS[kind])
+		m3.uv1_triplanar = true
+		m3.uv1_world_triplanar = true
+		m3.uv1_scale = Vector3(0.9, 0.9, 0.9)
+		m3.albedo_color = Color(0.8, 0.72, 0.66)
+	else:
+		# Tiles: a checker via the wallpaper shader would be overkill: two tones.
+		m3.albedo_color = Color(0.62, 0.62, 0.6)
+	_materials[key] = m3
+	return m3
+
+
+func _wallpaper(r: RoomData, floor_y: float, ceil_y: float) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shaders/wallpaper.gdshader")
+	sm.set_shader_parameter(&"wall_color", r.wall_color)
+	sm.set_shader_parameter(&"accent", r.accent)
+	sm.set_shader_parameter(&"pattern", WALLPAPER.get(r.wallpaper, 0))
+	sm.set_shader_parameter(&"floor_y", floor_y)
+	sm.set_shader_parameter(&"ceil_y", ceil_y)
+	return sm
+
+
+## Instances a model at a floor point; rot_y in degrees. Returns null if missing.
+func _model(path: String, at: Vector3, scale_mul: float, rot_y: float, parent: Node3D) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var scene: PackedScene = load(path)
+	var n: Node3D = scene.instantiate()
+	n.position = at
+	n.rotation_degrees.y = rot_y
+	n.scale = Vector3.ONE * scale_mul
+	parent.add_child(n)
+	return n
+
+
+## Bounding box of a model in its parent's space (scale and rotation included).
+static func model_box(root: Node3D) -> AABB:
+	var box := AABB()
+	var first: bool = true
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		var t: Transform3D = Transform3D.IDENTITY
+		var cur: Node = mi
+		while cur != null and cur != root.get_parent() and cur is Node3D:
+			t = (cur as Node3D).transform * t
+			cur = cur.get_parent()
+		var b: AABB = t * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
+
+
+## How faded things in `lane` are right now (the cutaway), 0 = solid.
+func cut_fade(lane: int) -> float:
+	return clampf(_cam_lane - lane, 0.0, 1.0) * CUT_FADE
+
+
+## A world-mapped textured material (roof tiles, bricks, plaster), tinted.
+func _textured(key: String, path: String, tint: Color, uv_scale: float) -> Material:
+	if _materials.has(key):
+		return _materials[key]
+	var m3 := StandardMaterial3D.new()
+	m3.albedo_texture = load(path)
+	m3.albedo_color = tint
+	m3.uv1_triplanar = true
+	m3.uv1_world_triplanar = true
+	m3.uv1_scale = Vector3.ONE * uv_scale
+	m3.roughness = 0.9
+	m3.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_materials[key] = m3
+	return m3

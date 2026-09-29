@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"wardrobe"
+model = "bookcaseClosedWide"
 display_name = "Шкаф"
 color = Color(0.42, 0.259, 0.188, 1)
 length = 100.0

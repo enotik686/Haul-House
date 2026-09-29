@@ -3,7 +3,7 @@ extends SceneTree
 ## saves a screenshot. Needs a window (not --headless).
 ##
 ## godot --path . -s res://tools/screenshot.gd -- scene=res://scenes/house/family_house.tscn
-##     mode=local out=user://shot.png time=3 press="move_right@0-2;climb@0.5-1.5;grab@2.1-2.2" noise=100@1
+##     mode=local house=res://resources/houses/mansion.tres out=user://shot.png time=3 press="move_right@0-2;climb@0.5-1.5;grab@2.1-2.2" noise=100@1
 
 var _scene: String = "res://scenes/main_menu/main_menu.tscn"
 var _out: String = "user://screenshot.png"
@@ -24,6 +24,10 @@ func _initialize() -> void:
 		match kv[0]:
 			"scene":
 				_scene = kv[1]
+			"house":
+				# Which house a direct house.tscn run shows (a HouseData .tres path).
+				var gm0: Node = root.get_node(^"GameManager")
+				gm0.set(&"current_house", load(kv[1]))
 			"mode":
 				# solo | local | online (GameManager.Mode), untyped: autoloads are not
 				# visible to a main-loop script at parse time.
@@ -46,12 +50,15 @@ func _initialize() -> void:
 
 func _process(delta: float) -> bool:
 	_t += delta
+	# An action may have several windows: it is held while any of them is on.
+	var held: Dictionary[StringName, bool] = {}
 	for p: Array in _presses:
-		var on: bool = _t >= p[1] and _t < p[2]
-		if on and not Input.is_action_pressed(p[0]):
-			Input.action_press(p[0])
-		elif not on and Input.is_action_pressed(p[0]):
-			Input.action_release(p[0])
+		held[p[0]] = held.get(p[0], false) or (_t >= p[1] and _t < p[2])
+	for action: StringName in held:
+		if held[action] and not Input.is_action_pressed(action):
+			Input.action_press(action)
+		elif not held[action] and Input.is_action_pressed(action):
+			Input.action_release(action)
 	if not _noise.is_empty() and _t >= _noise[1]:
 		root.get_node(^"NoiseManager").call(&"set_level", _noise[0])
 		_noise = []

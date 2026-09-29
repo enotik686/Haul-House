@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"box"
+model = "cardboardBoxClosed"
 display_name = "Коробка"
 color = Color(0.725, 0.541, 0.329, 1)
 length = 44.0

@@ -676,3 +676,96 @@ msgstr "Plaid trousers"
 
 msgid "Килт"
 msgstr "Kilt"
+
+msgid "3D-модели"
+msgstr "3D models"
+
+msgid "Текстуры"
+msgstr "Textures"
+
+msgid "Персонажи, монстры, обои, небо, звуки"
+msgstr "Characters, monsters, wallpaper, sky, sounds"
+
+msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   Esc — пауза"
+msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   Q — call Bob   Esc — pause"
+
+msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Esc — пауза"
+msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   Esc — pause"
+
+msgid "W — вглубь дома"
+msgstr "W — deeper into the house"
+
+msgid "S — назад"
+msgstr "S — back out"
+
+msgid "Прихожая"
+msgstr "Hall"
+
+msgid "Гостиная"
+msgstr "Living room"
+
+msgid "Кухня"
+msgstr "Kitchen"
+
+msgid "Кладовка"
+msgstr "Pantry"
+
+msgid "Столовая"
+msgstr "Dining room"
+
+msgid "Ванная"
+msgstr "Bathroom"
+
+msgid "Детская"
+msgstr "Kids' room"
+
+msgid "Спальня"
+msgstr "Bedroom"
+
+msgid "Кабинет"
+msgstr "Study"
+
+msgid "Гардеробная"
+msgstr "Dressing room"
+
+msgid "Игровая"
+msgstr "Playroom"
+
+msgid "Мастерская"
+msgstr "Workshop"
+
+msgid "Библиотека"
+msgstr "Library"
+
+msgid "Коллекция"
+msgstr "The collection"
+
+msgid "Чердак"
+msgstr "Attic"
+
+msgid "Кладовая"
+msgstr "Storeroom"
+
+msgid "Тайник"
+msgstr "Hideaway"
+
+msgid "Холл"
+msgstr "Hall"
+
+msgid "Оранжерея"
+msgstr "Greenhouse"
+
+msgid "Бальный зал"
+msgstr "Ballroom"
+
+msgid "Спальня хозяйки"
+msgstr "The Mistress's bedroom"
+
+msgid "Гостевая"
+msgstr "Guest room"
+
+msgid "Мансарда"
+msgstr "Loft"
+
+msgid "Часовня"
+msgstr "Chapel"

@@ -64,16 +64,17 @@ static func volume_for_noise(noise: float) -> float:
 	return linear_to_db(clampf(0.2 + noise / 40.0, 0.2, 1.0))
 
 
-## Plays an effect at a position under `parent` (a house), on the SFX bus.
-static func play(parent: Node, name: StringName, at: Vector2, volume_db: float = 0.0) -> void:
+## Plays an effect at a 3D position under `parent` (a house), on the SFX bus.
+static func play(parent: Node, name: StringName, at: Vector3, volume_db: float = 0.0) -> void:
 	if parent == null or not parent.is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
-	var p := AudioStreamPlayer2D.new()
+	var p := AudioStreamPlayer3D.new()
 	p.stream = stream(name)
 	p.volume_db = volume_db
 	p.position = at
 	p.bus = &"SFX"
-	p.max_distance = 3000.0
+	p.unit_size = 6.0
+	p.max_distance = 30.0
 	p.finished.connect(p.queue_free)
 	parent.add_child(p)
 	p.play()

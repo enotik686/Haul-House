@@ -32,7 +32,7 @@ var shot_time: float = -1.0
 
 ## Untyped on purpose: this script loads before the autoloads exist, and the
 ## House class refers to them.
-var _house: Node2D
+var _house: Node3D
 var _bob: BotBrain
 var _state: String = "approach"
 var _t: float = 0.0
@@ -95,7 +95,7 @@ func _run() -> void:
 			await create_timer(0.3).timeout
 	while current_scene == null or not current_scene.has_method(&"finish_from_host"):
 		await process_frame
-	_house = current_scene as Node2D
+	_house = current_scene as Node3D
 	await process_frame
 	if role == "host":
 		_house.set(&"autopilot", _host_pilot)
@@ -136,7 +136,7 @@ func _wait_connected(bus: Node) -> bool:
 	return result[0]
 
 
-func _host_pilot(h: Node2D, _dt: float) -> void:
+func _host_pilot(h: Node3D, _dt: float) -> void:
 	var p: MoverState = h.get(&"player")
 	var sim: CarrySim = h.get(&"sim")
 	var sofa: ItemState = sim.items[0]
@@ -161,7 +161,7 @@ func _host_pilot(h: Node2D, _dt: float) -> void:
 				_state = "done"
 
 
-func _client_pilot(_h: Node2D, dt: float) -> void:
+func _client_pilot(_h: Node3D, dt: float) -> void:
 	_bob.think(dt)
 
 

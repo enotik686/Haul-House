@@ -25,7 +25,7 @@ var fall_limit_y: float = 1000.0
 var money: int = 0
 ## What happened during the last step(), for the scene layer. Each event is a
 ## Dictionary with "type" plus fields:
-##   noise: amount, position, loud, kind   grab / release: item, mover, grip
+##   noise: amount, position, loud, kind, lane   grab / release: item, mover, grip
 ##   thud: position, speed              scrape: position
 ##   damage: item, amount, integrity    grip_broken: item, position
 ##   delivered: item, value          corner_drop: item, mover, position
@@ -588,7 +588,7 @@ func _impact(it: ItemState, speed: float) -> void:
 	if speed < balance.impact_noise_speed:
 		return
 	var amount: float = minf(balance.impact_noise_max, (speed - balance.impact_noise_offset) / balance.impact_noise_div)
-	_noise(amount, it.center, true, &"impact", _blame(it))
+	_noise(amount, it.center, true, &"impact", _blame(it), it.lane)
 	events.append({"type": &"thud", "position": it.center, "speed": speed})
 	if speed > balance.impact_damage_speed:
 		_hurt(it, (speed - balance.impact_damage_speed) / balance.impact_damage_div)
@@ -625,12 +625,15 @@ func _deliver(it: ItemState) -> void:
 	events.append({"type": &"delivered", "item": it.id, "value": value})
 
 
-func _noise(amount: float, at: Vector2, loud: bool, kind: StringName, by: MoverState = null) -> void:
+## `lane`: where it is heard from (-1 = the lane of `by`, or the front row).
+func _noise(amount: float, at: Vector2, loud: bool, kind: StringName, by: MoverState = null, lane: int = -1) -> void:
 	if amount <= 0.0 or not authority:
 		return
 	if by != null:
 		by.noise_made += amount
-	events.append({"type": &"noise", "amount": amount, "position": at, "loud": loud, "kind": kind})
+	if lane < 0:
+		lane = by.lane if by != null else 0
+	events.append({"type": &"noise", "amount": amount, "position": at, "loud": loud, "kind": kind, "lane": lane})
 
 
 ## Who is to blame for what an item does: a holder, else whoever let go last.
@@ -660,7 +663,7 @@ func _grip_mul(m: MoverState) -> float:
 func _item_specials(it: ItemState, dt: float) -> void:
 	var d: ItemData = it.data
 	if d.tilt_noise_per_sec > 0.0 and absf(it.angle) > d.tilt_threshold:
-		_noise(d.tilt_noise_per_sec * dt, it.center, true, &"spill", _blame(it))
+		_noise(d.tilt_noise_per_sec * dt, it.center, true, &"spill", _blame(it), it.lane)
 		if d.tilt_damage_per_sec > 0.0:
 			it.integrity = maxf(0.0, it.integrity - d.tilt_damage_per_sec * dt)
 		it.scrape_timer -= dt
@@ -671,7 +674,7 @@ func _item_specials(it: ItemState, dt: float) -> void:
 		it.chime_timer -= dt
 		if it.chime_timer <= 0.0:
 			it.chime_timer = rng.randf_range(d.chime_interval_min, d.chime_interval_max)
-			_noise(d.chime_noise, it.center, true, &"chime")
+			_noise(d.chime_noise, it.center, true, &"chime", null, it.lane)
 			events.append({"type": &"chime", "item": it.id, "position": it.center})
 
 

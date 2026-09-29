@@ -1,7 +1,5 @@
 [gd_resource type="Resource" script_class="HouseData" format=3]
 
-[ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="mds"]
-[ext_resource type="Resource" path="res://resources/monsters/fiddler.tres" id="m10"]
 [ext_resource type="Script" path="res://resources/classes/house_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/monsters/shadow.tres" id="2"]
 [ext_resource type="Resource" path="res://resources/items/box.tres" id="3"]
@@ -9,16 +7,20 @@
 [ext_resource type="Resource" path="res://resources/items/sofa.tres" id="5"]
 [ext_resource type="Resource" path="res://resources/items/wardrobe.tres" id="6"]
 [ext_resource type="Script" path="res://resources/classes/item_data.gd" id="7"]
-[ext_resource type="PackedScene" path="res://scenes/house/family_house.tscn" id="8"]
+[ext_resource type="Resource" path="res://resources/houses/layouts/family_house.tres" id="8_kgg8t"]
+[ext_resource type="PackedScene" path="res://scenes/house/house.tscn" id="10_7f2kd"]
+[ext_resource type="Resource" path="res://resources/monsters/fiddler.tres" id="m10"]
+[ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="mds"]
 
 [resource]
 script = ExtResource("1")
 id = &"family_house"
 display_name = "Обычная семья"
-scene = ExtResource("8")
-rule_text = "Обучающий дом. Тень слепа, но слышит каждый шаг."
+scene = ExtResource("10_7f2kd")
+layout = ExtResource("8_kgg8t")
 monster = ExtResource("2")
 extra_monsters = Array[ExtResource("mds")]([ExtResource("m10")])
-monster_count = 1
+rule_text = "Обучающий дом. Тень слепа, но слышит каждый шаг."
 items = Array[ExtResource("7")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("3")])
-item_positions = PackedVector2Array(780, -280, 960, -280, 1360, 0, 1380, -280, 880, 0)
+item_positions = PackedVector2Array(250, 0, 760, -280, 620, 0, 180, -280, 1250, -280)
+item_lanes = PackedInt32Array(1, 1, 0, 1, 0)

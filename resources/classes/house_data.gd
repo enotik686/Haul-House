@@ -6,6 +6,8 @@ extends Resource
 @export var display_name: String = ""
 ## Scene with floors, stairs, rooms and the van (Phase 2).
 @export var scene: PackedScene
+## The house as data (rooms, lanes, stairs, doors); the scene builds from it.
+@export var layout: HouseLayout
 ## The house's own monster: wakes first and decides how noise is heard.
 @export var monster: MonsterData
 ## More monsters living here, in waking order: each new noise peak wakes the
@@ -29,6 +31,8 @@ extends Resource
 ## Items placed in the house; item_positions[i] is the floor point of items[i].
 @export var items: Array[ItemData] = []
 @export var item_positions: PackedVector2Array = PackedVector2Array()
+## Depth lane of each item (missing = front row).
+@export var item_lanes: PackedInt32Array = PackedInt32Array()
 
 @export_group("Creaks")
 @export var creak_interval_min: float = 20.0

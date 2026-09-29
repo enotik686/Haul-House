@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"fridge"
+model = "kitchenFridgeLarge"
 display_name = "Холодильник"
 color = Color(0.86, 0.88, 0.9, 1)
 length = 80.0

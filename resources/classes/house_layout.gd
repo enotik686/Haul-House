@@ -1,0 +1,199 @@
+class_name HouseLayout
+extends Resource
+## A house as data: storeys, rooms in depth lanes, staircases and doorways,
+## plus the yard with the van. The sim surfaces, the fog rooms, monster spawns
+## and creak points all come from here (pure functions), and the diorama
+## builds the 3D house from the same data. A new house = a new layout .tres.
+##
+## Coordinates are house pixels: x to the right, y down, storey floors at
+## floor_y[storey] (0 = ground, negative = higher). Lane 0 is the front row of
+## rooms (next to the street, the van), lane 1 behind it, and so on.
+
+@export var floor_y: PackedFloat32Array = PackedFloat32Array([0.0, -280.0])
+## Height of the top storey's rooms (lower ones reach the next floor).
+@export var top_height: float = 280.0
+@export var rooms: Array[RoomData] = []
+@export var stairs: Array[StairData] = []
+@export var doors: Array[DoorData] = []
+@export_group("Yard")
+## The van stands this far left of the house; players start at spawn_gap.
+@export var van_gap: float = 420.0
+@export var spawn_gap: float = 150.0
+## The yard floor starts this far left of the van.
+@export var yard_extra: float = 360.0
+@export_group("Look")
+@export var facade_color: Color = Color(0.42, 0.36, 0.33)
+@export var roof_color: Color = Color(0.25, 0.18, 0.2)
+## Nature props in the yard: "model_name@x" (x in house pixels, left of the house is negative).
+@export var yard_props: PackedStringArray = PackedStringArray()
+
+## Floor scraps narrower than this (next to a stairwell) are left out.
+const MIN_FLOOR: float = 100.0
+
+
+func storeys() -> int:
+	return floor_y.size()
+
+
+func lanes() -> int:
+	var n: int = 1
+	for r: RoomData in rooms:
+		n = maxi(n, r.lane + 1)
+	return n
+
+
+func room_height(storey: int) -> float:
+	if storey + 1 < floor_y.size():
+		return floor_y[storey] - floor_y[storey + 1]
+	return top_height
+
+
+## Left and right end of the whole house.
+func house_x0() -> float:
+	var x: float = INF
+	for r: RoomData in rooms:
+		x = minf(x, r.x0)
+	return x
+
+
+func house_x1() -> float:
+	var x: float = -INF
+	for r: RoomData in rooms:
+		x = maxf(x, r.x1)
+	return x
+
+
+## Extent [x0, x1] of the rooms of one storey in one lane (empty = none).
+func row(storey: int, lane: int) -> Vector2:
+	var out := Vector2(INF, -INF)
+	for r: RoomData in rooms:
+		if r.storey == storey and r.lane == lane:
+			out = Vector2(minf(out.x, r.x0), maxf(out.y, r.x1))
+	return out
+
+
+func van_x() -> float:
+	return house_x0() - van_gap
+
+
+func spawn_point() -> Vector2:
+	return Vector2(house_x0() - spawn_gap, floor_y[0])
+
+
+## Items entering this rect (lane 0) are loaded into the van.
+func delivery_zone() -> Rect2:
+	return Rect2(van_x() - 125.0, floor_y[0] - 170.0, 250.0, 200.0)
+
+
+## Floor pieces of a row (storey, lane): the row minus the stairwells of the
+## staircases arriving from below (a stair's top meets the floor on the far
+## side of its hole). Scraps narrower than MIN_FLOOR are dropped.
+func floor_spans(storey: int, lane: int) -> Array[Vector2]:
+	var r: Vector2 = row(storey, lane)
+	var out: Array[Vector2] = []
+	if r.x > r.y:
+		return out
+	out.append(r)
+	for st: StairData in stairs:
+		if st.lane != lane or st.storey + 1 != storey:
+			continue
+		var a: float = minf(st.x_bottom, st.x_top)
+		var b: float = maxf(st.x_bottom, st.x_top)
+		var next: Array[Vector2] = []
+		for s: Vector2 in out:
+			if b <= s.x or a >= s.y:
+				next.append(s)
+				continue
+			# A piece the stairs arrive on always stays.
+			var top_left: bool = st.x_top < st.x_bottom
+			if a - s.x >= MIN_FLOOR or top_left:
+				next.append(Vector2(s.x, a))
+			if s.y - b >= MIN_FLOOR or not top_left:
+				next.append(Vector2(b, s.y))
+		out = next
+	return out
+
+
+## Floors, stairs, walls and doorways for CarrySim. Rows are open inside
+## (rooms side by side share a doorway); a row ends in a wall, except the
+## front row of the ground floor, which opens to the yard (the front door).
+func build_surfaces() -> WalkSurfaces:
+	var s := WalkSurfaces.new()
+	var yard_x0: float = van_x() - 125.0 - yard_extra
+	for storey: int in storeys():
+		var y: float = floor_y[storey]
+		var h: float = room_height(storey)
+		for lane: int in lanes():
+			var r: Vector2 = row(storey, lane)
+			if r.x > r.y:
+				continue
+			var open_front: bool = storey == 0 and lane == 0
+			for span: Vector2 in floor_spans(storey, lane):
+				var from_x: float = yard_x0 if open_front and is_equal_approx(span.x, r.x) else span.x
+				s.add_floor(Vector2(from_x, y), Vector2(span.y, y), lane)
+			if open_front:
+				s.add_wall(yard_x0, y - h, y + 10.0, lane)
+			else:
+				s.add_wall(r.x, y - h, y + 10.0, lane)
+			s.add_wall(r.y, y - h, y + 10.0, lane)
+	for st: StairData in stairs:
+		s.add_stairs(Vector2(st.x_bottom, floor_y[st.storey]), Vector2(st.x_top, floor_y[st.storey + 1]), st.lane)
+	for d: DoorData in doors:
+		s.add_door(d.x, floor_y[d.storey], d.lane, d.lane + 1, d.half_width)
+	return s
+
+
+## Fog rooms: [Rect2, lane] per room, same order as `rooms`.
+func room_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for r: RoomData in rooms:
+		out.append(r.rect(floor_y[r.storey], room_height(r.storey)))
+	return out
+
+
+## Index of the room a feet point stands in (-1 = outside).
+func room_at(feet: Vector2, lane: int) -> int:
+	for i: int in rooms.size():
+		var r: RoomData = rooms[i]
+		if r.lane != lane or feet.x < r.x0 or feet.x > r.x1:
+			continue
+		var fy: float = floor_y[r.storey]
+		if feet.y <= fy + 4.0 and feet.y > fy - room_height(r.storey) + 4.0:
+			return i
+	return -1
+
+
+## A floor point in the middle of every room (monster spawns, creaks): the
+## middle of the widest floor piece inside the room (stairwells have none).
+func room_centers() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for r: RoomData in rooms:
+		var best := Vector2((r.x0 + r.x1) * 0.5, (r.x0 + r.x1) * 0.5)
+		var best_w: float = -1.0
+		for span: Vector2 in floor_spans(r.storey, r.lane):
+			var a: float = maxf(span.x, r.x0)
+			var b: float = minf(span.y, r.x1)
+			if b - a > best_w:
+				best_w = b - a
+				best = Vector2(a, b)
+		out.append(Vector2((best.x + best.y) * 0.5, floor_y[r.storey]))
+	return out
+
+
+func room_lanes() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for r: RoomData in rooms:
+		out.append(r.lane)
+	return out
+
+
+## Where the sleeping monster's eyes blink: the top storey's deepest room.
+func attic_point() -> Vector2:
+	var top: int = storeys() - 1
+	var best: RoomData = null
+	for r: RoomData in rooms:
+		if r.storey == top and (best == null or r.lane > best.lane):
+			best = r
+	if best == null:
+		return Vector2.ZERO
+	return Vector2((best.x0 + best.x1) * 0.5, floor_y[top] - room_height(top) * 0.5)

@@ -311,4 +311,4 @@ func _catch(m: MoverState) -> void:
 	mood = Mood.HUNT
 	sound_at = Vector2.INF
 	events.append({"type": &"caught", "mover": m.id, "position": m.pos, "fine": fine, "monster": index})
-	events.append({"type": &"noise", "amount": data.catch_noise, "position": m.pos, "loud": true, "kind": &"catch"})
+	events.append({"type": &"noise", "amount": data.catch_noise, "position": m.pos, "loud": true, "kind": &"catch", "lane": m.lane})

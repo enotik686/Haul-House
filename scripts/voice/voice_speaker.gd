@@ -1,9 +1,9 @@
 class_name VoiceSpeaker
-extends AudioStreamPlayer2D
+extends AudioStreamPlayer3D
 ## Plays one remote player's voice at their mover. Decoded mono samples are
 ## pushed into an AudioStreamGenerator. Loudness is set from outside every
 ## frame (VoiceMath.proximity_gain): the engine's own distance attenuation is
-## off, the 2D position is kept for left/right panning.
+## off, the 3D position is kept for left/right panning.
 
 const RATE: float = 16000.0
 ## Seconds buffered before playback starts, to ride over packet jitter.
@@ -25,9 +25,10 @@ func _init() -> void:
 	gen.buffer_length = BUFFER * 2.0
 	stream = gen
 	bus = &"Voice"
-	attenuation = 0.0
-	max_distance = 100000.0
+	attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	max_distance = 0.0
 	panning_strength = 0.6
+	unit_size = 100.0
 
 
 func push_samples(samples: PackedFloat32Array) -> void:
@@ -47,6 +48,6 @@ func push_samples(samples: PackedFloat32Array) -> void:
 
 func _process(delta: float) -> void:
 	if mover != null:
-		global_position = mover.pos + Vector2(0.0, -40.0)
+		global_position = View3D.world(mover.pos + Vector2(0.0, -40.0), mover.lane)
 	volume_db = linear_to_db(maxf(gain, 0.0001)) if gain > 0.0 else -80.0
 	level = maxf(0.0, level - delta * 2.0)

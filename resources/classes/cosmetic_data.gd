@@ -10,7 +10,7 @@ const SLOTS: Array[StringName] = [&"hat", &"glasses", &"top", &"bottom"]
 @export var display_name: String = ""
 ## Slot: &"hat", &"glasses", &"top" or &"bottom".
 @export var kind: StringName = &"hat"
-## Shape drawn by CharacterArt (e.g. cap, beanie, shades, hoodie, kilt).
+## Shape built by Character3D (e.g. cap, beanie, shades, hoodie, kilt).
 @export var style: StringName = &"cap"
 @export var color: Color = Color.WHITE
 ## Detail color (stripes, lenses, trim).

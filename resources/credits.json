@@ -7,6 +7,30 @@
 			]
 		},
 		{
+			"title": "3D-модели",
+			"entries": [
+				{"name": "Furniture Kit (мебель и декор)", "author": "Kenney", "license": "CC0 1.0", "url": "https://kenney.nl/assets/furniture-kit"},
+				{"name": "Car Kit (фургон)", "author": "Kenney", "license": "CC0 1.0", "url": "https://kenney.nl/assets/car-kit"},
+				{"name": "Nature Kit (деревья, кусты, забор)", "author": "Kenney", "license": "CC0 1.0", "url": "https://kenney.nl/assets/nature-kit"}
+			]
+		},
+		{
+			"title": "Текстуры",
+			"entries": [
+				{"name": "Wood Floor Worn", "author": "Dimitrios Savva, Poly Haven", "license": "CC0 1.0", "url": "https://polyhaven.com/a/wood_floor_worn"},
+				{"name": "Old Planks 02", "author": "Rob Tuytel, Poly Haven", "license": "CC0 1.0", "url": "https://polyhaven.com/a/old_planks_02"},
+				{"name": "Painted Plaster Wall", "author": "Amal Kumar, Poly Haven", "license": "CC0 1.0", "url": "https://polyhaven.com/a/painted_plaster_wall"},
+				{"name": "Brick Wall 001", "author": "Rob Tuytel, Dimitrios Savva, Poly Haven", "license": "CC0 1.0", "url": "https://polyhaven.com/a/brick_wall_001"},
+				{"name": "Roof Tiles 14", "author": "Rob Tuytel, Poly Haven", "license": "CC0 1.0", "url": "https://polyhaven.com/a/roof_tiles_14"}
+			]
+		},
+		{
+			"title": "Персонажи, монстры, обои, небо, звуки",
+			"entries": [
+				{"name": "Процедурные: собраны в коде игры", "author": "Команда «Грузчиков»", "license": "", "url": ""}
+			]
+		},
+		{
 			"title": "Движок и библиотеки",
 			"entries": [
 				{"name": "Godot Engine 4.7", "author": "Juan Linietsky, Ariel Manzur and contributors", "license": "MIT", "url": "https://godotengine.org"},

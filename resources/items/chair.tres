@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"chair"
+model = "chairCushion"
 display_name = "Стул"
 color = Color(0.55, 0.36, 0.22, 1)
 length = 40.0

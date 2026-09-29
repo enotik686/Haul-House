@@ -10,6 +10,11 @@ extends Resource
 @export var texture: Texture2D
 ## Placeholder fill until the art pass.
 @export var color: Color = Color(0.72, 0.54, 0.33)
+## 3D look: a model in assets/models/furniture (file name without .glb), fitted
+## to length x height; empty = built by Item3D from `id` or a plain box.
+@export var model: String = ""
+## Turn the model around y (degrees) before fitting, e.g. a bed shown side on.
+@export var model_turn: float = 0.0
 
 @export_group("Shape")
 ## Length of the rigid bar along the grip axis, px.

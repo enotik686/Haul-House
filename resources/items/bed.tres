@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"bed"
+model = "bedDouble"
 display_name = "Кровать"
 color = Color(0.45, 0.5, 0.7, 1)
 length = 180.0
@@ -15,3 +16,4 @@ carry_noise_per_sec = 2.0
 price = 320
 fragility = 0.7
 
+model_turn = 90.0

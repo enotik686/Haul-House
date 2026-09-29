@@ -214,7 +214,7 @@ func _build_wardrobe() -> void:
 	row.add_theme_constant_override(&"separation", 16)
 	_col.add_child(row)
 	var mirror := OutfitPreview.new()
-	mirror.pieces = Outfit.pieces(wearing, GameManager.catalog)
+	mirror.outfit_ids = wearing
 	mirror.tint = House.PLAYER_COLORS[1 if second else 0]
 	row.add_child(mirror)
 	var slots := VBoxContainer.new()

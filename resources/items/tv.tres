@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"tv"
+model = "televisionVintage"
 display_name = "Телевизор"
 color = Color(0.2, 0.22, 0.26, 1)
 length = 50.0

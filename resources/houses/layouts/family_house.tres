@@ -1,0 +1,173 @@
+[gd_resource type="Resource" script_class="HouseLayout" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/door_data.gd" id="1_b8cme"]
+[ext_resource type="Script" path="res://resources/classes/room_data.gd" id="2_fin1l"]
+[ext_resource type="Script" path="res://resources/classes/house_layout.gd" id="3_ynk3y"]
+[ext_resource type="Script" path="res://resources/classes/stair_data.gd" id="4_fkjro"]
+
+[sub_resource type="Resource" id="Resource_b8cme"]
+script = ExtResource("1_b8cme")
+x = 230.0
+
+[sub_resource type="Resource" id="Resource_fin1l"]
+script = ExtResource("1_b8cme")
+x = 700.0
+
+[sub_resource type="Resource" id="Resource_ynk3y"]
+script = ExtResource("1_b8cme")
+x = 1180.0
+
+[sub_resource type="Resource" id="Resource_fkjro"]
+script = ExtResource("1_b8cme")
+storey = 1
+x = 430.0
+
+[sub_resource type="Resource" id="Resource_16o2v"]
+script = ExtResource("1_b8cme")
+storey = 1
+x = 760.0
+
+[sub_resource type="Resource" id="Resource_rpska"]
+script = ExtResource("1_b8cme")
+storey = 1
+x = 1200.0
+
+[sub_resource type="Resource" id="Resource_bj6u1"]
+script = ExtResource("2_fin1l")
+name = "Прихожая"
+x1 = 320.0
+wall_color = Color(0.36, 0.45, 0.36, 1)
+accent = Color(0.29, 0.37, 0.3, 1)
+props = PackedStringArray("coatRackStanding@40", "rugDoormat@150")
+
+[sub_resource type="Resource" id="Resource_7ixm5"]
+script = ExtResource("2_fin1l")
+name = "Гостиная"
+x0 = 320.0
+x1 = 880.0
+wallpaper = &"damask"
+wall_color = Color(0.55, 0.36, 0.38, 1)
+accent = Color(0.45, 0.28, 0.31, 1)
+floor_style = &"worn"
+window_at = 0.55
+props = PackedStringArray("bookcaseOpen@30", "lampRoundFloor@200", "rugRectangle@260", "pottedPlant@520")
+
+[sub_resource type="Resource" id="Resource_ugib2"]
+script = ExtResource("2_fin1l")
+name = "Кухня"
+x0 = 880.0
+x1 = 1400.0
+wallpaper = &"tiles"
+wall_color = Color(0.78, 0.8, 0.78, 1)
+accent = Color(0.66, 0.7, 0.72, 1)
+floor_style = &"tiles"
+window_at = 0.5
+props = PackedStringArray("kitchenCabinet@20", "kitchenStove@90", "kitchenSink@160", "kitchenCabinetUpper@20", "kitchenFridge@450")
+
+[sub_resource type="Resource" id="Resource_skk58"]
+script = ExtResource("2_fin1l")
+name = "Кладовка"
+lane = 1
+x1 = 420.0
+wallpaper = &"wood"
+wall_color = Color(0.45, 0.32, 0.22, 1)
+accent = Color(0.36, 0.25, 0.17, 1)
+props = PackedStringArray("cardboardBoxOpen@30", "bookcaseOpenLow@150", "cardboardBoxClosed@320")
+
+[sub_resource type="Resource" id="Resource_yp3m1"]
+script = ExtResource("2_fin1l")
+name = "Столовая"
+lane = 1
+x0 = 420.0
+x1 = 960.0
+wallpaper = &"checks"
+wall_color = Color(0.62, 0.5, 0.3, 1)
+accent = Color(0.52, 0.41, 0.24, 1)
+floor_style = &"worn"
+window_at = 0.3
+props = PackedStringArray("tableCloth@200", "chair@170", "chair@330", "lampSquareFloor@480")
+
+[sub_resource type="Resource" id="Resource_5d1cs"]
+script = ExtResource("2_fin1l")
+name = "Ванная"
+lane = 1
+x0 = 960.0
+x1 = 1400.0
+wallpaper = &"tiles"
+wall_color = Color(0.27, 0.46, 0.47, 1)
+accent = Color(0.21, 0.38, 0.39, 1)
+floor_style = &"tiles"
+props = PackedStringArray("bathtub@30", "toilet@300", "bathroomSink@380", "bathroomMirror@380")
+
+[sub_resource type="Resource" id="Resource_jsutt"]
+script = ExtResource("2_fin1l")
+name = "Детская"
+storey = 1
+x1 = 460.0
+wallpaper = &"checks"
+wall_color = Color(0.33, 0.4, 0.55, 1)
+accent = Color(0.27, 0.33, 0.47, 1)
+window_at = 0.7
+props = PackedStringArray("bedBunk@300", "bear@120", "rugRounded@180")
+
+[sub_resource type="Resource" id="Resource_w3y6u"]
+script = ExtResource("2_fin1l")
+name = "Спальня"
+storey = 1
+x0 = 460.0
+x1 = 1000.0
+wallpaper = &"damask"
+wall_color = Color(0.42, 0.3, 0.45, 1)
+accent = Color(0.34, 0.24, 0.37, 1)
+floor_style = &"worn"
+window_at = 0.6
+props = PackedStringArray("bedSingle@40", "cabinetBed@200", "lampRoundTable@200", "rugRound@330")
+
+[sub_resource type="Resource" id="Resource_fbtri"]
+script = ExtResource("2_fin1l")
+name = "Кабинет"
+storey = 1
+x0 = 1000.0
+x1 = 1400.0
+wall_color = Color(0.36, 0.45, 0.36, 1)
+accent = Color(0.29, 0.37, 0.3, 1)
+props = PackedStringArray("desk@60", "chairDesk@100", "computerScreen@80", "bookcaseClosedWide@260")
+
+[sub_resource type="Resource" id="Resource_hakaw"]
+script = ExtResource("2_fin1l")
+name = "Гардеробная"
+lane = 1
+storey = 1
+x1 = 560.0
+wallpaper = &"plain"
+wall_color = Color(0.42, 0.42, 0.45, 1)
+accent = Color(0.34, 0.34, 0.37, 1)
+props = PackedStringArray("coatRack@60", "bookcaseClosed@420")
+
+[sub_resource type="Resource" id="Resource_4busl"]
+script = ExtResource("2_fin1l")
+name = "Игровая"
+lane = 1
+storey = 1
+x0 = 560.0
+x1 = 1400.0
+wall_color = Color(0.62, 0.5, 0.3, 1)
+accent = Color(0.52, 0.41, 0.24, 1)
+floor_style = &"worn"
+window_at = 0.5
+props = PackedStringArray("rugRounded@200", "bear@300", "speaker@600", "loungeChair@680")
+
+[sub_resource type="Resource" id="Resource_i7b1a"]
+script = ExtResource("4_fkjro")
+x_bottom = 40.0
+x_top = 380.0
+
+[resource]
+script = ExtResource("3_ynk3y")
+floor_y = PackedFloat32Array(0, -280)
+rooms = Array[ExtResource("2_fin1l")]([SubResource("Resource_bj6u1"), SubResource("Resource_7ixm5"), SubResource("Resource_ugib2"), SubResource("Resource_skk58"), SubResource("Resource_yp3m1"), SubResource("Resource_5d1cs"), SubResource("Resource_jsutt"), SubResource("Resource_w3y6u"), SubResource("Resource_fbtri"), SubResource("Resource_hakaw"), SubResource("Resource_4busl")])
+stairs = Array[ExtResource("4_fkjro")]([SubResource("Resource_i7b1a")])
+doors = Array[ExtResource("1_b8cme")]([SubResource("Resource_b8cme"), SubResource("Resource_fin1l"), SubResource("Resource_ynk3y"), SubResource("Resource_fkjro"), SubResource("Resource_16o2v"), SubResource("Resource_rpska")])
+facade_color = Color(0.55, 0.45, 0.38, 1)
+roof_color = Color(0.3, 0.2, 0.2, 1)
+yard_props = PackedStringArray("tree_oak_dark@-900", "plant_bushLarge@-160", "fence_simple@-1250", "grass_large@-700", "tree_simple_dark@1560", "plant_bush@1480")

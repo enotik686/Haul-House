@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"sofa"
+model = "loungeSofa"
 display_name = "Диван"
 color = Color(0.639, 0.157, 0.227, 1)
 length = 140.0

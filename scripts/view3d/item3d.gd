@@ -1,0 +1,183 @@
+class_name Item3D
+extends Node3D
+## A haulable item in the diorama: its model (ItemData.model, or a toy model
+## built here for the pieces the kit lacks: piano, aquarium, grandfather clock,
+## portrait) fitted to the item's length x height, following the ItemState:
+## position, tilt, lane. Held items ride a little higher (in the hands, not
+## at the ankles); damage darkens and cracks it; delivered items vanish into
+## the van. No gameplay logic.
+
+## Carried items sit this much higher than the sim's hand point.
+const HOLD_LIFT: float = 0.16
+## Loot shimmer color and strength (pulsing while nobody holds the item).
+const SHIMMER := Color(1.0, 0.72, 0.3)
+const SHIMMER_MAX: float = 0.22
+
+var item: ItemState
+var _model: Node3D
+var _lane_z: float = INF
+## Set by House: the cutaway fades views in rows in front of the camera's.
+var diorama: Diorama
+var _geo: Array[GeometryInstance3D] = []
+var _faded: float = -1.0
+var _lift: float = 0.0
+var _shake: float = 0.0
+var _last_integrity: float = 100.0
+var _mats: Array[StandardMaterial3D] = []
+var _base_colors: Array[Color] = []
+
+
+func setup(p_item: ItemState) -> void:
+	item = p_item
+	_model = _build_model(item.data)
+	add_child(_model)
+	_fit(_model, View3D.m(item.data.length), View3D.m(item.data.height))
+	# Own copies of the materials so damage tints only this item.
+	for g: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = g
+		if mi.material_override is StandardMaterial3D:
+			mi.material_override = _own(mi.material_override)
+			continue
+		for s: int in mi.get_surface_override_material_count():
+			var src: Material = mi.get_active_material(s)
+			if src is StandardMaterial3D:
+				mi.set_surface_override_material(s, _own(src))
+	_update(0.0)
+
+
+func _process(delta: float) -> void:
+	if item != null:
+		_update(delta)
+
+
+func _update(delta: float) -> void:
+	visible = not item.delivered
+	if item.delivered:
+		return
+	var target_z: float = View3D.lane_z(item.lane)
+	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 6.0))
+	var held: bool = item.is_held()
+	_lift = lerpf(_lift, HOLD_LIFT if held else 0.0, minf(1.0, delta * 8.0)) if delta > 0.0 else (HOLD_LIFT if held else 0.0)
+	var p: Vector3 = View3D.world(item.center, item.lane)
+	position = Vector3(p.x, p.y + _lift, _lane_z - 0.05)
+	_apply_fade(item.lane)
+	rotation.z = -item.angle
+	# A hit shakes it; integrity darkens it.
+	if item.integrity < _last_integrity - 0.5:
+		_shake = 0.25
+	_last_integrity = item.integrity
+	_shake = maxf(0.0, _shake - delta)
+	if _shake > 0.0:
+		position += Vector3(sin(_shake * 90.0) * 0.02, 0, 0)
+	var wear: float = 1.0 - item.integrity / 100.0
+	var shimmer: float = 0.0 if held else SHIMMER_MAX * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.003 + item.id))
+	for i: int in _mats.size():
+		_mats[i].albedo_color = _base_colors[i].lerp(Color(0.25, 0.12, 0.1), wear * 0.6)
+		_mats[i].emission_energy_multiplier = shimmer
+
+
+## Scales a model so its box is length wide and height tall (depth follows
+## the width), centered on this node.
+static func _fit(model: Node3D, length: float, height: float) -> void:
+	var box: AABB = Diorama.model_box(model)
+	if box.size.x <= 0.0 or box.size.y <= 0.0:
+		return
+	var sx: float = length / box.size.x
+	var sy: float = height / box.size.y
+	var sz: float = (sx + sy) * 0.5
+	model.scale = Vector3(sx, sy, sz) * model.scale
+	box = Diorama.model_box(model)
+	model.position -= box.get_center()
+
+
+func _build_model(d: ItemData) -> Node3D:
+	var root := Node3D.new()
+	var path: String = "res://assets/models/furniture/%s.glb" % d.model
+	if not d.model.is_empty() and ResourceLoader.exists(path):
+		var n: Node3D = (load(path) as PackedScene).instantiate()
+		n.rotation_degrees.y = d.model_turn
+		root.add_child(n)
+		return root
+	match d.id:
+		&"piano":
+			_piano(root, d.color)
+		&"aquarium":
+			_aquarium(root)
+		&"grandfather_clock":
+			_clock(root, d.color)
+		&"portrait":
+			_portrait(root, d.color)
+		_:
+			View3D.box(root, Vector3(-0.5, -0.5, -0.3), Vector3(0.5, 0.5, 0.3), View3D.mat(d.color, 0.7))
+	return root
+
+
+func _piano(root: Node3D, c: Color) -> void:
+	var body := View3D.mat(c.darkened(0.4), 0.35)
+	View3D.box(root, Vector3(0, 0, 0), Vector3(1.2, 1.0, 0.45), body)
+	View3D.box(root, Vector3(0.05, 0.45, 0.45), Vector3(1.15, 0.52, 0.7), body)
+	View3D.box(root, Vector3(0.06, 0.52, 0.47), Vector3(1.14, 0.55, 0.68), View3D.mat(Color(0.95, 0.94, 0.9), 0.3))
+	for k: int in 18:
+		var x: float = 0.1 + k * 0.058
+		View3D.box(root, Vector3(x, 0.55, 0.52), Vector3(x + 0.025, 0.575, 0.66), View3D.mat(Color(0.05, 0.05, 0.06), 0.3))
+	View3D.box(root, Vector3(0.1, 0.0, 0.45), Vector3(0.16, 0.45, 0.55), body)
+	View3D.box(root, Vector3(1.04, 0.0, 0.45), Vector3(1.1, 0.45, 0.55), body)
+	View3D.box(root, Vector3(0.45, 0.7, 0.451), Vector3(0.75, 0.9, 0.46), View3D.glow(Color(0.9, 0.75, 0.4), 0.4))
+
+
+func _aquarium(root: Node3D) -> void:
+	View3D.box(root, Vector3(0, 0, 0), Vector3(1.0, 0.1, 0.5), View3D.mat(Color(0.15, 0.12, 0.1)))
+	var glass := View3D.mat(Color(0.6, 0.85, 1.0, 0.25), 0.05)
+	View3D.box(root, Vector3(0, 0.1, 0), Vector3(1.0, 0.6, 0.5), glass)
+	View3D.box(root, Vector3(0.03, 0.1, 0.03), Vector3(0.97, 0.5, 0.47), View3D.glow(Color(0.2, 0.55, 0.85, 0.55), 0.6))
+	for f: Vector3 in [Vector3(0.3, 0.3, 0.25), Vector3(0.65, 0.22, 0.3), Vector3(0.5, 0.38, 0.2)]:
+		View3D.box(root, f, f + Vector3(0.08, 0.04, 0.02), View3D.glow(Color(1.0, 0.55, 0.15), 1.2))
+
+
+func _clock(root: Node3D, c: Color) -> void:
+	var wood := View3D.mat(c, 0.5)
+	View3D.box(root, Vector3(0, 0, 0), Vector3(0.36, 0.2, 0.3), wood)
+	View3D.box(root, Vector3(0.04, 0.2, 0.02), Vector3(0.32, 1.0, 0.28), wood)
+	View3D.box(root, Vector3(0, 1.0, 0), Vector3(0.36, 1.4, 0.3), wood)
+	View3D.box(root, Vector3(0.06, 1.05, 0.3), Vector3(0.3, 1.3, 0.31), View3D.mat(Color(0.95, 0.92, 0.8), 0.4))
+	View3D.box(root, Vector3(0.17, 1.17, 0.31), Vector3(0.19, 1.28, 0.32), View3D.mat(Color(0.1, 0.1, 0.1)))
+	View3D.box(root, Vector3(0.15, 0.35, 0.28), Vector3(0.21, 0.75, 0.29), View3D.glow(Color(0.95, 0.75, 0.3), 0.8))
+
+
+func _portrait(root: Node3D, c: Color) -> void:
+	View3D.box(root, Vector3(0, 0, 0), Vector3(0.8, 1.0, 0.06), View3D.mat(Color(0.7, 0.55, 0.2), 0.3))
+	View3D.box(root, Vector3(0.08, 0.08, 0.06), Vector3(0.72, 0.92, 0.065), View3D.mat(c.darkened(0.3)))
+	# The eyes that follow you.
+	for x: float in [0.3, 0.5]:
+		View3D.box(root, Vector3(x, 0.6, 0.066), Vector3(x + 0.06, 0.64, 0.07), View3D.glow(Color(1.0, 0.9, 0.5), 1.5))
+
+
+## Cutaway: fade with the row this view is in (and its own extra alpha).
+func _apply_fade(lane: int, extra: float = 0.0) -> void:
+	if diorama == null:
+		return
+	var f: float = maxf(diorama.cut_fade(lane), extra)
+	if absf(f - _faded) < 0.01:
+		return
+	_faded = f
+	if _geo.is_empty():
+		for g: Node in find_children("*", "GeometryInstance3D", true, false):
+			if not (g is Label3D):
+				_geo.append(g)
+	for g: GeometryInstance3D in _geo:
+		if is_instance_valid(g):
+			g.transparency = f
+
+
+## This item's own copy of a material, set up for wear and the loot shimmer
+## (haulables shimmer warmly, decor props do not: loot reads at a glance).
+func _own(src: Material) -> StandardMaterial3D:
+	var m: StandardMaterial3D = (src as StandardMaterial3D).duplicate()
+	m.rim_enabled = true
+	m.rim = 0.2
+	m.emission_enabled = true
+	m.emission = SHIMMER
+	m.emission_energy_multiplier = 0.0
+	_mats.append(m)
+	_base_colors.append(m.albedo_color)
+	return m

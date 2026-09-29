@@ -20,9 +20,9 @@ var _acc: float = 0.0
 var _fx: Array = []
 
 
-## Remembers a one-off effect ([kind, x, y, amount]) for the next frame.
-func add_fx(kind: StringName, at: Vector2, amount: float = 0.0) -> void:
-	_fx.append([String(kind), at.x, at.y, amount])
+## Remembers a one-off effect ([kind, x, y, amount, lane]) for the next frame.
+func add_fx(kind: StringName, at: Vector2, amount: float = 0.0, lane: int = 0) -> void:
+	_fx.append([String(kind), at.x, at.y, amount, lane])
 
 
 func record(dt: float, sim: CarrySim, monsters: Array[MonsterSim], noise: float, time_left: float) -> void:

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"dresser"
+model = "sideTableDrawers"
 display_name = "Комод"
 color = Color(0.47, 0.3, 0.2, 1)
 length = 110.0
