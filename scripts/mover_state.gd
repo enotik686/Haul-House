@@ -24,6 +24,11 @@ var times_caught: int = 0
 var hauled_value: int = 0
 ## True while walking on a staircase (see WalkSurfaces for the 2.5D rule).
 var on_stairs: bool = false
+## Depth lane (0 = the front row of rooms; see WalkSurfaces). lane_stamp is the
+## CarrySim tick of the last lane change: of two holders in different lanes
+## the one who stepped through a door last leads the other.
+var lane: int = 0
+var lane_stamp: int = 0
 ## Tool this mover brought (null = none).
 var tool: ToolData = null
 var item: ItemState = null
@@ -45,6 +50,11 @@ var jump: bool = false
 var grab: bool = false
 ## Held to step onto stairs at their foot.
 var climb: bool = false
+## Held to step back out of a doorway towards the front (S); W (climb) at a
+## doorway steps deeper in.
+var back: bool = false
+var _prev_climb: bool = false
+var _prev_back: bool = false
 var _prev_jump: bool = false
 var _prev_grab: bool = false
 
@@ -61,3 +71,13 @@ func take_edges() -> Vector2i:
 
 func is_carrying() -> bool:
 	return item != null
+
+
+## Doorway intent on the step a key went down: +1 deeper (climb), -1 out
+## (back), 0 none.
+func take_depth_edge() -> int:
+	var deeper: bool = climb and not _prev_climb
+	var out: bool = back and not _prev_back
+	_prev_climb = climb
+	_prev_back = back
+	return 1 if deeper else (-1 if out else 0)

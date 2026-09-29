@@ -18,6 +18,8 @@ var free_end: Vector2 = Vector2.ZERO
 var free_end_vy: float = 0.0
 var integrity: float = 100.0
 var delivered: bool = false
+## Depth lane it lies or is carried in (see WalkSurfaces).
+var lane: int = 0
 ## 0..1, how hard the two holders are pulling apart.
 var tension: float = 0.0
 ## True while one holder drags the free end along the floor.

@@ -224,6 +224,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _read_input(m: MoverState, prefix: String) -> void:
 	m.move = Input.get_axis(StringName(prefix + "move_left"), StringName(prefix + "move_right"))
 	m.climb = Input.is_action_pressed(StringName(prefix + "climb"))
+	m.back = Input.is_action_pressed(StringName(prefix + "back"))
 	m.jump = Input.is_action_pressed(StringName(prefix + "jump"))
 	m.grab = Input.is_action_pressed(StringName(prefix + "grab"))
 

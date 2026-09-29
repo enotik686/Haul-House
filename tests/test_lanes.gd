@@ -1,0 +1,149 @@
+extends TestCase
+## Depth lanes: a front row of rooms (lane 0) and rooms deeper in (lane 1),
+## linked by a doorway at x=400 on the ground floor y=0.
+
+const DT: float = 1.0 / 60.0
+
+var balance: GameBalance = load("res://resources/balance.tres") as GameBalance
+var sofa: ItemData = load("res://resources/items/sofa.tres") as ItemData
+var shadow: MonsterData = load("res://resources/monsters/shadow.tres") as MonsterData
+
+
+func _surfaces() -> WalkSurfaces:
+	var s := WalkSurfaces.new()
+	s.add_floor(Vector2(-700, 0), Vector2(1600, 0), 0)
+	s.add_floor(Vector2(0, 0), Vector2(900, 0), 1)
+	# A wall at x=900 in the back row only.
+	s.add_wall(900, -300, 10, 1)
+	s.add_door(400, 0, 0, 1)
+	return s
+
+
+func _sim() -> CarrySim:
+	var sim := CarrySim.new(balance, _surfaces())
+	sim.fall_limit_y = 600.0
+	return sim
+
+
+func _press(sim: CarrySim, m: MoverState, key: StringName) -> void:
+	m.set(key, true)
+	sim.step(DT)
+	m.set(key, false)
+	sim.step(DT)
+
+
+func test_lanes_are_separate() -> void:
+	var s := _surfaces()
+	assert_true(s.surface_at(1200, -10, INF, 0) != null, "front floor at 1200")
+	assert_true(s.surface_at(1200, -10, INF, 1) == null, "the back row ends at 900")
+	assert_near(s.clamp_x(800, 950, 0, 10, 1), 890.0, 0.01, "back wall blocks the back row")
+	assert_near(s.clamp_x(800, 950, 0, 10, 0), 950.0, 0.01, "but not the front row")
+
+
+func test_door_in_and_out() -> void:
+	var sim := _sim()
+	var m: MoverState = sim.add_mover(Vector2(100, 0))
+	_press(sim, m, &"climb")
+	assert_eq(m.lane, 0, "no door here")
+	m.pos.x = 405
+	_press(sim, m, &"climb")
+	assert_eq(m.lane, 1, "W in the doorway: deeper in")
+	_press(sim, m, &"climb")
+	assert_eq(m.lane, 1, "nothing deeper")
+	_press(sim, m, &"back")
+	assert_eq(m.lane, 0, "S: back out")
+
+
+func test_items_in_another_lane_are_out_of_reach() -> void:
+	var sim := _sim()
+	var it: ItemState = sim.add_item(sofa, Vector2(200, 0))
+	it.lane = 1
+	var m: MoverState = sim.add_mover(Vector2(200 - sofa.length * 0.4, 0))
+	assert_true(not sim.try_grab(m), "cannot reach through the wall")
+	m.lane = 1
+	assert_true(sim.try_grab(m), "same room: grabbed")
+
+
+func test_carry_through_a_doorway_together() -> void:
+	var sim := _sim()
+	var it: ItemState = sim.add_item(sofa, Vector2(400, 0))
+	var a: MoverState = sim.add_mover(Vector2.ZERO)
+	var b: MoverState = sim.add_mover(Vector2.ZERO)
+	for pair: Array in [[a, 0], [b, 1]]:
+		var m: MoverState = pair[0]
+		var g: Vector2 = sim.grip_pos(it, pair[1])
+		m.pos = Vector2(g.x, 0)
+		m.prev_x = m.pos.x
+		assert_true(sim.try_grab(m))
+	b.pos.x = 410
+	a.pos.x = 410 - sofa.ideal_grip_spacing(balance)
+	_press(sim, b, &"climb")
+	assert_eq(b.lane, 1)
+	assert_eq(a.lane, 1, "the partner comes along")
+	assert_eq(it.lane, 1, "and the sofa")
+	assert_eq(it.holder_count(), 2, "nobody let go")
+
+
+func test_remote_partner_lane_is_followed() -> void:
+	var sim := _sim()
+	var it: ItemState = sim.add_item(sofa, Vector2(400, 0))
+	var a: MoverState = sim.add_mover(Vector2.ZERO)
+	var b: MoverState = sim.add_mover(Vector2.ZERO)
+	for pair: Array in [[a, 0], [b, 1]]:
+		var m: MoverState = pair[0]
+		m.pos = Vector2(sim.grip_pos(it, pair[1]).x, 0)
+		sim.try_grab(m)
+	# b is remote: the network moved it through the door.
+	b.simulated = false
+	sim.step(DT)
+	b.lane = 1
+	b.lane_stamp = sim.tick + 1
+	sim.step(DT)
+	assert_eq(a.lane, 1, "the local holder follows")
+	assert_eq(it.lane, 1)
+
+
+func test_nav_goes_through_the_door() -> void:
+	var nav := NavGraph.new(_surfaces())
+	var step: Dictionary = nav.next_step(Vector2(100, 0), false, Vector2(700, 0), false, 0, 1)
+	assert_eq(step["dir"], 1, "walk to the doorway first")
+	assert_true(step["distance"] < INF)
+	var at_door: Dictionary = nav.next_step(Vector2(400, 0), false, Vector2(700, 0), false, 0, 1)
+	assert_eq(at_door["depth"], 1, "then step in")
+	var out: Dictionary = nav.next_step(Vector2(400, 0), false, Vector2(1200, 0), false, 1, 0)
+	assert_eq(out["depth"], -1, "and back out")
+
+
+func test_monster_follows_into_the_back_room() -> void:
+	var sim := _sim()
+	var m: MoverState = sim.add_mover(Vector2(700, 0))
+	m.lane = 1
+	var plain: MonsterData = shadow.duplicate()
+	plain.blind = false
+	var ms := MonsterSim.new(plain, sim, NavGraph.new(sim.surfaces))
+	ms.wake(PackedVector2Array([Vector2(1400, 0)]), PackedInt32Array([0]))
+	var caught: bool = false
+	for i: int in 900:
+		ms.step(DT, 60.0)
+		for e: Dictionary in ms.events:
+			if e["type"] == &"caught":
+				caught = true
+		if caught:
+			break
+	assert_eq(ms.body.lane, 1, "went through the door")
+	assert_true(caught, "and caught the player in the back room")
+
+
+func test_bob_follows_through_the_door() -> void:
+	var sim := _sim()
+	var p: MoverState = sim.add_mover(Vector2(700, 0))
+	p.lane = 1
+	var body: MoverState = sim.add_mover(Vector2(100, 0))
+	var bob := BotBrain.new(balance.bot, sim, NavGraph.new(sim.surfaces), body, p, 3)
+	bob.summon()
+	for i: int in 900:
+		bob.think(DT)
+		sim.step(DT)
+		if body.lane == 1 and absf(body.pos.x - p.pos.x) < balance.bot.follow_near + 10.0:
+			break
+	assert_eq(body.lane, 1, "Bob came into the back room")

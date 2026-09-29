@@ -34,6 +34,7 @@ var _trip_timer: float = 0.0
 var _freeze: float = 0.0
 var _call: float = 0.0
 var _grab_cooldown: bool = false
+var _door_press: bool = false
 var _rng := RandomNumberGenerator.new()
 
 
@@ -58,6 +59,7 @@ func think(dt: float) -> void:
 	body.move = 0.0
 	body.pace = data.call_pace if _call > 0.0 and body.item == null else data.pace
 	body.climb = false
+	body.back = false
 	body.jump = false
 	# Grab is edge-triggered: never hold it two steps in a row.
 	body.grab = false
@@ -84,10 +86,10 @@ func think(dt: float) -> void:
 		_go_take(pi, 1 - partner.grip)
 		return
 
-	var far: float = nav.distance(body.pos, body.on_stairs, partner.pos, partner.on_stairs)
+	var far: float = nav.distance(body.pos, body.on_stairs, partner.pos, partner.on_stairs, body.lane, partner.lane)
 	if _call > 0.0 or far > data.follow_far:
 		if far > data.follow_near:
-			_walk_to(partner.pos, partner.on_stairs)
+			_walk_to(partner.pos, partner.on_stairs, partner.lane)
 
 
 func _think_carrying(dt: float) -> void:
@@ -120,7 +122,7 @@ func _think_carrying(dt: float) -> void:
 	var spot: Dictionary = hold_spot(mate, _side, it.data.ideal_grip_spacing(sim.balance) * data.hold_spacing)
 	var target: Vector2 = spot["pos"]
 	if absf(target.x - body.pos.x) > 5.0 or (spot["stairs"] as bool) != body.on_stairs:
-		_walk_to(target, spot["stairs"])
+		_walk_to(target, spot["stairs"], mate.lane)
 
 
 ## Where Bob's feet should be: walk the floor/stairs from the partner's feet
@@ -135,7 +137,7 @@ func hold_spot(mate: MoverState, side: int, spacing: float) -> Dictionary:
 	while dx <= spacing * 1.8:
 		var x: float = mate.pos.x + side * dx
 		var probe: float = p.y - sim.balance.step_up * 0.5
-		var s: WalkSurfaces.Hit = sim.surfaces.surface_at(x, probe, -INF if stairs_ok else INF)
+		var s: WalkSurfaces.Hit = sim.surfaces.surface_at(x, probe, -INF if stairs_ok else INF, mate.lane)
 		if s == null or s.y - p.y > sim.balance.snap_down:
 			break
 		p = Vector2(x, s.y)
@@ -150,23 +152,28 @@ func _go_take(it: ItemState, grip: int) -> void:
 	var g: Vector2 = sim.grip_pos(it, grip)
 	var reach: Vector2 = body.pos + Vector2(0.0, -sim.balance.reach_height)
 	_say("Иду!", 0.4)
-	if reach.distance_to(g) < data.grab_reach:
+	if reach.distance_to(g) < data.grab_reach and body.lane == it.lane:
 		if not _grab_cooldown:
 			body.grab = true
 			_side = 1 if g.x >= partner.pos.x else -1
 		_grab_cooldown = not _grab_cooldown
 		return
 	# The floor (or stairs) right under the free grip.
-	var under: WalkSurfaces.Hit = sim.surfaces.surface_at(g.x, g.y, -INF)
+	var under: WalkSurfaces.Hit = sim.surfaces.surface_at(g.x, g.y, -INF, it.lane)
 	if under == null:
 		return
-	_walk_to(Vector2(g.x, under.y), under.stairs)
+	_walk_to(Vector2(g.x, under.y), under.stairs, it.lane)
 
 
-func _walk_to(target: Vector2, target_stairs: bool) -> void:
-	var step: Dictionary = nav.next_step(body.pos, body.on_stairs, target, target_stairs)
+func _walk_to(target: Vector2, target_stairs: bool, target_lane: int = 0) -> void:
+	var step: Dictionary = nav.next_step(body.pos, body.on_stairs, target, target_stairs, body.lane, target_lane)
 	body.move = step["dir"]
 	body.climb = step["climb"] or (target_stairs and not body.on_stairs)
+	# Doorways: a key press (edge), so alternate frames.
+	if step["depth"] != 0:
+		_door_press = not _door_press
+		body.climb = step["depth"] > 0 and _door_press
+		body.back = step["depth"] < 0 and _door_press
 	if step["dir"] == 0 and absf(target.x - body.pos.x) > 1.0:
 		# Same segment but inside the arrive margin: creep the last pixels.
 		body.move = signf(target.x - body.pos.x) * 0.5

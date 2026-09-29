@@ -17,9 +17,9 @@ extends Node
 const SEND_RATE: float = 30.0
 const INTERP_DELAY: float = 0.1
 ## Snapshot strides (floats / ints per mover or item).
-const MOVER_F: int = 10
-const ITEM_F: int = 11
-const MONSTER_F: int = 7
+const MOVER_F: int = 11
+const ITEM_F: int = 12
+const MONSTER_F: int = 8
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
 const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash"]
@@ -231,7 +231,7 @@ func _snapshot() -> Dictionary:
 	var ith := PackedInt32Array()
 	for it: ItemState in sim.items:
 		itf.append_array([it.center.x, it.center.y, it.angle, it.base.x, it.base.y, it.integrity,
-			it.tension, it.free_end.x, it.free_end.y, float(it.dragging), float(it.delivered)])
+			it.tension, it.free_end.x, it.free_end.y, float(it.dragging), float(it.delivered), float(it.lane)])
 		ith.append(it.holders[0])
 		ith.append(it.holders[1])
 	var outfit_list := PackedStringArray()
@@ -240,7 +240,7 @@ func _snapshot() -> Dictionary:
 	var mo := PackedFloat32Array()
 	for ms: MonsterSim in house.monsters:
 		var b: MoverState = ms.body
-		mo.append_array([float(ms.active), b.pos.x, b.pos.y, b.face, float(b.on_stairs), float(ms.mood), float(ms.seen)])
+		mo.append_array([float(ms.active), b.pos.x, b.pos.y, b.face, float(b.on_stairs), float(ms.mood), float(ms.seen), float(b.lane)])
 	return {
 		"t": NetService.now(), "seats": seats, "m": mf, "mh": mh, "i": itf, "ih": ith,
 		"mo": mo,
@@ -249,7 +249,7 @@ func _snapshot() -> Dictionary:
 
 
 func _mover_floats(m: MoverState) -> PackedFloat32Array:
-	return PackedFloat32Array([m.pos.x, m.pos.y, m.vel.x, m.vel.y, m.face, float(m.on_stairs), float(m.grounded), m.pace])
+	return PackedFloat32Array([m.pos.x, m.pos.y, m.vel.x, m.vel.y, m.face, float(m.on_stairs), float(m.grounded), m.pace, float(m.lane)])
 
 
 ## Writes a mover sampled between two states; floats start at `at` in each array.
@@ -261,6 +261,10 @@ func _apply_mover(m: MoverState, a: PackedFloat32Array, b: PackedFloat32Array, k
 	m.on_stairs = b[at + 5] > 0.5
 	m.grounded = b[at + 6] > 0.5
 	m.pace = b[at + 7]
+	var lane: int = int(b[at + 8])
+	if lane != m.lane:
+		m.lane = lane
+		m.lane_stamp = sim.tick
 
 
 func _apply_snapshot(t: float) -> void:
@@ -293,8 +297,8 @@ func _apply_snapshot(t: float) -> void:
 		var m: MoverState = sim.movers[i]
 		if i != local_index and (i + 1) * MOVER_F <= mf_b.size() and (i + 1) * MOVER_F <= mf_a.size():
 			_apply_mover(m, mf_a, mf_b, k, i * MOVER_F)
-			m.stun = mf_b[i * MOVER_F + 8]
-			m.present = mf_b[i * MOVER_F + 9] > 0.5
+			m.stun = mf_b[i * MOVER_F + 9]
+			m.present = mf_b[i * MOVER_F + 10] > 0.5
 		if i != local_index:
 			var outfit_ids: PackedStringArray = latest.get("outfits", PackedStringArray())
 			if i < outfit_ids.size() and not outfit_ids[i].is_empty() and outfits.get(i, "") != outfit_ids[i]:
@@ -315,6 +319,8 @@ func _apply_snapshot(t: float) -> void:
 		var o: int = j * ITEM_F
 		it.integrity = if_l[o + 5]
 		it.delivered = if_l[o + 10] > 0.5
+		if not sim.held_locally(it):
+			it.lane = int(if_l[o + 11])
 		if sim.held_locally(it):
 			continue
 		it.center = Vector2(lerpf(if_a[o], if_b[o], k), lerpf(if_a[o + 1], if_b[o + 1], k))
@@ -337,6 +343,7 @@ func _apply_snapshot(t: float) -> void:
 		ms.body.on_stairs = mo_b[o + 4] > 0.5
 		ms.mood = int(mo_b[o + 5]) as MonsterSim.Mood
 		ms.seen = mo_b[o + 6] > 0.5
+		ms.body.lane = int(mo_b[o + 7])
 
 	NoiseManager.set_level(latest["n"])
 	sim.money = latest["$"]

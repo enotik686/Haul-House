@@ -9,10 +9,10 @@ extends RefCounted
 const RATE: float = 30.0
 const LENGTH: float = 15.0
 ## Floats per mover / item in a frame.
-const MOVER_F: int = 8
-const ITEM_F: int = 6
-## Floats per monster: active, x, y, face, mood.
-const MONSTER_F: int = 5
+const MOVER_F: int = 9
+const ITEM_F: int = 7
+## Floats per monster: active, x, y, face, mood, lane.
+const MONSTER_F: int = 6
 
 var frames: Array[Dictionary] = []
 var _t: float = 0.0
@@ -49,13 +49,13 @@ static func capture(sim: CarrySim, monsters: Array[MonsterSim], noise: float, ti
 	var m := PackedFloat32Array()
 	for mv: MoverState in sim.movers:
 		m.append_array([mv.pos.x, mv.pos.y, mv.face, mv.vel.x, mv.stun, float(mv.present),
-			float(mv.item.id if mv.item != null else -1), mv.speed_mul])
+			float(mv.item.id if mv.item != null else -1), mv.speed_mul, float(mv.lane)])
 	var i := PackedFloat32Array()
 	for it: ItemState in sim.items:
-		i.append_array([it.center.x, it.center.y, it.angle, float(it.delivered), it.integrity, it.tension])
+		i.append_array([it.center.x, it.center.y, it.angle, float(it.delivered), it.integrity, it.tension, float(it.lane)])
 	var mo := PackedFloat32Array()
 	for ms: MonsterSim in monsters:
-		mo.append_array([float(ms.active), ms.body.pos.x, ms.body.pos.y, ms.body.face, float(ms.mood)])
+		mo.append_array([float(ms.active), ms.body.pos.x, ms.body.pos.y, ms.body.face, float(ms.mood), float(ms.body.lane)])
 	return {
 		"m": m, "i": i, "mo": mo,
 		"n": noise, "tl": time_left, "$": sim.money,
@@ -106,6 +106,7 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		var item_id: int = int(mb[o + 6])
 		mv.item = sim.items[item_id] if item_id >= 0 and item_id < sim.items.size() else null
 		mv.speed_mul = mb[o + 7]
+		mv.lane = int(mb[o + 8])
 	var ia := PackedFloat32Array(a["i"])
 	var ib := PackedFloat32Array(b["i"])
 	for n: int in sim.items.size():
@@ -118,6 +119,7 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		it.delivered = ib[o + 3] > 0.5
 		it.integrity = ib[o + 4]
 		it.tension = ib[o + 5]
+		it.lane = int(ib[o + 6])
 	var mo := PackedFloat32Array(b["mo"])
 	var moa := PackedFloat32Array(a["mo"])
 	for n: int in monsters.size():
@@ -129,6 +131,7 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		ms.body.pos = Vector2(lerpf(moa[o + 1], mo[o + 1], k), lerpf(moa[o + 2], mo[o + 2], k))
 		ms.body.face = 1 if mo[o + 3] >= 0.0 else -1
 		ms.mood = int(mo[o + 4]) as MonsterSim.Mood
+		ms.body.lane = int(mo[o + 5])
 	sim.money = int(b["$"])
 	return {"noise": float(b["n"]), "time_left": float(b["tl"]), "frame": j}
 

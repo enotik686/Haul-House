@@ -80,6 +80,18 @@ push_to_talk={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":86), Object(InputEventJoypadButton,"device":-1,"button_index":7)]
 }
+back={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventKey,"physical_keycode":4194322), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0), Object(InputEventJoypadButton,"device":-1,"button_index":12)]
+}
+p1_back={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventJoypadMotion,"device":0,"axis":1,"axis_value":1.0), Object(InputEventJoypadButton,"device":0,"button_index":12)]
+}
+p2_back={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194322), Object(InputEventJoypadMotion,"device":1,"axis":1,"axis_value":1.0), Object(InputEventJoypadButton,"device":1,"button_index":12)]
+}
 pace_up={
 "deadzone": 0.5,
 "events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":4,"canceled":false,"pressed":true,"double_click":false,"script":null), Object(InputEventKey,"physical_keycode":61), Object(InputEventJoypadButton,"device":-1,"button_index":10)]

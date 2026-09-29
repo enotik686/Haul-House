@@ -10,6 +10,11 @@ extends RefCounted
 ## Movers pass -INF while they are on the stairs or deliberately step on,
 ## INF otherwise; free items pass their own height, so they land on stairs
 ## below them but never on stairs above their head.
+##
+## Depth lanes: a house has a front row of rooms (lane 0) and rooms deeper in
+## (lane 1, 2...). Every floor, stair and wall belongs to one lane and a query
+## sees only its own lane. Doors link two lanes at an x on a floor: a body
+## standing in a doorway can step through (see CarrySim, NavGraph).
 
 
 ## Result of a floor query.
@@ -30,18 +35,72 @@ var _floors: Array[PackedVector2Array] = []
 var _stairs: Array[PackedVector2Array] = []
 ## Each wall is (x, y_top, y_bottom): blocks bodies whose feet are in that span.
 var _walls: Array[Vector3] = []
+## Lane of each floor, stair and wall (same order as the lists above).
+var _floor_lanes: PackedInt32Array = PackedInt32Array()
+var _stairs_lanes: PackedInt32Array = PackedInt32Array()
+var _wall_lanes: PackedInt32Array = PackedInt32Array()
+## Each door: [x, floor y, lane a, lane b, half width].
+var _doors: Array[Array] = []
 
 
-func add_floor(a: Vector2, b: Vector2) -> void:
-	_add_segment(_floors, a, b)
+func add_floor(a: Vector2, b: Vector2, lane: int = 0) -> void:
+	if _add_segment(_floors, a, b):
+		_floor_lanes.append(lane)
 
 
-func add_stairs(a: Vector2, b: Vector2) -> void:
-	_add_segment(_stairs, a, b)
+func add_stairs(a: Vector2, b: Vector2, lane: int = 0) -> void:
+	if _add_segment(_stairs, a, b):
+		_stairs_lanes.append(lane)
 
 
-func add_wall(x: float, y_top: float, y_bottom: float) -> void:
+func add_wall(x: float, y_top: float, y_bottom: float, lane: int = 0) -> void:
 	_walls.append(Vector3(x, minf(y_top, y_bottom), maxf(y_top, y_bottom)))
+	_wall_lanes.append(lane)
+
+
+## A doorway between two lanes at `x` on the floor at height `y`.
+func add_door(x: float, y: float, lane_a: int, lane_b: int, half_width: float = 28.0) -> void:
+	_doors.append([x, y, lane_a, lane_b, half_width])
+
+
+func door_count() -> int:
+	return _doors.size()
+
+
+## [x, y, lane a, lane b, half width] of door `i`.
+func door(i: int) -> Array:
+	return _doors[i]
+
+
+## Door whose doorway contains `feet` in `lane`, or -1.
+func door_at(feet: Vector2, lane: int) -> int:
+	for i: int in _doors.size():
+		var d: Array = _doors[i]
+		if (d[2] == lane or d[3] == lane) and absf(feet.x - d[0]) <= d[4] and absf(feet.y - d[1]) <= 6.0:
+			return i
+	return -1
+
+
+## The lane on the other side of door `i` from `lane`.
+func through(i: int, lane: int) -> int:
+	var d: Array = _doors[i]
+	return d[3] if d[2] == lane else d[2]
+
+
+func floor_lanes() -> PackedInt32Array:
+	return _floor_lanes
+
+
+func stairs_lanes() -> PackedInt32Array:
+	return _stairs_lanes
+
+
+## Deepest lane used (0 when the house is one row of rooms).
+func max_lane() -> int:
+	var out: int = 0
+	for l: int in _floor_lanes:
+		out = maxi(out, l)
+	return out
 
 
 func floor_count() -> int:
@@ -66,12 +125,16 @@ func stairs() -> Array[PackedVector2Array]:
 
 ## The highest surface at `x` that is not above `min_y`, or null.
 ## Stairs count only where their height is at or below `stairs_min_y`.
-func surface_at(x: float, min_y: float, stairs_min_y: float = INF) -> Hit:
+func surface_at(x: float, min_y: float, stairs_min_y: float = INF, lane: int = 0) -> Hit:
 	var best: Hit = null
-	for seg: PackedVector2Array in _floors:
-		best = _better(best, seg, x, min_y, false)
+	for i: int in _floors.size():
+		if _floor_lanes[i] == lane:
+			best = _better(best, _floors[i], x, min_y, false)
 	if stairs_min_y < INF:
-		for seg: PackedVector2Array in _stairs:
+		for i: int in _stairs.size():
+			if _stairs_lanes[i] != lane:
+				continue
+			var seg: PackedVector2Array = _stairs[i]
 			var y: float = _y_on(seg, x)
 			if not is_nan(y) and y >= stairs_min_y:
 				best = _better(best, seg, x, min_y, true)
@@ -79,8 +142,11 @@ func surface_at(x: float, min_y: float, stairs_min_y: float = INF) -> Hit:
 
 
 ## Lower end of a staircase whose foot is within `radius` of `feet`, or null.
-func stairs_foot_near(feet: Vector2, radius: float) -> Variant:
-	for seg: PackedVector2Array in _stairs:
+func stairs_foot_near(feet: Vector2, radius: float, lane: int = 0) -> Variant:
+	for i: int in _stairs.size():
+		if _stairs_lanes[i] != lane:
+			continue
+		var seg: PackedVector2Array = _stairs[i]
 		var foot: Vector2 = seg[0] if seg[0].y > seg[1].y else seg[1]
 		if feet.distance_to(foot) <= radius:
 			return foot
@@ -89,9 +155,10 @@ func stairs_foot_near(feet: Vector2, radius: float) -> Variant:
 
 ## Returns `x` pushed out of every wall whose span contains `feet_y`.
 ## `prev_x` tells which side the body came from.
-func clamp_x(prev_x: float, x: float, feet_y: float, margin: float) -> float:
-	for w: Vector3 in _walls:
-		if feet_y < w.y or feet_y > w.z:
+func clamp_x(prev_x: float, x: float, feet_y: float, margin: float, lane: int = 0) -> float:
+	for i: int in _walls.size():
+		var w: Vector3 = _walls[i]
+		if _wall_lanes[i] != lane or feet_y < w.y or feet_y > w.z:
 			continue
 		if prev_x <= w.x:
 			x = minf(x, w.x - margin)
@@ -100,14 +167,15 @@ func clamp_x(prev_x: float, x: float, feet_y: float, margin: float) -> float:
 	return x
 
 
-static func _add_segment(list: Array[PackedVector2Array], a: Vector2, b: Vector2) -> void:
+static func _add_segment(list: Array[PackedVector2Array], a: Vector2, b: Vector2) -> bool:
 	if is_equal_approx(a.x, b.x):
-		return
+		return false
 	if a.x > b.x:
 		var t: Vector2 = a
 		a = b
 		b = t
 	list.append(PackedVector2Array([a, b]))
+	return true
 
 
 ## Height of a segment at x, NAN outside it.
