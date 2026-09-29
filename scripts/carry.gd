@@ -1,0 +1,454 @@
+class_name CarrySim
+extends RefCounted
+## Pure simulation of movers carrying furniture: walking on floors and stairs,
+## grabbing grips, the rigid-bar pose between hands, tension, dragging, free
+## fall, impacts and delivery to the van. No scene nodes: House feeds it input
+## and turns `events` into EventBus signals and sounds; tests drive it headless.
+##
+## Units: house pixels and seconds, y grows down. All numbers come from
+## GameBalance and ItemData.
+
+var balance: GameBalance
+var surfaces: WalkSurfaces
+var movers: Array[MoverState] = []
+var items: Array[ItemState] = []
+## An item whose center enters this rect is loaded into the van.
+var delivery_zone: Rect2 = Rect2()
+## Where a body that fell out of the world reappears (feet point).
+var respawn_point: Vector2 = Vector2.ZERO
+## Bodies below this y are respawned.
+var fall_limit_y: float = 1000.0
+var money: int = 0
+## What happened during the last step(), for the scene layer. Each event is a
+## Dictionary with "type" plus fields:
+##   noise: amount, position, loud      grab / release: item, mover, grip
+##   thud: position, speed              scrape: position
+##   damage: item, amount, integrity    grip_broken: item, position
+##   delivered: item, value
+var events: Array[Dictionary] = []
+
+
+func _init(p_balance: GameBalance, p_surfaces: WalkSurfaces) -> void:
+	balance = p_balance
+	surfaces = p_surfaces
+
+
+func add_mover(feet: Vector2) -> MoverState:
+	var m := MoverState.new()
+	m.id = movers.size()
+	m.pos = feet
+	m.prev_x = feet.x
+	movers.append(m)
+	return m
+
+
+## `floor_point` is where the bottom center of the item rests.
+func add_item(data: ItemData, floor_point: Vector2) -> ItemState:
+	var it := ItemState.new()
+	it.id = items.size()
+	it.data = data
+	it.base = floor_point
+	_layout_free(it)
+	items.append(it)
+	return it
+
+
+func step(dt: float) -> void:
+	events.clear()
+	for m: MoverState in movers:
+		_step_mover(m, dt)
+	for it: ItemState in items:
+		if it.delivered:
+			continue
+		if it.is_held():
+			_pose_held(it, dt)
+		else:
+			_step_free(it, dt)
+		if not it.delivered and delivery_zone.has_point(it.center):
+			_deliver(it)
+
+
+func all_delivered() -> bool:
+	for it: ItemState in items:
+		if not it.delivered:
+			return false
+	return true
+
+
+func delivered_count() -> int:
+	var n: int = 0
+	for it: ItemState in items:
+		if it.delivered:
+			n += 1
+	return n
+
+
+# --- grips ---------------------------------------------------------------
+
+
+## World position of grip `idx`. 1-grip items are held by their center;
+## 2-grip items by points near both ends, a bit below the top edge.
+func grip_pos(it: ItemState, idx: int) -> Vector2:
+	if it.data.grips == 1:
+		return it.center
+	var side: float = -1.0 if idx == 0 else 1.0
+	var along: float = it.data.length * balance.grip_spacing_ratio * 0.5
+	var inset: float = it.data.height * 0.5 - balance.grip_inset
+	return it.center - ItemState.up_vec(it.angle) * inset + Vector2(cos(it.angle), sin(it.angle)) * side * along
+
+
+func hand(m: MoverState) -> Vector2:
+	return m.pos + Vector2(balance.hand_offset.x * m.face, balance.hand_offset.y)
+
+
+## Nearest free grip within `radius` of the mover's reach point.
+## Returns Vector2i(item index, grip index) or (-1, -1).
+func nearest_free_grip(m: MoverState, radius: float) -> Vector2i:
+	var reach: Vector2 = m.pos + Vector2(0.0, -balance.reach_height)
+	var best := Vector2i(-1, -1)
+	var best_d: float = radius
+	for it: ItemState in items:
+		if it.delivered:
+			continue
+		for i: int in it.data.grips:
+			if it.holders[i] >= 0:
+				continue
+			var d: float = grip_pos(it, i).distance_to(reach)
+			if d < best_d:
+				best_d = d
+				best = Vector2i(it.id, i)
+	return best
+
+
+func try_grab(m: MoverState) -> bool:
+	if m.item != null or m.stun > 0.0:
+		return false
+	var found: Vector2i = nearest_free_grip(m, balance.grab_radius)
+	if found.x < 0:
+		return false
+	var it: ItemState = items[found.x]
+	var i: int = found.y
+	# Grabbing one end of a lying 2-grip item: the other end starts as a free,
+	# dragged end at its current spot.
+	if it.data.grips == 2 and it.holders[1 - i] < 0:
+		it.free_end = grip_pos(it, 1 - i)
+		it.free_end_vy = 0.0
+	it.holders[i] = m.id
+	m.item = it
+	m.grip = i
+	it.grounded = false
+	it.vel = Vector2.ZERO
+	events.append({"type": &"grab", "item": it.id, "mover": m.id, "grip": i})
+	return true
+
+
+func release(m: MoverState) -> void:
+	var it: ItemState = m.item
+	if it == null:
+		return
+	var idx: int = m.grip
+	# The other holder keeps the item; the released end becomes the dragged end.
+	if it.data.grips == 2 and it.holders[1 - idx] >= 0:
+		it.free_end = grip_pos(it, idx)
+		it.free_end_vy = 0.0
+	it.holders[idx] = -1
+	m.item = null
+	m.grip = -1
+	if not it.is_held():
+		var up: Vector2 = ItemState.up_vec(it.angle)
+		it.base = it.center - up * it.data.height * 0.5
+		it.vel = Vector2(m.vel.x, minf(0.0, m.vel.y)) * balance.release_velocity_keep
+		it.grounded = false
+	events.append({"type": &"release", "item": it.id, "mover": m.id, "grip": idx})
+
+
+# --- movers ----------------------------------------------------------------
+
+
+func _step_mover(m: MoverState, dt: float) -> void:
+	var edges: Vector2i = m.take_edges()
+	m.prev_x = m.pos.x
+	if m.stun > 0.0:
+		m.stun -= dt
+	if edges.y == 1 and m.stun <= 0.0:
+		if m.item != null:
+			release(m)
+		else:
+			try_grab(m)
+
+	# Speed by mass; one holder of a 2-grip item drags the free end.
+	var mul: float = 1.0
+	if m.item != null:
+		mul = m.item.data.speed_factor
+		if m.item.data.grips == 2 and m.item.holder_count() == 1:
+			mul *= balance.drag_speed_mul
+	m.speed_mul = mul
+
+	var dir: float = 0.0 if m.stun > 0.0 else clampf(m.move, -1.0, 1.0)
+	if m.stun <= 0.0:
+		var target: float = dir * balance.base_walk_speed * mul
+		var acc: float = (balance.accel if dir != 0.0 else balance.decel) * maxf(balance.accel_min_factor, mul)
+		m.vel.x = move_toward(m.vel.x, target, acc * dt)
+	else:
+		m.vel.x *= pow(balance.stun_friction, dt)
+	if dir != 0.0:
+		m.face = 1 if dir > 0.0 else -1
+	if m.grounded and edges.x == 1 and m.stun <= 0.0:
+		var jump: float = balance.jump_speed
+		if m.item != null:
+			jump = balance.jump_speed_carrying * maxf(balance.jump_carry_min_factor, mul)
+		m.vel.y = -jump
+		m.grounded = false
+		m.on_stairs = false
+
+	m.pos.x += m.vel.x * dt
+	m.pos.x = surfaces.clamp_x(m.prev_x, m.pos.x, m.pos.y, balance.body_margin)
+	var landing: float = _walk_physics(m, dt)
+
+	if landing > balance.carry_land_speed and m.item != null:
+		_noise(balance.carry_land_noise, m.pos, true)
+	# Heavy steps: continuous, quiet noise (does not reset decay), x on stairs.
+	if m.item != null and m.grounded and absf(m.vel.x) > balance.step_noise_min_speed:
+		var mul_stairs: float = balance.stairs_step_noise_mul if m.on_stairs else 1.0
+		_noise(m.item.data.carry_noise_per_sec * mul_stairs * dt, m.pos, false)
+
+
+## Keeps a mover on floors/stairs, applies gravity. Returns the vertical speed
+## of a landing this step (0 if none).
+func _walk_physics(m: MoverState, dt: float) -> float:
+	if m.grounded:
+		# Holding "climb" at a stair foot lets the stairs into the query.
+		var stairs_ok: bool = m.on_stairs
+		if not stairs_ok and m.climb and surfaces.stairs_foot_near(m.pos, balance.stairs_entry_radius) != null:
+			stairs_ok = true
+		var s: WalkSurfaces.Hit = surfaces.surface_at(m.pos.x, m.pos.y - balance.step_up, -INF if stairs_ok else INF)
+		if s == null or s.y - m.pos.y > balance.snap_down:
+			# Walked off the end of a floor: stairs continuing it catch the mover.
+			s = surfaces.surface_at(m.pos.x, m.pos.y - balance.step_up, -INF)
+		if s != null and s.y - m.pos.y <= balance.snap_down:
+			m.pos.y = s.y
+			m.vel.y = 0.0
+			m.on_stairs = s.stairs
+		else:
+			m.grounded = false
+			m.on_stairs = false
+	if not m.grounded:
+		m.vel.y += balance.gravity * dt
+		var ny: float = m.pos.y + m.vel.y * dt
+		if m.vel.y >= 0.0:
+			# Falling bodies land on stairs only if the stairs are below them.
+			var s: WalkSurfaces.Hit = surfaces.surface_at(m.pos.x, m.pos.y - 1.0, m.pos.y - 1.0)
+			if s != null and ny >= s.y:
+				var impact: float = m.vel.y
+				m.pos.y = s.y
+				m.vel.y = 0.0
+				m.grounded = true
+				m.on_stairs = s.stairs
+				return impact
+		m.pos.y = ny
+		if m.pos.y > fall_limit_y:
+			m.pos = respawn_point
+			m.vel = Vector2.ZERO
+			m.grounded = true
+			m.on_stairs = false
+	return 0.0
+
+
+# --- held items ------------------------------------------------------------
+
+
+func _set_center(it: ItemState, mid: Vector2, a: float) -> void:
+	var inset: float = it.data.height * 0.5 - balance.grip_inset
+	it.center = mid + ItemState.up_vec(a) * inset
+	it.angle = a
+
+
+func _layout_free(it: ItemState) -> void:
+	it.center = it.base + ItemState.up_vec(it.angle) * it.data.height * 0.5
+
+
+func _pose_held(it: ItemState, dt: float) -> void:
+	var data: ItemData = it.data
+	it.dragging = false
+	it.tension = 0.0
+
+	if data.grips == 1:
+		var m: MoverState = movers[it.holders[0]]
+		_set_center(it, hand(m) + Vector2(0.0, balance.one_grip_hang), 0.0)
+		it.base = it.center + Vector2(0.0, data.height * 0.5)
+		it.vel = Vector2(m.vel.x, 0.0)
+		return
+
+	var ideal: float = data.ideal_grip_spacing(balance)
+	if it.holder_count() == 2:
+		# Rigid bar between two hands: tilt comes from the height difference
+		# (the stairs puzzle). Distance is the real hand-to-hand distance, so a
+		# holder on the stairs counts the climb too.
+		var m0: MoverState = movers[it.holders[0]]
+		var m1: MoverState = movers[it.holders[1]]
+		var h0: Vector2 = hand(m0)
+		var h1: Vector2 = hand(m1)
+		var d: Vector2 = h1 - h0
+		var dist: float = d.length()
+		_set_center(it, (h0 + h1) * 0.5, _norm_angle(atan2(d.y, d.x)))
+		# Tension: past tension_start x ideal both holders are pulled together.
+		var pull_from: float = ideal * balance.tension_start
+		if dist > pull_from:
+			var excess: float = dist - pull_from
+			var sx: float = signf(d.x) if d.x != 0.0 else 1.0
+			var k: float = minf(1.0, dt * balance.tension_pull_rate)
+			m0.pos.x += sx * excess * 0.5 * k
+			m1.pos.x -= sx * excess * 0.5 * k
+			it.tension = clampf(excess / (ideal * 0.5), 0.0, 1.0)
+		# Past tension_break x ideal the grip tears and the item falls.
+		if dist > ideal * balance.tension_break:
+			var at: Vector2 = it.center
+			release(m0)
+			release(m1)
+			events.append({"type": &"grip_broken", "item": it.id, "position": at})
+			return
+		it.base = it.center + Vector2(0.0, data.height * 0.5)
+		it.vel = Vector2((m0.vel.x + m1.vel.x) * 0.5, 0.0)
+		return
+
+	# One holder on a 2-grip item: the free end falls onto the floor and is
+	# dragged behind on a rope of `ideal` length. Dragging scrapes loudly.
+	var k_idx: int = 0 if it.holders[0] >= 0 else 1
+	var holder: MoverState = movers[it.holders[k_idx]]
+	var h: Vector2 = hand(holder)
+	# The dragged end rests on stairs only if the holder uses them or they are
+	# below the holder (the end hangs down the stairwell behind).
+	var stairs_min: float = -INF if holder.on_stairs else holder.pos.y - balance.step_up
+	it.free_end_vy += balance.gravity * dt
+	it.free_end.y += it.free_end_vy * dt
+	var s: WalkSurfaces.Hit = surfaces.surface_at(it.free_end.x, it.free_end.y - balance.drag_end_probe, stairs_min)
+	if s != null and it.free_end.y >= s.y - balance.drag_end_lift:
+		it.free_end.y = s.y - balance.drag_end_lift
+		it.free_end_vy = 0.0
+		it.dragging = true
+	var rope: Vector2 = it.free_end - h
+	var rope_len: float = rope.length()
+	if rope_len > ideal:
+		it.free_end = h + rope * ideal / rope_len
+	s = surfaces.surface_at(it.free_end.x, it.free_end.y - balance.drag_end_probe, stairs_min)
+	if s != null and it.free_end.y > s.y - balance.drag_end_lift:
+		it.free_end.y = s.y - balance.drag_end_lift
+		it.dragging = true
+	# Keep grip 0 on the left end of the bar so grip math stays consistent.
+	var a: float
+	if k_idx == 0:
+		a = atan2(it.free_end.y - h.y, it.free_end.x - h.x)
+	else:
+		a = atan2(h.y - it.free_end.y, h.x - it.free_end.x)
+	_set_center(it, (h + it.free_end) * 0.5, _norm_angle(a))
+	it.base = it.center + Vector2(0.0, data.height * 0.5)
+	it.vel = Vector2(holder.vel.x, 0.0)
+	if it.dragging and absf(holder.vel.x) > balance.drag_min_speed:
+		# Loud (resets decay) but small per step, so no ring.
+		_noise(balance.drag_noise_per_sec * dt, it.free_end, true)
+		it.scrape_timer -= dt
+		if it.scrape_timer <= 0.0:
+			it.scrape_timer = balance.scrape_interval
+			events.append({"type": &"scrape", "position": it.free_end})
+
+
+# --- free items ------------------------------------------------------------
+
+
+func _step_free(it: ItemState, dt: float) -> void:
+	var target_angle: float = 0.0
+	var start_x: float = it.base.x
+	# Items see stairs only at or below their own height (see WalkSurfaces).
+	if not it.grounded:
+		it.vel.y += balance.gravity * dt
+		var nb: float = it.base.y + it.vel.y * dt
+		it.base.x += it.vel.x * dt
+		var landed: bool = false
+		if it.vel.y >= 0.0:
+			var s: WalkSurfaces.Hit = surfaces.surface_at(it.base.x, it.base.y - 2.0, it.base.y - 2.0)
+			if s != null and nb >= s.y:
+				_impact(it, it.vel.y)
+				it.base.y = s.y
+				it.vel.y = 0.0
+				it.vel.x *= balance.landing_keep
+				it.grounded = true
+				landed = true
+		if not landed:
+			it.base.y = nb
+			if it.base.y > fall_limit_y:
+				it.base = respawn_point
+				it.vel = Vector2.ZERO
+	else:
+		var probe: float = it.base.y - balance.step_up
+		var s: WalkSurfaces.Hit = surfaces.surface_at(it.base.x, probe, probe)
+		if s != null and s.stairs:
+			# Unheld items slide down the stairs.
+			it.vel.x += balance.stairs_slide_factor * balance.gravity * sin(s.angle) * dt
+		else:
+			it.vel.x = move_toward(it.vel.x, 0.0, balance.item_friction * dt)
+		it.vel.x = clampf(it.vel.x, -balance.item_max_slide_speed, balance.item_max_slide_speed)
+		var was_stairs: bool = s != null and s.stairs
+		it.base.x += it.vel.x * dt
+		probe = it.base.y - balance.step_up
+		var s2: WalkSurfaces.Hit = surfaces.surface_at(it.base.x, probe, probe)
+		if s2 != null and s2.y - it.base.y <= balance.snap_down:
+			it.base.y = s2.y
+			target_angle = s2.angle
+			# Sliding off the stairs onto the floor hits it hard.
+			if was_stairs and not s2.stairs and absf(it.vel.x) > balance.stairs_bottom_hit_speed:
+				_impact(it, absf(it.vel.x) * balance.stairs_bottom_hit_mul)
+				it.vel.x *= balance.stairs_bottom_keep
+		else:
+			it.grounded = false
+	var moved_x: float = it.base.x
+	it.base.x = surfaces.clamp_x(start_x, it.base.x, it.base.y, it.data.length * 0.5)
+	if it.base.x != moved_x:
+		it.vel.x = 0.0
+	it.angle = lerp_angle(it.angle, target_angle, minf(1.0, dt * balance.item_turn_rate))
+	_layout_free(it)
+
+
+func _impact(it: ItemState, speed: float) -> void:
+	if speed < balance.impact_noise_speed:
+		return
+	var amount: float = minf(balance.impact_noise_max, (speed - balance.impact_noise_offset) / balance.impact_noise_div)
+	_noise(amount, it.center, true)
+	events.append({"type": &"thud", "position": it.center, "speed": speed})
+	if speed > balance.impact_damage_speed:
+		_hurt(it, (speed - balance.impact_damage_speed) / balance.impact_damage_div)
+
+
+func _hurt(it: ItemState, amount: float) -> void:
+	amount *= it.data.fragility
+	if amount < 1.0:
+		return
+	it.integrity = maxf(0.0, it.integrity - amount)
+	events.append({"type": &"damage", "item": it.id, "amount": amount, "integrity": it.integrity})
+
+
+func _deliver(it: ItemState) -> void:
+	for i: int in 2:
+		var id: int = it.holders[i]
+		if id >= 0:
+			movers[id].item = null
+			movers[id].grip = -1
+			it.holders[i] = -1
+	it.delivered = true
+	var value: int = it.data.delivered_value(it.integrity)
+	money += value
+	events.append({"type": &"delivered", "item": it.id, "value": value})
+
+
+func _noise(amount: float, at: Vector2, loud: bool) -> void:
+	if amount <= 0.0:
+		return
+	events.append({"type": &"noise", "amount": amount, "position": at, "loud": loud})
+
+
+## Folds an angle into (-PI/2, PI/2]: a bar has no "front", only a tilt.
+static func _norm_angle(a: float) -> float:
+	while a > PI * 0.5:
+		a -= PI
+	while a <= -PI * 0.5:
+		a += PI
+	return a

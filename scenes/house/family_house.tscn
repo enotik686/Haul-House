@@ -1,0 +1,233 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/house.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="2"]
+
+[node name="FamilyHouse" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Backdrop" type="Node2D" parent="."]
+
+[node name="Sky" type="ColorRect" parent="Backdrop"]
+offset_left = -1600.0
+offset_top = -1400.0
+offset_right = 2400.0
+offset_bottom = 0.0
+color = Color(0.063, 0.102, 0.243, 1)
+
+[node name="Moon" type="Polygon2D" parent="Backdrop"]
+position = Vector2(-420, -700)
+color = Color(0.93, 0.95, 1, 1)
+polygon = PackedVector2Array(0, -36, 25, -25, 36, 0, 25, 25, 0, 36, -25, 25, -36, 0, -25, -25)
+
+[node name="Yard" type="ColorRect" parent="Backdrop"]
+offset_left = -1600.0
+offset_right = 2400.0
+offset_bottom = 600.0
+color = Color(0.102, 0.165, 0.173, 1)
+
+[node name="Roof" type="Polygon2D" parent="Backdrop"]
+color = Color(0.169, 0.133, 0.2, 1)
+polygon = PackedVector2Array(-40, -560, 800, -880, 1640, -560)
+
+[node name="Attic" type="Polygon2D" parent="Backdrop"]
+color = Color(0.106, 0.078, 0.063, 1)
+polygon = PackedVector2Array(40, -575, 800, -840, 1560, -575)
+
+[node name="Hall" type="ColorRect" parent="Backdrop"]
+offset_top = -560.0
+offset_right = 650.0
+color = Color(0.275, 0.392, 0.396, 1)
+
+[node name="Kitchen" type="ColorRect" parent="Backdrop"]
+offset_left = 650.0
+offset_top = -258.0
+offset_right = 1150.0
+color = Color(0.42, 0.365, 0.247, 1)
+
+[node name="Living" type="ColorRect" parent="Backdrop"]
+offset_left = 1150.0
+offset_top = -258.0
+offset_right = 1600.0
+color = Color(0.306, 0.247, 0.369, 1)
+
+[node name="Bedroom" type="ColorRect" parent="Backdrop"]
+offset_left = 650.0
+offset_top = -560.0
+offset_right = 1100.0
+offset_bottom = -280.0
+color = Color(0.388, 0.251, 0.353, 1)
+
+[node name="Kids" type="ColorRect" parent="Backdrop"]
+offset_left = 1100.0
+offset_top = -560.0
+offset_right = 1600.0
+offset_bottom = -280.0
+color = Color(0.247, 0.353, 0.388, 1)
+
+[node name="UpperSlab" type="ColorRect" parent="Backdrop"]
+offset_left = 650.0
+offset_top = -280.0
+offset_right = 1600.0
+offset_bottom = -258.0
+color = Color(0.353, 0.251, 0.188, 1)
+
+[node name="Ceiling" type="ColorRect" parent="Backdrop"]
+offset_left = -12.0
+offset_top = -575.0
+offset_right = 1614.0
+offset_bottom = -560.0
+color = Color(0.29, 0.212, 0.149, 1)
+
+[node name="WallLeft" type="ColorRect" parent="Backdrop"]
+offset_left = -12.0
+offset_top = -575.0
+offset_bottom = -170.0
+color = Color(0.227, 0.173, 0.165, 1)
+
+[node name="DoorFrame" type="ColorRect" parent="Backdrop"]
+offset_left = -16.0
+offset_top = -176.0
+offset_right = 4.0
+offset_bottom = -164.0
+color = Color(0.165, 0.118, 0.102, 1)
+
+[node name="WallRight" type="ColorRect" parent="Backdrop"]
+offset_left = 1600.0
+offset_top = -575.0
+offset_right = 1614.0
+offset_bottom = 0.0
+color = Color(0.227, 0.173, 0.165, 1)
+
+[node name="DividerDown" type="ColorRect" parent="Backdrop"]
+offset_left = 1146.0
+offset_top = -258.0
+offset_right = 1154.0
+offset_bottom = -170.0
+color = Color(0.227, 0.173, 0.165, 1)
+
+[node name="DividerUp" type="ColorRect" parent="Backdrop"]
+offset_left = 1096.0
+offset_top = -560.0
+offset_right = 1104.0
+offset_bottom = -450.0
+color = Color(0.227, 0.173, 0.165, 1)
+
+[node name="HallWindow" type="ColorRect" parent="Backdrop"]
+offset_left = 90.0
+offset_top = -470.0
+offset_right = 170.0
+offset_bottom = -360.0
+color = Color(0.141, 0.227, 0.42, 1)
+
+[node name="Floors" type="Node2D" parent="."]
+
+[node name="Ground" type="Line2D" parent="Floors"]
+points = PackedVector2Array(-800, 0, 1600, 0)
+width = 6.0
+default_color = Color(0.42, 0.302, 0.216, 1)
+
+[node name="Upper" type="Line2D" parent="Floors"]
+points = PackedVector2Array(650, -280, 1600, -280)
+width = 6.0
+default_color = Color(0.486, 0.353, 0.259, 1)
+
+[node name="Stairs" type="Node2D" parent="."]
+
+[node name="Main" type="Line2D" parent="Stairs"]
+points = PackedVector2Array(300, 0, 650, -280)
+width = 5.0
+default_color = Color(0.353, 0.239, 0.173, 1)
+
+[node name="Walls" type="Node2D" parent="."]
+visible = false
+
+[node name="WorldLeft" type="Line2D" parent="Walls"]
+points = PackedVector2Array(-800, -2000, -800, 2000)
+
+[node name="WorldRight" type="Line2D" parent="Walls"]
+points = PackedVector2Array(1600, -2000, 1600, 2000)
+
+[node name="HouseLeft" type="Line2D" parent="Walls"]
+points = PackedVector2Array(0, -600, 0, -170)
+
+[node name="Van" type="Node2D" parent="."]
+
+[node name="Body" type="ColorRect" parent="Van"]
+offset_left = -700.0
+offset_top = -160.0
+offset_right = -380.0
+offset_bottom = -20.0
+color = Color(0.894, 0.902, 0.933, 1)
+
+[node name="Cab" type="ColorRect" parent="Van"]
+offset_left = -790.0
+offset_top = -110.0
+offset_right = -700.0
+offset_bottom = -20.0
+color = Color(0.812, 0.827, 0.875, 1)
+
+[node name="Cargo" type="ColorRect" parent="Van"]
+offset_left = -640.0
+offset_top = -148.0
+offset_right = -392.0
+offset_bottom = -30.0
+color = Color(0.078, 0.09, 0.169, 1)
+
+[node name="WheelFront" type="ColorRect" parent="Van"]
+offset_left = -770.0
+offset_top = -38.0
+offset_right = -732.0
+color = Color(0.047, 0.059, 0.118, 1)
+
+[node name="WheelBack" type="ColorRect" parent="Van"]
+offset_left = -480.0
+offset_top = -38.0
+offset_right = -442.0
+color = Color(0.047, 0.059, 0.118, 1)
+
+[node name="Sign" type="Label" parent="Van"]
+offset_left = -690.0
+offset_top = -186.0
+offset_right = -390.0
+offset_bottom = -162.0
+theme_override_colors/font_color = Color(1, 0.71, 0.27, 1)
+text = "HAUL HOUSE"
+horizontal_alignment = 1
+
+[node name="DeliveryZone" type="ColorRect" parent="Van"]
+offset_left = -640.0
+offset_top = -170.0
+offset_right = -390.0
+offset_bottom = 30.0
+mouse_filter = 2
+color = Color(0.36, 0.84, 0.63, 0.08)
+
+[node name="Label" type="Label" parent="Van"]
+visible = false
+offset_left = -390.0
+offset_top = -250.0
+offset_right = -200.0
+offset_bottom = -222.0
+theme_override_colors/font_color = Color(1, 0.71, 0.27, 1)
+theme_override_font_sizes/font_size = 18
+text = "← В ФУРГОН"
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(-250, 0)
+
+[node name="Actors" type="Node2D" parent="."]
+
+[node name="Hints" type="Node2D" parent="."]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+zoom = Vector2(0.85, 0.85)
+limit_left = -900
+limit_top = -1000
+limit_right = 1700
+limit_bottom = 200
+position_smoothing_enabled = true
+position_smoothing_speed = 6.0
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("2")

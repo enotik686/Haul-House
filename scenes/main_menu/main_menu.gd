@@ -1,5 +1,5 @@
 extends Control
-## Placeholder main menu. "Play" is disabled until the house scene exists (Phase 2).
+## Placeholder main menu. "Play" is disabled while the house has no scene.
 
 const FIRST_HOUSE: HouseData = preload("res://resources/houses/family_house.tres")
 

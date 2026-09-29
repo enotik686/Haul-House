@@ -1,0 +1,42 @@
+class_name MoverState
+extends RefCounted
+## One mover (player or bot) inside CarrySim. Position is the feet point.
+
+var id: int = 0
+var pos: Vector2 = Vector2.ZERO
+var vel: Vector2 = Vector2.ZERO
+var prev_x: float = 0.0
+## 1 = facing right, -1 = facing left.
+var face: int = 1
+var grounded: bool = true
+## True while walking on a staircase (see WalkSurfaces for the 2.5D rule).
+var on_stairs: bool = false
+var item: ItemState = null
+var grip: int = -1
+var stun: float = 0.0
+## Current speed multiplier from the carried item (1 when empty-handed).
+var speed_mul: float = 1.0
+
+# Input, written by the scene (or bot) before every step.
+## -1..1 horizontal intent.
+var move: float = 0.0
+var jump: bool = false
+var grab: bool = false
+## Held to step onto stairs at their foot.
+var climb: bool = false
+var _prev_jump: bool = false
+var _prev_grab: bool = false
+
+
+## Edge detection for jump/grab: true only on the step the button went down.
+## x = jump edge, y = grab edge.
+func take_edges() -> Vector2i:
+	var jump_edge: bool = jump and not _prev_jump
+	var grab_edge: bool = grab and not _prev_grab
+	_prev_jump = jump
+	_prev_grab = grab
+	return Vector2i(int(jump_edge), int(grab_edge))
+
+
+func is_carrying() -> bool:
+	return item != null

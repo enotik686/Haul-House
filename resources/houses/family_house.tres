@@ -7,11 +7,13 @@
 [ext_resource type="Resource" path="res://resources/items/sofa.tres" id="5"]
 [ext_resource type="Resource" path="res://resources/items/wardrobe.tres" id="6"]
 [ext_resource type="Script" path="res://resources/classes/item_data.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/house/family_house.tscn" id="8"]
 
 [resource]
 script = ExtResource("1")
 id = &"family_house"
 display_name = "Обычная семья"
+scene = ExtResource("8")
 monster = ExtResource("2")
 items = Array[ExtResource("7")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("3")])
-item_positions = PackedVector2Array(868, 430, 960, 430, 1100, 430, 420, 650, 525, 650)
+item_positions = PackedVector2Array(780, -280, 960, -280, 1360, 0, 1380, -280, 880, 0)

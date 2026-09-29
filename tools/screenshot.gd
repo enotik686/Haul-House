@@ -1,0 +1,57 @@
+extends SceneTree
+## Dev tool: runs a scene, optionally holds input actions on a schedule, and
+## saves a screenshot. Needs a window (not --headless).
+##
+## godot --path . -s res://tools/screenshot.gd -- scene=res://scenes/house/family_house.tscn
+##     out=user://shot.png time=3 press="move_right@0-2;climb@0.5-1.5;grab@2.1-2.2"
+
+var _scene: String = "res://scenes/main_menu/main_menu.tscn"
+var _out: String = "user://screenshot.png"
+var _time: float = 2.0
+## [action, start, end]
+var _presses: Array = []
+var _t: float = 0.0
+var _started: bool = false
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		var kv: PackedStringArray = arg.split("=", true, 1)
+		if kv.size() != 2:
+			continue
+		match kv[0]:
+			"scene":
+				_scene = kv[1]
+			"out":
+				_out = kv[1]
+			"time":
+				_time = kv[1].to_float()
+			"press":
+				for spec: String in kv[1].split(";", false):
+					var parts: PackedStringArray = spec.split("@")
+					var span: PackedStringArray = parts[1].split("-")
+					_presses.append([StringName(parts[0]), span[0].to_float(), span[1].to_float()])
+	change_scene_to_file.call_deferred(_scene)
+
+
+func _process(delta: float) -> bool:
+	_t += delta
+	for p: Array in _presses:
+		var on: bool = _t >= p[1] and _t < p[2]
+		if on and not Input.is_action_pressed(p[0]):
+			Input.action_press(p[0])
+		elif not on and Input.is_action_pressed(p[0]):
+			Input.action_release(p[0])
+	if _t >= _time and not _started:
+		_started = true
+		_save.call_deferred()
+	return false
+
+
+func _save() -> void:
+	await process_frame
+	var img: Image = root.get_viewport().get_texture().get_image()
+	var path: String = ProjectSettings.globalize_path(_out)
+	img.save_png(path)
+	print("screenshot: ", path)
+	quit()

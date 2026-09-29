@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"piano"
 display_name = "Пианино"
+color = Color(0.149, 0.141, 0.173, 1)
 length = 120.0
 height = 84.0
 grips = 2

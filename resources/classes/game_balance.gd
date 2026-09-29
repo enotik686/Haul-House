@@ -25,12 +25,74 @@ extends Resource
 ## Radius in which a mover can reach a grip point.
 @export var grab_radius: float = 54.0
 
+@export_group("Body")
+## Hand point relative to the feet (x is mirrored by facing).
+@export var hand_offset: Vector2 = Vector2(9.0, -32.0)
+## Grab reach is measured from this height above the feet.
+@export var reach_height: float = 30.0
+## A body steps up onto a surface at most this high.
+@export var step_up: float = 12.0
+## A walking body sticks to a surface at most this far below its feet.
+@export var snap_down: float = 14.0
+## Distance from a wall to a body's feet point.
+@export var body_margin: float = 10.0
+## Accel/decel never drop below this share when carrying heavy things.
+@export var accel_min_factor: float = 0.5
+## Jump height with an item never drops below this share.
+@export var jump_carry_min_factor: float = 0.75
+## Share of horizontal speed left per second while stunned.
+@export var stun_friction: float = 0.05
+## Pressing "climb" lets a mover step onto stairs within this distance of their foot.
+@export var stairs_entry_radius: float = 28.0
+## A body falling below the lowest floor by this much respawns.
+@export var fall_limit: float = 600.0
+
+@export_group("Carry physics")
+## A 1-grip item hangs this far below the hand.
+@export var one_grip_hang: float = 8.0
+## Grips sit this far below the item's top edge.
+@export var grip_inset: float = 10.0
+## How fast tension pulls two holders together (share of excess per second x dt).
+@export var tension_pull_rate: float = 10.0
+## A dragged end rests this far above the floor and probes this high for it.
+@export var drag_end_lift: float = 3.0
+@export var drag_end_probe: float = 26.0
+## Drag noise and scrape sounds only while the holder moves faster than this.
+@export var drag_min_speed: float = 25.0
+@export var scrape_interval: float = 0.32
+## Step noise with an item only while moving faster than this.
+@export var step_noise_min_speed: float = 20.0
+## Landing from a jump with an item faster than this makes a loud noise.
+@export var carry_land_speed: float = 520.0
+@export var carry_land_noise: float = 3.0
+## A released item keeps this share of the mover's velocity.
+@export var release_velocity_keep: float = 0.5
+@export var item_friction: float = 300.0
+## Share of gravity pulling an unheld item down the stairs.
+@export var stairs_slide_factor: float = 0.6
+@export var item_max_slide_speed: float = 380.0
+## An item sliding off the stairs faster than this hits the floor below.
+@export var stairs_bottom_hit_speed: float = 90.0
+@export var stairs_bottom_hit_mul: float = 1.1
+@export var stairs_bottom_keep: float = 0.25
+## Horizontal speed kept after a landing.
+@export var landing_keep: float = 0.5
+## How fast a lying item turns to match the floor slope.
+@export var item_turn_rate: float = 10.0
+## Free grips are highlighted within this distance.
+@export var grip_hint_radius: float = 110.0
+
 @export_group("Impacts")
 ## Vertical speed above which a landing is audible.
 @export var impact_noise_speed: float = 220.0
 ## Vertical speed above which a landing damages the item.
 @export var impact_damage_speed: float = 320.0
 @export var impact_noise_max: float = 40.0
+## Impact noise = (speed - offset) / div, capped by impact_noise_max.
+@export var impact_noise_offset: float = 120.0
+@export var impact_noise_div: float = 9.0
+## Damage % = (speed - impact_damage_speed) / div x item fragility.
+@export var impact_damage_div: float = 14.0
 
 @export_group("Noise")
 @export var noise_max: float = 100.0

@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"box"
 display_name = "Коробка"
+color = Color(0.725, 0.541, 0.329, 1)
 length = 44.0
 height = 36.0
 grips = 1

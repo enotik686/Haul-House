@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"wardrobe"
 display_name = "Шкаф"
+color = Color(0.42, 0.259, 0.188, 1)
 length = 100.0
 height = 96.0
 grips = 2

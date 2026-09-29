@@ -5,7 +5,7 @@ Working title. Russian name: "Грузчики".
 A run ("shift") ends at dawn. Money from delivered furniture feeds permanent progression (garage, van, tools).
 
 Full design doc (source of truth, owner edits it): https://claude.ai/code/artifact/8c962d3c-3cad-4223-b290-c8733ba4031c
-Browser prototype (reference for feel and numbers, values are in pixels/seconds, convert for Godot): https://claude.ai/artifact/DiC6tBLF3ycg1zZpfsrcz7 (sources: haulhouse/sim.js, render.js, app.js)
+Browser prototype (owner considers it bad: do NOT copy its code, layout or look; the concept doc wins on any conflict; only its numbers match the doc): https://claude.ai/artifact/DiC6tBLF3ycg1zZpfsrcz7 (sources: haulhouse/sim.js, render.js, app.js)
 
 ## Engine and code rules
 
@@ -47,6 +47,10 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 - `VoiceService`: placeholder until Phase 7.
 - Data: `GameBalance` (global numbers: gravity, walk, tension 1.1/2.6, drag 0.55, impacts, noise decay, fog, star thresholds). `HouseData` -> `MonsterData` + `Array[ItemData]` + `item_positions` + creak params + `scene`. `ItemData` (shape, grips, speed factor, carry noise, price, fragility). `ToolData` (multipliers). `ShiftResult.compute_stars()`.
 - `scenes/main_menu` (main scene) reads SaveManager, starts `family_house.tres` via GameManager; Play is disabled while `HouseData.scene` is empty.
+- Pure sim (no nodes, tested headless): `WalkSurfaces` (floors, stairs, walls; stairs are a back-wall depth lane: seen only when allowed) <- `MoverState`, `ItemState` <- `CarrySim` (`scripts/carry.gd`: walk, grab, tilt, tension, drag, fall, impacts, delivery; writes `events`, reads `GameBalance` + `ItemData`).
+- `House` (`scripts/house.gd`, root of `scenes/house/*.tscn`): builds `WalkSurfaces` from `Floors/*`, `Stairs/*`, `Walls/*` Line2D, delivery rect from `Van/DeliveryZone`, spawns items from `HouseData`, feeds input to `CarrySim`, turns `events` into EventBus signals, runs the shift clock, emits `shift_ended`. Views: `Character` (MoverState), `Item` (ItemState), `Hud` (money, dawn, noise, pause, result).
+- Controls (InputMap in project.godot): move_left/right A D, climb W (hold at a stair foot), jump Space, grab E, call_bot Q, pause Esc; gamepad too.
+- `tools/screenshot.gd`: run a scene with scripted input and save a PNG (`godot --path . -s res://tools/screenshot.gd -- scene=... out=... time=... press="move_right@0-2;grab@2-2.1"`).
 
 ## Running and testing
 
@@ -89,13 +93,13 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 
 ## Progress (keep this up to date!)
 
-**Current phase: 2 (Solo core).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres (4 items, house, monster, balance), main menu, en.po, headless test runner (6 tests).
+**Current phase: 3 (Noise and monster).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests.
 
 Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 
 - [x] Phase 0: Prototype (browser)
 - [x] Phase 1: Godot skeleton
-- [ ] Phase 2: Solo core
+- [x] Phase 2: Solo core
 - [ ] Phase 3: Noise and monster
 - [ ] Phase 4: Bob and results
 - [ ] Phase 5: Network test

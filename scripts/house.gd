@@ -1,0 +1,266 @@
+class_name House
+extends Node2D
+## Scene side of a shift. Builds WalkSurfaces from the scene's Line2D nodes,
+## runs CarrySim at the physics rate, feeds it player input, turns sim events
+## into EventBus signals and runs the shift clock. All gameplay rules live in
+## CarrySim; this node only wires things together.
+##
+## Expected children (see scenes/house/*.tscn):
+##   Floors/*, Stairs/*  Line2D, walkable segments (first and last point)
+##   Walls/*             Line2D, vertical blockers (x of the first point)
+##   Van/DeliveryZone    Control, items whose center enters it are delivered
+##   Spawn               Marker2D, player start (feet)
+##   Actors              Node2D, items and movers are added here
+##   Hints, Camera2D, Hud
+
+const PLAYER_COLOR := Color(0.31, 0.63, 1.0)
+
+## Used when the scene is run directly (F6 / MCP) without GameManager.
+@export_file("*.tres") var fallback_house: String = "res://resources/houses/family_house.tres"
+
+var house: HouseData
+var sim: CarrySim
+var player: MoverState
+var time_left: float = 0.0
+var over: bool = false
+var _last_done: Array[bool] = []
+
+@onready var _actors: Node2D = $Actors
+@onready var _hints: Node2D = $Hints
+@onready var _camera: Camera2D = $Camera2D
+@onready var _hud: Hud = $Hud
+@onready var _stairs: Node2D = $Stairs
+@onready var _van_label: CanvasItem = $Van/Label
+
+
+func _ready() -> void:
+	house = GameManager.current_house
+	if house == null:
+		house = load(fallback_house) as HouseData
+		GameManager.current_house = house
+		GameManager.state = GameManager.State.SHIFT
+	get_tree().paused = false
+	NoiseManager.reset()
+
+	var balance: GameBalance = GameManager.balance
+	var surfaces: WalkSurfaces = build_surfaces(self)
+	sim = CarrySim.new(balance, surfaces)
+	var zone: Control = $Van/DeliveryZone
+	sim.delivery_zone = Rect2(zone.global_position, zone.size)
+	sim.respawn_point = ($Spawn as Marker2D).position
+	sim.fall_limit_y = lowest_floor_y(self) + balance.fall_limit
+
+	for i: int in house.items.size():
+		var state: ItemState = sim.add_item(house.items[i], house.item_positions[i])
+		var view := Item.new()
+		view.name = "Item%d_%s" % [i, house.items[i].id]
+		_actors.add_child(view)
+		view.setup(state)
+
+	player = sim.add_mover(sim.respawn_point)
+	var pv := Character.new()
+	pv.name = "Player"
+	_actors.add_child(pv)
+	pv.setup(player, PLAYER_COLOR, "")
+
+	_camera.position = player.pos
+	_camera.reset_smoothing()
+	_hints.draw.connect(_draw_hints)
+	_stairs.draw.connect(_draw_stair_steps)
+	_stairs.queue_redraw()
+
+	_hud.resume_pressed.connect(func() -> void: _hud.show_pause(false))
+	_hud.retry_pressed.connect(_on_retry)
+	_hud.menu_pressed.connect(_on_menu)
+	time_left = house.shift_duration
+	_refresh_hud()
+	_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Esc — пауза"))
+	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
+
+
+func _physics_process(delta: float) -> void:
+	if over:
+		return
+	player.move = Input.get_axis(&"move_left", &"move_right")
+	player.climb = Input.is_action_pressed(&"climb")
+	player.jump = Input.is_action_pressed(&"jump")
+	player.grab = Input.is_action_pressed(&"grab")
+	sim.step(delta)
+	_dispatch(sim.events)
+
+	time_left = maxf(0.0, time_left - delta)
+	EventBus.shift_time_changed.emit(time_left)
+	if sim.all_delivered():
+		_finish(true)
+	elif time_left <= 0.0:
+		_finish(false)
+
+
+func _process(_delta: float) -> void:
+	_camera.position = player.pos + Vector2(0, -80)
+	_van_label.visible = player.item != null
+	_hints.queue_redraw()
+	_refresh_hud()
+
+
+## Floors, stairs and walls from Line2D children, in this node's space.
+static func build_surfaces(root: Node2D) -> WalkSurfaces:
+	var s := WalkSurfaces.new()
+	for line: Line2D in _lines(root, ^"Floors"):
+		var pts: PackedVector2Array = _points(root, line)
+		for i: int in pts.size() - 1:
+			s.add_floor(pts[i], pts[i + 1])
+	for line: Line2D in _lines(root, ^"Stairs"):
+		var pts: PackedVector2Array = _points(root, line)
+		for i: int in pts.size() - 1:
+			s.add_stairs(pts[i], pts[i + 1])
+	for line: Line2D in _lines(root, ^"Walls"):
+		var pts: PackedVector2Array = _points(root, line)
+		if pts.size() >= 2:
+			s.add_wall(pts[0].x, pts[0].y, pts[pts.size() - 1].y)
+	return s
+
+
+static func lowest_floor_y(root: Node2D) -> float:
+	var y: float = 0.0
+	for line: Line2D in _lines(root, ^"Floors"):
+		for p: Vector2 in _points(root, line):
+			y = maxf(y, p.y)
+	return y
+
+
+static func _lines(root: Node2D, path: NodePath) -> Array[Line2D]:
+	var out: Array[Line2D] = []
+	var group: Node = root.get_node_or_null(path)
+	if group == null:
+		return out
+	for c: Node in group.get_children():
+		if c is Line2D:
+			out.append(c)
+	return out
+
+
+## Line points in `root` space. Works before the scene enters the tree.
+static func _points(root: Node2D, line: Line2D) -> PackedVector2Array:
+	var xf: Transform2D = Transform2D.IDENTITY
+	var n: Node = line
+	while n != null and n != root:
+		if n is Node2D:
+			xf = (n as Node2D).transform * xf
+		n = n.get_parent()
+	var out := PackedVector2Array()
+	for p: Vector2 in line.points:
+		out.append(xf * p)
+	return out
+
+
+func _dispatch(events: Array[Dictionary]) -> void:
+	for e: Dictionary in events:
+		match e["type"]:
+			&"noise":
+				EventBus.noise_emitted.emit(e["amount"], e["position"], e["loud"])
+			&"grab":
+				EventBus.item_grabbed.emit(e["item"], e["mover"], e["grip"])
+			&"release":
+				EventBus.item_released.emit(e["item"], e["mover"])
+			&"damage":
+				EventBus.item_damaged.emit(e["item"], e["amount"], e["integrity"])
+				_popup(sim.items[e["item"]].center, "-%d%%" % roundi(e["amount"]), Hud.COL_DANGER)
+			&"grip_broken":
+				EventBus.grip_broken.emit(e["item"])
+				_hud.toast(tr("Хватка сорвалась!"), Hud.COL_DANGER)
+			&"delivered":
+				var it: ItemState = sim.items[e["item"]]
+				EventBus.item_delivered.emit(e["item"], e["value"])
+				EventBus.money_changed.emit(sim.money)
+				_hud.toast(tr("%s в фургоне  +$%d") % [tr(it.data.display_name), e["value"]], Hud.COL_OK)
+
+
+func _finish(won: bool) -> void:
+	over = true
+	var r := ShiftResult.new()
+	r.house_id = house.id
+	r.won = won
+	r.money = sim.money
+	r.max_money = house.max_money()
+	r.delivered_count = sim.delivered_count()
+	r.total_count = sim.items.size()
+	r.time = house.shift_duration - time_left
+	r.stars = ShiftResult.compute_stars(r.money, r.max_money, GameManager.balance.star_thresholds)
+	EventBus.shift_ended.emit(r)
+	_hud.show_result(r)
+
+
+func _refresh_hud() -> void:
+	_hud.set_money(sim.money, house.max_money())
+	_hud.set_time(time_left, house.shift_duration)
+	var colors: Array[Color] = []
+	var done: Array[bool] = []
+	for it: ItemState in sim.items:
+		colors.append(it.data.color)
+		done.append(it.delivered)
+	if _hud_items_changed(done):
+		_hud.set_items(colors, done)
+
+
+func _hud_items_changed(done: Array[bool]) -> bool:
+	if done == _last_done:
+		return false
+	_last_done = done.duplicate()
+	return true
+
+
+func _popup(at: Vector2, text: String, color: Color) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override(&"font_size", 20)
+	l.add_theme_color_override(&"font_color", color)
+	l.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.7))
+	l.add_theme_constant_override(&"outline_size", 4)
+	l.position = at + Vector2(-20, -50)
+	add_child(l)
+	var tw: Tween = l.create_tween()
+	tw.tween_property(l, ^"position:y", l.position.y - 46.0, 1.5)
+	tw.parallel().tween_property(l, ^"modulate:a", 0.0, 1.5)
+	tw.tween_callback(l.queue_free)
+
+
+## Ring + key over the nearest free grip the player can take.
+func _draw_hints() -> void:
+	if player == null or player.item != null or over:
+		return
+	var found: Vector2i = sim.nearest_free_grip(player, GameManager.balance.grip_hint_radius)
+	if found.x < 0:
+		return
+	var p: Vector2 = sim.grip_pos(sim.items[found.x], found.y)
+	var pulse: float = 1.0 + sin(Time.get_ticks_msec() * 0.006) * 0.12
+	var reach: bool = sim.nearest_free_grip(player, GameManager.balance.grab_radius).x >= 0
+	var c: Color = PLAYER_COLOR if reach else Color(PLAYER_COLOR, 0.45)
+	_hints.draw_arc(p, 15.0 * pulse, 0.0, TAU, 24, c, 2.5)
+	var font: Font = ThemeDB.fallback_font
+	_hints.draw_rect(Rect2(p + Vector2(-9, -42), Vector2(18, 18)), Color(0.035, 0.05, 0.11, 0.85))
+	_hints.draw_string(font, p + Vector2(-9, -28), "E", HORIZONTAL_ALIGNMENT_CENTER, 18, 13, c)
+
+
+## Step treads along every staircase line (placeholder art).
+func _draw_stair_steps() -> void:
+	for line: Line2D in _lines(self, ^"Stairs"):
+		var pts: PackedVector2Array = _points(self, line)
+		for i: int in pts.size() - 1:
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[i + 1]
+			var steps: int = maxi(1, roundi(absf(b.y - a.y) / 18.0))
+			for k: int in steps:
+				var p: Vector2 = a.lerp(b, (k + 0.5) / steps)
+				var w: float = absf(b.x - a.x) / steps
+				_stairs.draw_rect(Rect2(p.x - w * 0.5, p.y - 2, w + 0.5, 6), Color(0.54, 0.38, 0.27))
+
+
+func _on_retry() -> void:
+	get_tree().paused = false
+	GameManager.start_shift(house)
+
+
+func _on_menu() -> void:
+	get_tree().paused = false
+	GameManager.go_to_menu()

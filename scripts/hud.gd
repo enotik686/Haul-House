@@ -1,0 +1,305 @@
+class_name Hud
+extends CanvasLayer
+## In-shift HUD: money, dawn timer, noise bar, toasts, pause and result panels.
+## Built in code (placeholder UI). Keeps working while the tree is paused.
+## Minimum numbers on screen, per the design: money, dawn, noise, item chips.
+
+signal resume_pressed
+signal retry_pressed
+signal menu_pressed
+
+const COL_INK := Color(0.93, 0.95, 0.97)
+const COL_MUTE := Color(0.58, 0.63, 0.75)
+const COL_LAMP := Color(1.0, 0.71, 0.27)
+const COL_DANGER := Color(1.0, 0.35, 0.3)
+const COL_OK := Color(0.36, 0.84, 0.63)
+const TOAST_TIME: float = 3.4
+
+var _money: Label
+var _money_max: Label
+var _time: Label
+var _dawn: ProgressBar
+var _noise: ProgressBar
+var _noise_state: Label
+var _chips: HBoxContainer
+var _status: Label
+var _toasts: VBoxContainer
+var _pause: Control
+var _result: Control
+var _result_title: Label
+var _result_money: Label
+var _result_stars: Label
+var _result_stats: Label
+var _retry: Button
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 10
+	_build()
+	EventBus.noise_changed.connect(set_noise)
+	set_noise(NoiseManager.level)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"pause") and not _result.visible:
+		if _pause.visible:
+			resume_pressed.emit()
+		else:
+			show_pause(true)
+		get_viewport().set_input_as_handled()
+
+
+func set_money(money: int, maximum: int) -> void:
+	_money.text = "$%d" % money
+	_money_max.text = tr("из $%d") % maximum
+
+
+func set_time(left: float, total: float) -> void:
+	var s: int = ceili(maxf(0.0, left))
+	_time.text = "%d:%02d" % [floori(s / 60.0), s % 60]
+	_time.add_theme_color_override(&"font_color", COL_DANGER if left < 30.0 else COL_INK)
+	_dawn.value = 1.0 - left / total if total > 0.0 else 1.0
+
+
+func set_noise(level: float) -> void:
+	_noise.value = level
+	var hot: bool = level > 70.0
+	_noise_state.text = tr("ТИШЕ!") if hot else tr("тихо")
+	_noise_state.add_theme_color_override(&"font_color", COL_LAMP if hot else COL_MUTE)
+
+
+## One chip per item to haul; delivered ones turn green.
+func set_items(colors: Array[Color], delivered: Array[bool]) -> void:
+	for c: Node in _chips.get_children():
+		c.queue_free()
+	for i: int in colors.size():
+		var chip := ColorRect.new()
+		chip.custom_minimum_size = Vector2(26, 18)
+		chip.color = COL_OK if delivered[i] else colors[i]
+		_chips.add_child(chip)
+
+
+func set_status(text: String) -> void:
+	_status.text = text
+
+
+func toast(text: String, color: Color = COL_INK) -> void:
+	var l := _label(text, 16, color)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toasts.add_child(l)
+	if _toasts.get_child_count() > 3:
+		_toasts.get_child(0).queue_free()
+	var tw: Tween = l.create_tween()
+	tw.tween_interval(TOAST_TIME)
+	tw.tween_property(l, ^"modulate:a", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
+
+
+func show_pause(on: bool) -> void:
+	_pause.visible = on
+	get_tree().paused = on
+	if on:
+		(_pause.find_child("Resume", true, false) as Button).grab_focus()
+
+
+func show_result(result: ShiftResult) -> void:
+	_pause.visible = false
+	_result.visible = true
+	_result_title.text = tr("Всё в фургоне") if result.won else tr("Рассвет застал вас")
+	_result_money.text = "$%d" % result.money
+	_result_stars.text = "★".repeat(result.stars) + "☆".repeat(3 - result.stars)
+	var t: int = floori(result.time)
+	_result_stats.text = tr("Вывезено: %d из %d") % [result.delivered_count, result.total_count] \
+		+ "\n" + tr("Время: %d:%02d") % [floori(t / 60.0), t % 60]
+	_retry.grab_focus()
+
+
+# --- building ----------------------------------------------------------------
+
+
+func _build() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 18)
+	root.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(col)
+
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 24)
+	col.add_child(top)
+
+	# Money + item chips
+	var money_box := _panel(top, 240)
+	var money_col := VBoxContainer.new()
+	money_box.add_child(money_col)
+	var row := HBoxContainer.new()
+	money_col.add_child(row)
+	row.add_child(_label(tr("ВЫРУЧКА"), 11, COL_MUTE))
+	_money_max = _label("", 11, COL_MUTE)
+	_money_max.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_money_max.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(_money_max)
+	_money = _label("$0", 28, COL_LAMP)
+	money_col.add_child(_money)
+	_chips = HBoxContainer.new()
+	money_col.add_child(_chips)
+
+	# Dawn
+	var spacer_l := Control.new()
+	spacer_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(spacer_l)
+	var dawn_box := _panel(top, 340)
+	var dawn_col := VBoxContainer.new()
+	dawn_box.add_child(dawn_col)
+	_dawn = _bar(1.0, Color(0.94, 0.64, 0.37))
+	dawn_col.add_child(_dawn)
+	var dawn_label := _label(tr("ДО РАССВЕТА"), 11, COL_MUTE)
+	dawn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dawn_col.add_child(dawn_label)
+	_time = _label("0:00", 20, COL_INK)
+	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dawn_col.add_child(_time)
+	var spacer_r := Control.new()
+	spacer_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(spacer_r)
+
+	# Noise
+	var noise_box := _panel(top, 260)
+	var noise_col := VBoxContainer.new()
+	noise_box.add_child(noise_col)
+	var nrow := HBoxContainer.new()
+	noise_col.add_child(nrow)
+	nrow.add_child(_label(tr("ШУМ"), 11, COL_MUTE))
+	_noise_state = _label("", 11, COL_MUTE)
+	_noise_state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_noise_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	nrow.add_child(_noise_state)
+	_noise = _bar(100.0, COL_LAMP)
+	_noise.custom_minimum_size.y = 18
+	noise_col.add_child(_noise)
+	noise_col.add_child(_label(tr("порог 100"), 11, COL_MUTE))
+
+	var fill := Control.new()
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(fill)
+
+	_toasts = VBoxContainer.new()
+	_toasts.alignment = BoxContainer.ALIGNMENT_END
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_toasts)
+
+	_status = _label("", 13, COL_MUTE)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_status)
+
+	_pause = _overlay(root)
+	var pcol := _overlay_column(_pause)
+	pcol.add_child(_title_label(tr("Пауза")))
+	var resume := _button(pcol, tr("Продолжить"), resume_pressed)
+	resume.name = "Resume"
+	_button(pcol, tr("В меню"), menu_pressed)
+
+	_result = _overlay(root)
+	var rcol := _overlay_column(_result)
+	_result_title = _label("", 14, COL_LAMP)
+	_result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rcol.add_child(_result_title)
+	_result_money = _title_label("$0")
+	rcol.add_child(_result_money)
+	_result_stars = _label("", 34, COL_LAMP)
+	_result_stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rcol.add_child(_result_stars)
+	_result_stats = _label("", 16, COL_INK)
+	_result_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rcol.add_child(_result_stats)
+	_retry = _button(rcol, tr("Ещё раз"), retry_pressed)
+	_button(rcol, tr("В меню"), menu_pressed)
+
+
+func _panel(parent: Control, width: float) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.custom_minimum_size.x = width
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.035, 0.05, 0.11, 0.82)
+	sb.border_color = Color(0.15, 0.19, 0.31)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(12)
+	sb.set_content_margin_all(12)
+	p.add_theme_stylebox_override(&"panel", sb)
+	parent.add_child(p)
+	return p
+
+
+func _bar(max_value: float, color: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.max_value = max_value
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(0, 12)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(1, 1, 1, 0.08)
+	bg.set_corner_radius_all(6)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = color
+	fg.set_corner_radius_all(6)
+	b.add_theme_stylebox_override(&"background", bg)
+	b.add_theme_stylebox_override(&"fill", fg)
+	return b
+
+
+func _label(text: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override(&"font_size", size)
+	l.add_theme_color_override(&"font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _title_label(text: String) -> Label:
+	var l := _label(text, 44, COL_INK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func _overlay(parent: Control) -> Control:
+	var o := ColorRect.new()
+	o.color = Color(0.02, 0.035, 0.08, 0.72)
+	o.set_anchors_preset(Control.PRESET_FULL_RECT)
+	o.visible = false
+	parent.add_child(o)
+	return o
+
+
+func _overlay_column(overlay: Control) -> VBoxContainer:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var box := _panel(center, 380)
+	var c := VBoxContainer.new()
+	c.add_theme_constant_override("separation", 12)
+	box.add_child(c)
+	return c
+
+
+func _button(parent: Control, text: String, sig: Signal) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 44)
+	b.pressed.connect(sig.emit)
+	parent.add_child(b)
+	return b

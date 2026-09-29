@@ -37,3 +37,60 @@ msgstr "Shadow"
 
 msgid "Обычная семья"
 msgstr "An Ordinary Family"
+
+msgid "из $%d"
+msgstr "of $%d"
+
+msgid "ТИШЕ!"
+msgstr "QUIET!"
+
+msgid "тихо"
+msgstr "quiet"
+
+msgid "ВЫРУЧКА"
+msgstr "EARNINGS"
+
+msgid "ДО РАССВЕТА"
+msgstr "UNTIL DAWN"
+
+msgid "ШУМ"
+msgstr "NOISE"
+
+msgid "порог 100"
+msgstr "wakes at 100"
+
+msgid "Пауза"
+msgstr "Paused"
+
+msgid "Продолжить"
+msgstr "Resume"
+
+msgid "В меню"
+msgstr "Main menu"
+
+msgid "Ещё раз"
+msgstr "Again"
+
+msgid "Всё в фургоне"
+msgstr "Everything's in the van"
+
+msgid "Рассвет застал вас"
+msgstr "Dawn caught you"
+
+msgid "Вывезено: %d из %d"
+msgstr "Hauled: %d of %d"
+
+msgid "Время: %d:%02d"
+msgstr "Time: %d:%02d"
+
+msgid "A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Esc — пауза"
+msgstr "A/D — walk   W — take the stairs   Space — jump   E — grab/release   Esc — pause"
+
+msgid "Хватка сорвалась!"
+msgstr "Lost the grip!"
+
+msgid "%s в фургоне  +$%d"
+msgstr "%s is in the van  +$%d"
+
+msgid "← В ФУРГОН"
+msgstr "← TO THE VAN"

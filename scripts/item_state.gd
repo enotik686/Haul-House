@@ -1,0 +1,42 @@
+class_name ItemState
+extends RefCounted
+## One furniture piece inside CarrySim. The item is a rigid bar of
+## `data.length`; `base` is the bottom-center point while it lies free,
+## `center` and `angle` are its pose for drawing and grip math.
+
+var id: int = 0
+var data: ItemData
+var base: Vector2 = Vector2.ZERO
+var vel: Vector2 = Vector2.ZERO
+var grounded: bool = true
+var angle: float = 0.0
+var center: Vector2 = Vector2.ZERO
+## Mover id holding each grip, -1 = free. 1-grip items use only holders[0].
+var holders: Array[int] = [-1, -1]
+## The dragged end of a 2-grip item held by one mover.
+var free_end: Vector2 = Vector2.ZERO
+var free_end_vy: float = 0.0
+var integrity: float = 100.0
+var delivered: bool = false
+## 0..1, how hard the two holders are pulling apart.
+var tension: float = 0.0
+## True while one holder drags the free end along the floor.
+var dragging: bool = false
+var scrape_timer: float = 0.0
+
+
+func holder_count() -> int:
+	var n: int = 0
+	for h: int in holders:
+		if h >= 0:
+			n += 1
+	return n
+
+
+func is_held() -> bool:
+	return holder_count() > 0
+
+
+## Unit vector pointing "up" out of the item's top for a given tilt.
+static func up_vec(a: float) -> Vector2:
+	return Vector2(sin(a), -cos(a))
