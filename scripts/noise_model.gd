@@ -28,6 +28,8 @@ func configure(balance: GameBalance, house: HouseData, rng_seed: int = 0) -> voi
 	decay_per_sec = balance.noise_decay_per_sec
 	decay_delay = balance.noise_decay_delay
 	_house = house
+	if house != null:
+		decay_per_sec *= house.noise_decay_mul
 	_rng.seed = rng_seed if rng_seed != 0 else randi()
 	_creak_timer = house.first_creak_time if house != null else INF
 	level = 0.0

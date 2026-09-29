@@ -16,6 +16,8 @@ var simulated: bool = true
 var present: bool = true
 ## True while walking on a staircase (see WalkSurfaces for the 2.5D rule).
 var on_stairs: bool = false
+## Tool this mover brought (null = none).
+var tool: ToolData = null
 var item: ItemState = null
 var grip: int = -1
 var stun: float = 0.0

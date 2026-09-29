@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grandfather_clock"
+display_name = "Часы с боем"
+color = Color(0.4, 0.24, 0.14, 1)
+length = 50.0
+height = 140.0
+grips = 2
+speed_factor = 0.6
+carry_noise_per_sec = 2.0
+price = 500
+fragility = 1.4
+chime_noise = 14.0
+chime_interval_min = 25.0
+chime_interval_max = 45.0

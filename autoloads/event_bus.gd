@@ -17,7 +17,9 @@ signal item_delivered(item_id: int, value: int)
 signal grip_broken(item_id: int)
 
 # Noise. `amount` is how much the sound added; `loud` sounds reset decay and show a ring.
-signal noise_emitted(amount: float, position: Vector2, loud: bool)
+# `kind` (step, drag, impact, land, spill, chime, creak, bump, catch, voice) lets a
+# monster hear some sounds more than others (MonsterData.noise_multipliers).
+signal noise_emitted(amount: float, position: Vector2, loud: bool, kind: StringName)
 signal noise_changed(level: float)
 signal house_creaked(position: Vector2)
 

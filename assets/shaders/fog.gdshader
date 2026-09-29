@@ -11,6 +11,7 @@ uniform vec4 rooms[MAX_ROOMS];        // x, y, width, height
 uniform float room_lit[MAX_ROOMS];    // 1 = a player is inside
 uniform int room_count = 0;
 uniform vec2 lights[MAX_LIGHTS];      // player light centers
+uniform float light_scale[MAX_LIGHTS]; // per-player radius multiplier (flashlight)
 uniform float light_room[MAX_LIGHTS]; // room index each light belongs to
 uniform int light_count = 0;
 uniform float light_radius = 230.0;
@@ -33,7 +34,7 @@ void fragment() {
 				a = dim_lit;
 				for (int j = 0; j < light_count; j++) {
 					if (abs(light_room[j] - float(i)) < 0.5) {
-						float d = distance(world, lights[j]) / light_radius;
+						float d = distance(world, lights[j]) / (light_radius * max(light_scale[j], 0.01));
 						a = min(a, dim_lit * smoothstep(0.15, 1.0, d));
 					}
 				}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Catalog" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/catalog.gd" id="1"]
+[ext_resource type="Script" path="res://resources/classes/house_data.gd" id="2"]
+[ext_resource type="Script" path="res://resources/classes/tool_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/houses/family_house.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/houses/collector_attic.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/houses/mansion.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/tools/flashlight.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/tools/straps.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/tools/cart.tres" id="9"]
+[ext_resource type="Resource" path="res://resources/tools/rags.tres" id="10"]
+[ext_resource type="Resource" path="res://resources/tools/radio.tres" id="11"]
+
+[resource]
+script = ExtResource("1")
+houses = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+tools = Array[ExtResource("3")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11")])

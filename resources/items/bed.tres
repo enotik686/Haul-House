@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bed"
+display_name = "Кровать"
+color = Color(0.45, 0.5, 0.7, 1)
+length = 180.0
+height = 40.0
+grips = 2
+speed_factor = 0.72
+carry_noise_per_sec = 2.0
+price = 320
+fragility = 0.7
+

@@ -217,3 +217,90 @@ msgstr "On a shift: %s"
 
 msgid "Игра с друзьями"
 msgstr "Play with friends"
+
+msgid "Торшер"
+msgstr "Floor lamp"
+
+msgid "Стул"
+msgstr "Chair"
+
+msgid "Телевизор"
+msgstr "TV"
+
+msgid "Портрет с глазами"
+msgstr "Portrait with eyes"
+
+msgid "Холодильник"
+msgstr "Fridge"
+
+msgid "Комод"
+msgstr "Dresser"
+
+msgid "Кровать"
+msgstr "Bed"
+
+msgid "Аквариум"
+msgstr "Aquarium"
+
+msgid "Часы с боем"
+msgstr "Grandfather clock"
+
+msgid "%s пробили!"
+msgstr "The %s struck!"
+
+msgid "Фонарь"
+msgstr "Flashlight"
+
+msgid "Свет дальше. Но на свет идут."
+msgstr "You see farther. But light draws them in."
+
+msgid "Ремни"
+msgstr "Straps"
+
+msgid "Хватка держит дольше. Волочение громче."
+msgstr "The grip holds longer. Dragging is louder."
+
+msgid "Тележка"
+msgstr "Cart"
+
+msgid "Быстрее по ровному. По лестнице плохо и громко."
+msgstr "Faster on flat floors. Slow and loud on stairs."
+
+msgid "Тряпки на ноги"
+msgstr "Foot rags"
+
+msgid "Шаги тише. Идёшь медленнее."
+msgstr "Quieter steps. You walk slower."
+
+msgid "Рация"
+msgstr "Radio"
+
+msgid "Голос слышно на весь дом. И монстру тоже."
+msgstr "Your voice carries through the whole house. The monster hears it too."
+
+msgid "Скрипач"
+msgstr "The Fiddler"
+
+msgid "Хозяйка"
+msgstr "The Mistress"
+
+msgid "Чердак коллекционера"
+msgstr "The Collector's Attic"
+
+msgid "Особняк с оранжереей"
+msgstr "Mansion with a Conservatory"
+
+msgid "Обучающий дом. Тень идёт на любой шум."
+msgstr "Tutorial house. The Shadow follows any noise."
+
+msgid "Скрипач слышит голоса, а не шаги. Говорите шёпотом."
+msgstr "The Fiddler hears voices, not steps. Whisper."
+
+msgid "Хозяйка идёт на свет: с фонарём она найдёт вас быстрее. Эхо держит шум дольше."
+msgstr "The Mistress follows light: with a flashlight she finds you faster. The echo keeps noise around longer."
+
+msgid "рекорд $%d"
+msgstr "best $%d"
+
+msgid "Без инструмента"
+msgstr "No tool"

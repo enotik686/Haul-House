@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ToolData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/tool_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"radio"
+display_name = "Рация"
+description = "Голос слышно на весь дом. И монстру тоже."
+shop_price = 180
+voice_everywhere = true
+voice_noise_mul = 1.5
+voice_noise_min_per_sec = 2.0

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ToolData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/tool_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"flashlight"
+display_name = "Фонарь"
+description = "Свет дальше. Но на свет идут."
+shop_price = 150
+light_radius_mul = 1.6

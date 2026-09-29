@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mistress"
+display_name = "Хозяйка"
+light_attraction = 1.6
+base_speed = 34.0
+speed_per_noise = 1.05
+stun_time = 2.8
+fine = 40
+leave_time = 7.0

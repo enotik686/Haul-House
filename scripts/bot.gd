@@ -111,7 +111,7 @@ func _think_carrying(dt: float) -> void:
 		var at: Vector2 = body.pos + Vector2(0.0, -30.0)
 		_say("Ой!", 1.2)
 		events.append({"type": &"trip", "position": at})
-		events.append({"type": &"noise", "amount": data.trip_noise, "position": at, "loud": true})
+		events.append({"type": &"noise", "amount": data.trip_noise, "position": at, "loud": true, "kind": &"bump"})
 		return
 
 	var mate: MoverState = sim.movers[other]

@@ -21,10 +21,11 @@ var fall_limit_y: float = 1000.0
 var money: int = 0
 ## What happened during the last step(), for the scene layer. Each event is a
 ## Dictionary with "type" plus fields:
-##   noise: amount, position, loud      grab / release: item, mover, grip
+##   noise: amount, position, loud, kind   grab / release: item, mover, grip
 ##   thud: position, speed              scrape: position
 ##   damage: item, amount, integrity    grip_broken: item, position
 ##   delivered: item, value
+##   spill: item, position              chime: item, position
 ##   grab_request: mover, hold  (only without authority: ask the host to grab
 ##                  (hold = true) or release (hold = false); repeats are harmless)
 var events: Array[Dictionary] = []
@@ -33,6 +34,8 @@ var events: Array[Dictionary] = []
 ## poses the items they hold; everything else comes from host snapshots, and
 ## grab/release become `grab_request` events for the host.
 var authority: bool = true
+## Random timing of item specials (clock chimes). Seed it for repeatable tests.
+var rng := RandomNumberGenerator.new()
 
 
 func _init(p_balance: GameBalance, p_surfaces: WalkSurfaces) -> void:
@@ -56,6 +59,8 @@ func add_item(data: ItemData, floor_point: Vector2) -> ItemState:
 	it.data = data
 	it.base = floor_point
 	_layout_free(it)
+	if data.chime_noise > 0.0:
+		it.chime_timer = rng.randf_range(data.chime_interval_min, data.chime_interval_max)
 	items.append(it)
 	return it
 
@@ -77,6 +82,8 @@ func step(dt: float) -> void:
 			_pose_held(it, dt)
 		else:
 			_step_free(it, dt)
+		if authority:
+			_item_specials(it, dt)
 		if authority and not it.delivered and delivery_zone.has_point(it.center):
 			_deliver(it)
 
@@ -208,6 +215,8 @@ func _step_mover(m: MoverState, dt: float) -> void:
 		mul = m.item.data.speed_factor
 		if m.item.data.grips == 2 and m.item.holder_count() == 1:
 			mul *= balance.drag_speed_mul
+	if m.tool != null:
+		mul *= m.tool.speed_mul * (m.tool.stairs_speed_mul if m.on_stairs else 1.0)
 	m.speed_mul = mul
 
 	var dir: float = 0.0 if m.stun > 0.0 else clampf(m.move, -1.0, 1.0)
@@ -232,7 +241,7 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	var landing: float = walk_body(m, dt)
 
 	if landing > balance.carry_land_speed and m.item != null:
-		_noise(balance.carry_land_noise, m.pos, true)
+		_noise(balance.carry_land_noise, m.pos, true, &"land")
 	_step_noise(m, dt)
 
 
@@ -240,7 +249,8 @@ func _step_mover(m: MoverState, dt: float) -> void:
 func _step_noise(m: MoverState, dt: float) -> void:
 	if m.item != null and m.grounded and absf(m.vel.x) > balance.step_noise_min_speed:
 		var mul_stairs: float = balance.stairs_step_noise_mul if m.on_stairs else 1.0
-		_noise(m.item.data.carry_noise_per_sec * mul_stairs * dt, m.pos, false)
+		var mul_tool: float = m.tool.step_noise_mul if m.tool != null else 1.0
+		_noise(m.item.data.carry_noise_per_sec * mul_stairs * mul_tool * dt, m.pos, false, &"step")
 
 
 ## Keeps a body (mover or monster) on floors/stairs, applies gravity. Public so
@@ -332,7 +342,9 @@ func _pose_held(it: ItemState, dt: float) -> void:
 			m1.pos.x -= sx * excess * 0.5 * k
 			it.tension = clampf(excess / (ideal * 0.5), 0.0, 1.0)
 		# Past tension_break x ideal the grip tears and the item falls.
-		if authority and dist > ideal * balance.tension_break:
+		# Straps hold longer: the stronger tool of the two counts.
+		var grip_mul: float = maxf(_grip_mul(m0), _grip_mul(m1))
+		if authority and dist > ideal * balance.tension_break * grip_mul:
 			var at: Vector2 = it.center
 			release(m0)
 			release(m1)
@@ -376,7 +388,8 @@ func _pose_held(it: ItemState, dt: float) -> void:
 	it.vel = Vector2(holder.vel.x, 0.0)
 	if it.dragging and absf(holder.vel.x) > balance.drag_min_speed:
 		# Loud (resets decay) but small per step, so no ring.
-		_noise(balance.drag_noise_per_sec * dt, it.free_end, true)
+		var drag_mul: float = holder.tool.drag_noise_mul if holder.tool != null else 1.0
+		_noise(balance.drag_noise_per_sec * drag_mul * dt, it.free_end, true, &"drag")
 		it.scrape_timer -= dt
 		if it.scrape_timer <= 0.0:
 			it.scrape_timer = balance.scrape_interval
@@ -443,7 +456,7 @@ func _impact(it: ItemState, speed: float) -> void:
 	if speed < balance.impact_noise_speed:
 		return
 	var amount: float = minf(balance.impact_noise_max, (speed - balance.impact_noise_offset) / balance.impact_noise_div)
-	_noise(amount, it.center, true)
+	_noise(amount, it.center, true, &"impact")
 	events.append({"type": &"thud", "position": it.center, "speed": speed})
 	if speed > balance.impact_damage_speed:
 		_hurt(it, (speed - balance.impact_damage_speed) / balance.impact_damage_div)
@@ -470,10 +483,34 @@ func _deliver(it: ItemState) -> void:
 	events.append({"type": &"delivered", "item": it.id, "value": value})
 
 
-func _noise(amount: float, at: Vector2, loud: bool) -> void:
+func _noise(amount: float, at: Vector2, loud: bool, kind: StringName) -> void:
 	if amount <= 0.0 or not authority:
 		return
-	events.append({"type": &"noise", "amount": amount, "position": at, "loud": loud})
+	events.append({"type": &"noise", "amount": amount, "position": at, "loud": loud, "kind": kind})
+
+
+func _grip_mul(m: MoverState) -> float:
+	return m.tool.grip_break_mul if m.tool != null else 1.0
+
+
+## Item specials from ItemData: spilling when tilted (aquarium), chiming on its
+## own (a striking clock). Host/solo only.
+func _item_specials(it: ItemState, dt: float) -> void:
+	var d: ItemData = it.data
+	if d.tilt_noise_per_sec > 0.0 and absf(it.angle) > d.tilt_threshold:
+		_noise(d.tilt_noise_per_sec * dt, it.center, true, &"spill")
+		if d.tilt_damage_per_sec > 0.0:
+			it.integrity = maxf(0.0, it.integrity - d.tilt_damage_per_sec * dt)
+		it.scrape_timer -= dt
+		if it.scrape_timer <= 0.0:
+			it.scrape_timer = balance.scrape_interval
+			events.append({"type": &"spill", "item": it.id, "position": it.center})
+	if d.chime_noise > 0.0:
+		it.chime_timer -= dt
+		if it.chime_timer <= 0.0:
+			it.chime_timer = rng.randf_range(d.chime_interval_min, d.chime_interval_max)
+			_noise(d.chime_noise, it.center, true, &"chime")
+			events.append({"type": &"chime", "item": it.id, "position": it.center})
 
 
 ## True when a mover simulated here holds the item (a client poses those itself).

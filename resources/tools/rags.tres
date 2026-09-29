@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ToolData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/tool_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rags"
+display_name = "Тряпки на ноги"
+description = "Шаги тише. Идёшь медленнее."
+shop_price = 90
+step_noise_mul = 0.45
+speed_mul = 0.88

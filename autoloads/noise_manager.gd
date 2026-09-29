@@ -11,6 +11,8 @@ var level: float:
 var _active: bool = false
 var _shift_time: float = 0.0
 var _creak_points: PackedVector2Array = PackedVector2Array()
+## The current house's monster decides how loud each kind of sound is to it.
+var _monster: MonsterData
 
 
 func _ready() -> void:
@@ -23,6 +25,7 @@ func _ready() -> void:
 ## `creak_points` (house coordinates).
 func begin_shift(house: HouseData, creak_points: PackedVector2Array, rng_seed: int = 0) -> void:
 	model.configure(GameManager.balance, house, rng_seed)
+	_monster = house.monster if house != null else null
 	_creak_points = creak_points
 	_shift_time = 0.0
 	_active = true
@@ -53,13 +56,13 @@ func _physics_process(delta: float) -> void:
 		var i: int = model.pick(_creak_points.size())
 		var at: Vector2 = _creak_points[i] if i >= 0 else Vector2.ZERO
 		EventBus.house_creaked.emit(at)
-		EventBus.noise_emitted.emit(creak, at, true)
+		EventBus.noise_emitted.emit(creak, at, true, &"creak")
 	elif model.level != before:
 		EventBus.noise_changed.emit(model.level)
 
 
-func _on_noise_emitted(amount: float, _position: Vector2, loud: bool) -> void:
+func _on_noise_emitted(amount: float, _position: Vector2, loud: bool, kind: StringName) -> void:
 	if amount <= 0.0:
 		return
-	model.add(amount, loud)
+	model.add(amount * (_monster.hearing(kind) if _monster != null else 1.0), loud)
 	EventBus.noise_changed.emit(model.level)

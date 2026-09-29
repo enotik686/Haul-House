@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chair"
+display_name = "Стул"
+color = Color(0.55, 0.36, 0.22, 1)
+length = 40.0
+height = 44.0
+grips = 1
+speed_factor = 0.9
+carry_noise_per_sec = 0.7
+price = 50
+fragility = 0.8
+

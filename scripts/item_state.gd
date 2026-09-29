@@ -23,6 +23,8 @@ var tension: float = 0.0
 ## True while one holder drags the free end along the floor.
 var dragging: bool = false
 var scrape_timer: float = 0.0
+## Seconds until the next chime (items with ItemData.chime_noise).
+var chime_timer: float = 0.0
 
 
 func holder_count() -> int:

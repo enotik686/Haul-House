@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lamp"
+display_name = "Торшер"
+color = Color(0.93, 0.78, 0.45, 1)
+length = 30.0
+height = 70.0
+grips = 1
+speed_factor = 0.95
+carry_noise_per_sec = 0.5
+price = 60
+fragility = 1.8
+

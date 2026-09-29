@@ -80,6 +80,7 @@ func step(dt: float, noise: float) -> void:
 
 	var dir: int = 0
 	var climb: bool = false
+	var speed: float = data.chase_speed(noise)
 	if recoil > 0.0:
 		recoil -= dt
 		dir = dir_away
@@ -89,11 +90,14 @@ func step(dt: float, noise: float) -> void:
 			var step_info: Dictionary = nav.next_step(body.pos, body.on_stairs, target.pos, target.on_stairs)
 			dir = step_info["dir"]
 			climb = step_info["climb"]
+			# Some monsters are drawn to a flashlight.
+			if target.tool != null and target.tool.light_radius_mul > 1.0:
+				speed *= data.light_attraction
 
 	# Louder house, faster monster.
 	body.climb = climb
 	body.prev_x = body.pos.x
-	body.vel.x = dir * data.chase_speed(noise)
+	body.vel.x = dir * speed
 	if dir != 0:
 		body.face = dir
 	body.pos.x += body.vel.x * dt
@@ -138,4 +142,4 @@ func _catch(m: MoverState) -> void:
 	dir_away = -side
 	catches += 1
 	events.append({"type": &"caught", "mover": m.id, "position": m.pos, "fine": fine})
-	events.append({"type": &"noise", "amount": data.catch_noise, "position": m.pos, "loud": true})
+	events.append({"type": &"noise", "amount": data.catch_noise, "position": m.pos, "loud": true, "kind": &"catch"})

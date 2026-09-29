@@ -21,7 +21,7 @@ const MOVER_F: int = 9
 const ITEM_F: int = 11
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"woke", &"left", &"caught"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"woke", &"left", &"caught", &"chime"]
 
 var house: House
 var sim: CarrySim
@@ -38,6 +38,7 @@ var _snaps := SnapshotBuffer.new()
 ## Host: peer id -> SnapshotBuffer of that client's own mover.
 var _states: Dictionary[int, SnapshotBuffer] = {}
 var _pending_events: Array[Dictionary] = []
+var _tool_sent: bool = false
 
 
 func setup(p_house: House, peers: PackedInt32Array) -> void:
@@ -112,6 +113,11 @@ func post_step(delta: float) -> void:
 		for e: Dictionary in house.monster.events:
 			_queue_event(e)
 	else:
+		if not _tool_sent:
+			# Tell the host which tool we brought once (it applies the effects).
+			_tool_sent = true
+			var t: ToolData = sim.movers[local_index].tool
+			NetService.send(1, &"tool", {"id": t.id if t != null else &""}, true)
 		# Client: grab/release are requests to the host.
 		for e: Dictionary in sim.events:
 			if e["type"] == &"grab_request":
@@ -151,6 +157,9 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 		&"state":
 			if is_host and _states.has(from):
 				_states[from].push(data["t"], NetService.now(), data)
+		&"tool":
+			if is_host and mover_of.has(from):
+				sim.movers[mover_of[from]].tool = GameManager.catalog.tool_by_id(data["id"])
 		&"grab":
 			if is_host and mover_of.has(from):
 				sim.request_grab(sim.movers[mover_of[from]], data["hold"])
@@ -202,11 +211,14 @@ func _snapshot() -> Dictionary:
 			it.tension, it.free_end.x, it.free_end.y, float(it.dragging), float(it.delivered)])
 		ith.append(it.holders[0])
 		ith.append(it.holders[1])
+	var tools := PackedStringArray()
+	for m: MoverState in sim.movers:
+		tools.append(String(m.tool.id) if m.tool != null else "")
 	var mo: MoverState = house.monster.body
 	return {
 		"t": NetService.now(), "seats": seats, "m": mf, "mh": mh, "i": itf, "ih": ith,
 		"mo": PackedFloat32Array([float(house.monster.active), mo.pos.x, mo.pos.y, mo.face, float(mo.on_stairs)]),
-		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left,
+		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left, "tools": tools,
 	}
 
 
@@ -250,6 +262,9 @@ func _apply_snapshot(t: float) -> void:
 			_apply_mover(m, mf_a, mf_b, k, i * MOVER_F)
 			m.stun = mf_b[i * MOVER_F + 7]
 			m.present = mf_b[i * MOVER_F + 8] > 0.5
+		var tool_ids: PackedStringArray = latest["tools"]
+		if i != local_index and i < tool_ids.size():
+			m.tool = GameManager.catalog.tool_by_id(StringName(tool_ids[i]))
 		var item_id: int = mh[i * 2]
 		m.item = sim.items[item_id] if item_id >= 0 else null
 		m.grip = mh[i * 2 + 1]

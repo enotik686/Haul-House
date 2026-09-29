@@ -24,6 +24,18 @@ extends Resource
 ## Continuous noise per second of walking with the item (x stairs multiplier on stairs).
 @export var carry_noise_per_sec: float = 0.8
 
+@export_group("Special")
+## Noise per second while tilted past tilt_threshold radians (spills, rattles). 0 = none.
+@export var tilt_noise_per_sec: float = 0.0
+@export var tilt_threshold: float = 0.35
+## Integrity lost per second while tilted that far (water sloshing out).
+@export var tilt_damage_per_sec: float = 0.0
+## Makes a sound on its own every chime_interval_min..max seconds while in the
+## house (a striking clock). chime_noise 0 = never.
+@export var chime_noise: float = 0.0
+@export var chime_interval_min: float = 25.0
+@export var chime_interval_max: float = 45.0
+
 @export_group("Value")
 @export var price: int = 80
 ## Damage multiplier on impacts: 1.0 normal, >1 fragile, <1 soft.

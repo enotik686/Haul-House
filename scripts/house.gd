@@ -17,6 +17,8 @@ extends Node2D
 ##   AtticEyes           Marker2D, sleeping monster's eyes
 ##   Fog, Overlay (noise rings, monster eyes), Hints, Camera2D, Hud
 
+## Voice gain between two players who both carry a radio, anywhere in the house.
+const RADIO_GAIN: float = 0.85
 ## Player colors by seat: blue, red, yellow, violet (green is Bob's).
 const PLAYER_COLORS: Array[Color] = [Color(0.31, 0.63, 1.0), Color(1.0, 0.37, 0.43), Color(1.0, 0.82, 0.3), Color(0.72, 0.5, 1.0)]
 
@@ -89,12 +91,14 @@ func _ready() -> void:
 	for i: int in peers.size():
 		add_seat(peers.size() > 1)
 	player = sim.movers[0]
+	player.tool = GameManager.selected_tool
 	if NetService.is_online():
 		net = NetShift.new()
 		net.name = "NetShift"
 		add_child(net)
 		net.setup(self, peers)
 		player = sim.movers[net.local_index]
+		player.tool = GameManager.selected_tool
 		_hud.pause_tree = false
 	elif balance.bot != null:
 		var bob_body: MoverState = sim.add_mover(sim.respawn_point + Vector2(-45.0, 0.0))
@@ -137,6 +141,8 @@ func _ready() -> void:
 	else:
 		_hud.set_status(tr("A/D — идти   W — на лестницу   Пробел — прыжок   E — взять/отпустить   Esc — пауза"))
 	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
+	if not house.rule_text.is_empty():
+		_hud.toast(tr(house.rule_text), Hud.COL_LAMP)
 
 
 func _physics_process(delta: float) -> void:
@@ -167,6 +173,7 @@ func _physics_process(delta: float) -> void:
 		# Catches release items inside sim, so both lists go out after both steps.
 		dispatch(sim.events)
 		dispatch(monster.events)
+		_voice_noise(delta)
 	if bob != null:
 		dispatch(bob.events)
 	if net != null:
@@ -188,10 +195,12 @@ func _process(_delta: float) -> void:
 	_van_label.visible = player.item != null
 	# Every mover (Bob too) lights the room they stand in.
 	var feet: Array[Vector2] = []
+	var scales := PackedFloat32Array()
 	for m: MoverState in sim.movers:
 		if m.present:
 			feet.append(m.pos)
-	_fog.update_players(feet)
+			scales.append(m.tool.light_radius_mul if m.tool != null else 1.0)
+	_fog.update_players(feet, scales)
 	_update_voices()
 	if _bob_view != null:
 		_bob_view.bubble = tr(bob.bubble) if not bob.bubble.is_empty() else ""
@@ -209,6 +218,32 @@ func add_seat(named: bool = true) -> MoverState:
 	view.setup(m, PLAYER_COLORS[i % PLAYER_COLORS.size()], tr("Игрок %d") % (i + 1) if named else "")
 	_views.append(view)
 	return m
+
+
+func _has_radio(m: MoverState) -> bool:
+	return m.tool != null and m.tool.voice_everywhere
+
+
+## Host/solo: talking is a noise for monsters that hear voices (MonsterData.
+## voice_noise_per_sec), and always for a radio (ToolData.voice_noise_min_per_sec).
+func _voice_noise(delta: float) -> void:
+	if net == null:
+		return
+	for i: int in sim.movers.size():
+		var m: MoverState = sim.movers[i]
+		if not m.present:
+			continue
+		var level: float = VoiceService.local_level if m == player else 0.0
+		var peer: int = net.seats[i] if i < net.seats.size() else 0
+		if _voices.has(peer):
+			level = _voices[peer].level
+		if level <= 0.05:
+			continue
+		var rate: float = house.monster.voice_noise_per_sec * level
+		if m.tool != null:
+			rate = maxf(rate * m.tool.voice_noise_mul, m.tool.voice_noise_min_per_sec * level)
+		if rate > 0.0:
+			EventBus.noise_emitted.emit(rate * delta, m.pos, true, &"voice")
 
 
 ## Proximity voice for a remote player: plays at their mover (NetShift calls this).
@@ -233,6 +268,9 @@ func _update_voices() -> void:
 		var m: MoverState = s.mover
 		s.gain = VoiceMath.proximity_gain(player.pos, m.pos, my_room, _fog.room_of(m.pos),
 			b.voice_full_distance, b.voice_max_distance) if m.present else 0.0
+		# Two radios: heard across the whole house.
+		if m.present and _has_radio(m) and _has_radio(player):
+			s.gain = maxf(s.gain, RADIO_GAIN)
 		_views[m.id].talking = s.level if s.gain > 0.0 else 0.0
 	_views[player.id].talking = VoiceService.local_level if net != null else 0.0
 
@@ -294,7 +332,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 	for e: Dictionary in events:
 		match e["type"]:
 			&"noise":
-				EventBus.noise_emitted.emit(e["amount"], e["position"], e["loud"])
+				EventBus.noise_emitted.emit(e["amount"], e["position"], e["loud"], e.get("kind", &"impact"))
 			&"grab":
 				EventBus.item_grabbed.emit(e["item"], e["mover"], e["grip"])
 			&"release":
@@ -310,6 +348,8 @@ func dispatch(events: Array[Dictionary]) -> void:
 				EventBus.item_delivered.emit(e["item"], e["value"])
 				EventBus.money_changed.emit(sim.money)
 				_hud.toast(tr("%s в фургоне  +$%d") % [tr(it.data.display_name), e["value"]], Hud.COL_OK)
+			&"chime":
+				_hud.toast(tr("%s пробили!") % tr(sim.items[e["item"]].data.display_name), Hud.COL_LAMP)
 			&"woke":
 				EventBus.monster_woke.emit(e["position"])
 				_hud.toast(tr("Дом проснулся. Что-то идёт на шум."), Hud.COL_DANGER)
@@ -439,7 +479,7 @@ func _markers(path: NodePath) -> PackedVector2Array:
 
 
 ## Every loud sound shows a ring, so players see who gave them away.
-func _on_noise_emitted(amount: float, at: Vector2, loud: bool) -> void:
+func _on_noise_emitted(amount: float, at: Vector2, loud: bool, _kind: StringName) -> void:
 	if not loud or amount < GameManager.balance.ring_min_noise:
 		return
 	var ring := NoiseRing.new()

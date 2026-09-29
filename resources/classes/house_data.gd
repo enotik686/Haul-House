@@ -10,6 +10,10 @@ extends Resource
 
 @export_group("Shift")
 @export var shift_duration: float = 200.0
+## Russian message id shown at the start of the shift: this house's rule.
+@export_multiline var rule_text: String = ""
+## Noise decays this much faster (or slower) here.
+@export var noise_decay_mul: float = 1.0
 
 @export_group("Items")
 ## Items placed in the house; item_positions[i] is the floor point of items[i].

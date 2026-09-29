@@ -5,11 +5,18 @@ extends Node
 enum State { MENU, SHIFT, RESULTS }
 
 const BALANCE_PATH: String = "res://resources/balance.tres"
+const CATALOG_PATH: String = "res://resources/catalog.tres"
 const MAIN_MENU_SCENE: String = "res://scenes/main_menu/main_menu.tscn"
 const RESULTS_SCENE: String = "res://scenes/results/results.tscn"
 const LOBBY_SCENE: String = "res://scenes/lobby/lobby.tscn"
 
 var balance: GameBalance
+## Houses and tools on offer.
+var catalog: Catalog
+## Tool the local player brings into the next shift (null = none).
+var selected_tool: ToolData
+## House picked in the menu (solo Play and the host's network start).
+var selected_house: HouseData
 var state: State = State.MENU
 var current_house: HouseData
 var last_result: ShiftResult
@@ -21,6 +28,9 @@ var seats: PackedInt32Array = PackedInt32Array()
 func _ready() -> void:
 	balance = load(BALANCE_PATH) as GameBalance
 	assert(balance != null, "GameBalance missing at " + BALANCE_PATH)
+	catalog = load(CATALOG_PATH) as Catalog
+	assert(catalog != null, "Catalog missing at " + CATALOG_PATH)
+	selected_house = catalog.houses[0]
 	EventBus.shift_ended.connect(_on_shift_ended)
 	NetService.received.connect(_on_net_received)
 	EventBus.net_closed.connect(_on_net_closed)

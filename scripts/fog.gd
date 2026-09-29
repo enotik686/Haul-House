@@ -50,8 +50,9 @@ func is_visible_at(feet: Vector2) -> bool:
 	return r < 0 or lit[r] == 1
 
 
-## Lights follow the players; rooms with a player become lit.
-func update_players(feet_points: Array[Vector2]) -> void:
+## Lights follow the players; rooms with a player become lit. `scales` are
+## per-player light radius multipliers (a flashlight), 1.0 if omitted.
+func update_players(feet_points: Array[Vector2], scales: PackedFloat32Array = PackedFloat32Array()) -> void:
 	lit.fill(0)
 	var centers := PackedVector2Array()
 	var light_rooms := PackedFloat32Array()
@@ -65,11 +66,15 @@ func update_players(feet_points: Array[Vector2]) -> void:
 	for v: int in lit:
 		lit_f.append(float(v))
 	lit_f.resize(MAX_ROOMS)
+	var sc := PackedFloat32Array()
+	for i: int in MAX_LIGHTS:
+		sc.append(scales[i] if i < scales.size() else 1.0)
 	centers.resize(MAX_LIGHTS)
 	light_rooms.resize(MAX_LIGHTS)
 	var mat := material as ShaderMaterial
 	mat.set_shader_parameter(&"room_lit", lit_f)
 	mat.set_shader_parameter(&"lights", centers)
+	mat.set_shader_parameter(&"light_scale", sc)
 	mat.set_shader_parameter(&"light_room", light_rooms)
 	mat.set_shader_parameter(&"light_count", mini(feet_points.size(), MAX_LIGHTS))
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dresser"
+display_name = "Комод"
+color = Color(0.47, 0.3, 0.2, 1)
+length = 110.0
+height = 70.0
+grips = 2
+speed_factor = 0.66
+carry_noise_per_sec = 2.2
+price = 280
+fragility = 1.0
+

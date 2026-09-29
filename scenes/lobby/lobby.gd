@@ -4,7 +4,6 @@ extends Control
 ## Without Steam (or for the local test): host or join by address, with an
 ## artificial latency. The host starts the shift for everyone.
 
-const HOUSE_PATH: String = "res://resources/houses/family_house.tres"
 ## One-way latency presets, ms. Jitter is a fifth of the latency.
 const LATENCIES: Array[int] = [0, 50, 100, 150, 200]
 
@@ -126,4 +125,4 @@ func _refresh() -> void:
 
 
 func _on_start() -> void:
-	GameManager.start_net_shift(load(HOUSE_PATH) as HouseData)
+	GameManager.start_net_shift(GameManager.selected_house)
