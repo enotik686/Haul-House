@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ope0rdxlroeg"
-path="res://.godot/imported/Casual_Hoodie.gltf-6871835ae295597bf28ea308cbef78ae.scn"
+uid="uid://dkvqxhv6yx2ax"
+path="res://.godot/imported/Rogue_Hooded.glb-835db8486751cbb5d6393b32a9e2502c.scn"
 
 [deps]
 
-source_file="res://assets/models/people/Casual_Hoodie.gltf"
-dest_files=["res://.godot/imported/Casual_Hoodie.gltf-6871835ae295597bf28ea308cbef78ae.scn"]
+source_file="res://assets/models/kaykit/Rogue_Hooded.glb"
+dest_files=["res://.godot/imported/Rogue_Hooded.glb-835db8486751cbb5d6393b32a9e2502c.scn"]
 
 [params]
 

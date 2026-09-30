@@ -1,7 +1,7 @@
 class_name Character3D
 extends Node3D
-## A mover as a cartoon adult: a Quaternius Ultimate Modular character (CC0,
-## PeopleModel; the outfit's "look" picks which one) with the shirt and trousers
+## A mover as a chunky cartoon figure: a KayKit character (CC0, PeopleModel;
+## the outfit's "look" picks which one) with the shirt and trousers
 ## in the outfit colours, hats and glasses on the head bone and hood / tie /
 ## skirt on the chest bone. Follows a
 ## MoverState: idle, walk, sprint, jump, fall, carry (arms from the kit's
@@ -10,9 +10,6 @@ extends Node3D
 
 ## Turn towards the walking direction, but keep the face a bit to the camera.
 const FACE_ANGLE: float = 36.0
-## The Quaternius people are ~1.85 m tall; movers stand ~0.85 m, so a storey
-## (~2 m) reads as a roomy room around them.
-const MODEL_SCALE: float = 0.46
 const DEFAULT_LOOK: String = "male-a"
 ## Ground speed (m/s) at which walk and sprint play at normal speed, and the
 ## speed from which the figure sprints.
@@ -143,7 +140,7 @@ func _build() -> void:
 
 
 ## Loads the figure for a look ("male-a" ... "female-f" -> PeopleModel.LOOKS:
-## a Quaternius Ultimate Modular character, CC0): own per-surface materials
+## a KayKit character, CC0): own per-surface materials
 ## (toon; the shirt and trousers take the outfit colours in _dress), the
 ## animation player driven by hand with the kit's clips under the names this
 ## script uses, a computed carry pose, and the head / torso spaces for hats,
@@ -157,7 +154,7 @@ func _load_look(look: String) -> void:
 	if _model != null:
 		_model.queue_free()
 	_model = PeopleModel.instantiate(look)
-	_model.scale = Vector3.ONE * MODEL_SCALE
+	_model.scale = Vector3.ONE * PeopleModel.scale_for(_model)
 	_body.add_child(_model)
 	_parts = PeopleModel.dress_parts(_model)
 	_skel = _model.find_children("*", "Skeleton3D", true, false)[0]

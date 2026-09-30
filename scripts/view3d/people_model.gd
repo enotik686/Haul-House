@@ -1,91 +1,115 @@
 class_name PeopleModel
 extends RefCounted
-## The movers' bodies: Quaternius Ultimate Modular Men / Women (CC0,
-## assets/models/people, glTF, one 62-bone humanoid rig, T-pose, ~1.85 m,
-## 24 clips). Adult cartoon people in the "cartoon suburbia" look (close to
-## Neighbors: Suburban Warfare). Helpers for Character3D: which file a look is,
-## per-instance materials split into shirt / trousers / the rest, the kit's
-## clips under the names Character3D plays, a carry pose computed from the
-## bones, and where the head and chest are for outfit pieces.
+## The movers' bodies: KayKit Adventurers (Kay Lousberg, CC0,
+## assets/models/kaykit, glb + palette texture, one shared rig, 76 clips): the
+## chunky cartoon KayKit look the owner picked (KayKit Series 5 style). Their
+## weapons, helmets, hats and capes are hidden; the clothes take the outfit
+## colours through kaykit_cloth.gdshader (skin and faces stay). Helpers for
+## Character3D: which file a look is, the scale for the house, materials split
+## into shirt / trousers, the kit's clips under the names Character3D plays, a
+## carry pose computed from the bones, and where the head and chest are for
+## outfit pieces. Another KayKit character on the same rig (e.g. from a paid
+## KayKit pack) only needs a line in LOOKS.
 
-const DIR: String = "res://assets/models/people/"
-## Outfit look style -> model file (the look ids stayed from the Kenney kit).
+const DIR: String = "res://assets/models/kaykit/"
+## Outfit look style -> model file (the look ids stayed from the first kit;
+## the outfit colours make the difference between two looks on one body).
 const LOOKS: Dictionary = {
-	"male-a": "Casual_2", "male-b": "Casual_Hoodie", "male-c": "Suit",
-	"male-d": "Worker", "male-e": "Farmer", "male-f": "Beach",
-	"female-a": "Woman_Casual", "female-b": "Woman_Formal", "female-c": "Woman_Soldier",
-	"female-d": "Woman_Witch", "female-e": "Punk", "female-f": "Adventurer",
+	"male-a": "Rogue", "male-b": "Barbarian", "male-c": "Knight",
+	"male-d": "Barbarian", "male-e": "Mage", "male-f": "Rogue_Hooded",
+	"female-a": "Rogue_Hooded", "female-b": "Mage", "female-c": "Knight",
+	"female-d": "Rogue", "female-e": "Barbarian", "female-f": "Mage",
 }
-## Meshes kept (a character file also has props such as a pistol).
-const PARTS: PackedStringArray = ["_Body", "_Legs", "_Feet", "_Head"]
-const HEAD: String = "Head"
-const TORSO: String = "Chest"
-const UPPER_ARMS: PackedStringArray = ["UpperArm.L", "UpperArm.R"]
-const LOWER_ARMS: PackedStringArray = ["LowerArm.L", "LowerArm.R"]
+## Movers stand this tall in the house (m): a storey (~2 m) reads as roomy.
+const HEIGHT: float = 0.85
+## Mesh name endings: kept body parts; everything else (weapons in the hand
+## slots, hats, helmets, capes) is hidden.
+const TOP_PARTS: PackedStringArray = ["_Body", "_ArmLeft", "_ArmRight"]
+const BOTTOM_PARTS: PackedStringArray = ["_LegLeft", "_LegRight"]
+const HEAD_PART: String = "_Head"
+const HEAD: String = "head"
+const TORSO: String = "chest"
+const UPPER_ARMS: PackedStringArray = ["upperarm.l", "upperarm.r"]
+const LOWER_ARMS: PackedStringArray = ["lowerarm.l", "lowerarm.r"]
 ## Character3D's clip names -> the kit's.
 const CLIPS: Dictionary = {
-	"idle": "Idle", "walk": "Walk", "sprint": "Run", "jump": "Idle_Neutral",
-	"fall": "HitRecieve", "die": "Death", "holding-both": "Idle",
-	"interact-right": "Interact", "holding-right-shoot": "Idle_Gun_Pointing",
-	"interact-left": "Wave", "emote-yes": "Wave", "emote-no": "HitRecieve_2",
-	"attack-kick-right": "Punch_Right",
+	"idle": "Idle", "walk": "Walking_A", "sprint": "Running_A", "jump": "Jump_Idle",
+	"fall": "Jump_Idle", "die": "Death_A", "holding-both": "Idle",
+	"interact-right": "Interact", "holding-right-shoot": "1H_Ranged_Aiming",
+	"interact-left": "Cheer", "emote-yes": "Use_Item", "emote-no": "Hit_B",
+	"attack-kick-right": "Spellcasting",
 }
-const LOOPED: PackedStringArray = ["idle", "walk", "sprint", "attack-kick-right"]
-## Cartoon proportions on the adult rig: a bigger head and big hands (final looks; children are divided by their parent's, see
-## CharacterModel.caricature_pose).
+const LOOPED: PackedStringArray = ["idle", "walk", "sprint", "fall", "attack-kick-right"]
+## A bigger head and hands on top of the kit's own chunky proportions (final
+## looks; children are divided by their parent's, see CharacterModel.caricature_pose).
 const CARICATURE: Dictionary = {
-	"Head": Vector3(1.18, 1.18, 1.18),
-	"Wrist.L": Vector3(1.3, 1.3, 1.3),
-	"Wrist.R": Vector3(1.3, 1.3, 1.3),
+	"hand.l": Vector3(1.2, 1.2, 1.2),
+	"hand.r": Vector3(1.2, 1.2, 1.2),
 }
-## Model units: the chest box the torso pieces map onto (around the Chest bone).
-const CHEST_HALF := Vector3(0.2, 0.22, 0.14)
-const CHEST_OFFSET := Vector3(0.0, 0.08, 0.0)
+## Model units: the chest box the torso pieces map onto (around the chest bone).
+const CHEST_HALF := Vector3(0.38, 0.4, 0.3)
+const CHEST_OFFSET := Vector3(0.0, 0.2, 0.0)
+
+const CLOTH: Shader = preload("res://assets/shaders/kaykit_cloth.gdshader")
 
 
 static func instantiate(look: String) -> Node3D:
-	return (load(DIR + String(LOOKS.get(look, LOOKS["male-a"])) + ".gltf") as PackedScene).instantiate()
+	return (load(DIR + String(LOOKS.get(look, LOOKS["male-a"])) + ".glb") as PackedScene).instantiate()
 
 
-## Hides props and gives every surface its own toon material. Returns
-## {"top": [mats], "bottom": [mats]}: the body's clothing surfaces (skin kept)
-## and the legs' first surface.
-static func dress_parts(model: Node3D) -> Dictionary:
-	var top: Array[StandardMaterial3D] = []
-	var bottom: Array[StandardMaterial3D] = []
+## Uniform scale that makes the (visible) figure HEIGHT tall.
+static func scale_for(model: Node3D) -> float:
+	var top: float = 0.0
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
-		var part: String = ""
-		for p: String in PARTS:
-			if String(mi.name).ends_with(p):
-				part = p
-		if part.is_empty():
+		if mi.visible and _kept(String(mi.name)):
+			top = maxf(top, mi.get_aabb().end.y)
+	return HEIGHT / top if top > 0.0 else 0.35
+
+
+static func _kept(mesh_name: String) -> bool:
+	for p: String in TOP_PARTS + BOTTOM_PARTS:
+		if mesh_name.ends_with(p):
+			return true
+	return mesh_name.ends_with(HEAD_PART)
+
+
+## Hides props, gives the head a toon copy of its material and the clothes a
+## recolouring material. Returns {"top": [mats], "bottom": [mats]}.
+static func dress_parts(model: Node3D) -> Dictionary:
+	var top: Array[ShaderMaterial] = []
+	var bottom: Array[ShaderMaterial] = []
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		var mesh_name: String = String(mi.name)
+		if not _kept(mesh_name):
 			mi.visible = false
 			continue
-		for s: int in mi.mesh.get_surface_count():
-			var src: Material = mi.mesh.surface_get_material(s)
-			var m: StandardMaterial3D = (src.duplicate() as StandardMaterial3D) if src is StandardMaterial3D else StandardMaterial3D.new()
-			View3D.toon(m)
-			m.roughness = 0.9
-			m.metallic = 0.0
-			mi.set_surface_override_material(s, m)
-			var skin: bool = src != null and src.resource_name.to_lower().begins_with("skin")
-			if part == "_Body" and not skin:
-				top.append(m)
-			elif part == "_Legs" and not skin and bottom.is_empty():
-				bottom.append(m)
+		var src: Material = mi.get_active_material(0)
+		var tex: Texture2D = (src as BaseMaterial3D).albedo_texture if src is BaseMaterial3D else null
+		if mesh_name.ends_with(HEAD_PART):
+			var head: StandardMaterial3D = (src.duplicate() as StandardMaterial3D) if src is StandardMaterial3D else StandardMaterial3D.new()
+			View3D.toon(head)
+			mi.material_override = head
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = CLOTH
+		m.set_shader_parameter(&"albedo_tex", tex)
+		mi.material_override = m
+		var is_top: bool = false
+		for p: String in TOP_PARTS:
+			if mesh_name.ends_with(p):
+				is_top = true
+		(top if is_top else bottom).append(m)
 	return {"top": top, "bottom": bottom}
 
 
-## The shirt: its biggest cloth surface (the first) in the top colour, a second
-## one (tie, vest, collar) in the second colour; trousers in the bottom colour.
-static func recolor(parts: Dictionary, top: Color, top2: Color, bottom: Color, _bottom2: Color) -> void:
-	var tops: Array = parts.get("top", [])
-	for i: int in tops.size():
-		if i <= 1:
-			(tops[i] as StandardMaterial3D).albedo_color = top if i == 0 else top2
-	for m: StandardMaterial3D in parts.get("bottom", []):
-		m.albedo_color = bottom
+## The shirt and sleeves in the top colour, the trousers in the bottom's.
+static func recolor(parts: Dictionary, top: Color, _top2: Color, bottom: Color, _bottom2: Color) -> void:
+	for m: ShaderMaterial in parts.get("top", []):
+		m.set_shader_parameter(&"cloth", top)
+	for m: ShaderMaterial in parts.get("bottom", []):
+		m.set_shader_parameter(&"cloth", bottom)
 
 
 ## Adds the names Character3D plays to the player's library (once per shared
@@ -105,22 +129,19 @@ static func alias_animations(ap: AnimationPlayer) -> void:
 			lib.get_animation(name).loop_mode = Animation.LOOP_LINEAR
 
 
-## Rotations (local, for UPPER_ARMS then LOWER_ARMS) that hold both arms out
-## forward and a bit down, as if carrying a box, computed from the rest pose:
-## each bone is turned so it points from itself to where it should.
+## Rotations (local, for UPPER_ARMS) that hold both arms out forward and a bit
+## down, as if carrying a box, computed from the rest pose: each upper arm is
+## turned so it points from itself to where it should.
 static func hold_pose(skel: Skeleton3D) -> Array[Quaternion]:
 	var out: Array[Quaternion] = []
 	for i: int in 2:
-		var side: float = 1.0 if i == 0 else -1.0
 		var b: int = skel.find_bone(UPPER_ARMS[i])
 		var c: int = skel.find_bone(LOWER_ARMS[i])
 		if b < 0 or c < 0:
 			out.append(Quaternion.IDENTITY)
 			continue
-		# Which way is "left" on this rig: the side the left arm sticks out.
-		var sx: float = signf(skel.get_bone_global_rest(c).origin.x - skel.get_bone_global_rest(b).origin.x)
-		side = sx if sx != 0.0 else side
-		out.append(_aim(skel, b, c, Vector3(side * 0.28, -0.42, 1.0)))
+		var side: float = signf(skel.get_bone_global_rest(c).origin.x - skel.get_bone_global_rest(b).origin.x)
+		out.append(_aim(skel, b, c, Vector3(side * 0.3, -0.35, 1.0)))
 	return out
 
 
@@ -142,17 +163,12 @@ static func spaces(model: Node3D, skel: Skeleton3D, old_head: Vector3, old_r: fl
 	var head_box := AABB()
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
-		if String(mi.name).ends_with("_Head"):
+		if String(mi.name).ends_with(HEAD_PART):
 			head_box = mi.get_aabb()
-	var hb: int = skel.find_bone(HEAD)
-	var tb: int = skel.find_bone(TORSO)
-	var head_rest: Transform3D = skel.get_bone_global_rest(hb)
-	var torso_rest: Transform3D = skel.get_bone_global_rest(tb)
-	# The skull without the hair's height: a sphere fitted to the box width.
+	var head_rest: Transform3D = skel.get_bone_global_rest(skel.find_bone(HEAD))
+	var torso_rest: Transform3D = skel.get_bone_global_rest(skel.find_bone(TORSO))
 	var hs: Vector3 = Vector3.ONE * (minf(head_box.size.x, head_box.size.z) * 0.5 / old_r)
-	var center: Vector3 = head_box.get_center() - Vector3(0.0, head_box.size.y * 0.08, 0.0)
-	var head_in_model := Transform3D(Basis.from_scale(hs), center - old_head * hs)
+	var head_in_model := Transform3D(Basis.from_scale(hs), head_box.get_center() - old_head * hs)
 	var ts: Vector3 = CHEST_HALF / old_torso_half
-	var chest: Vector3 = torso_rest.origin + CHEST_OFFSET
-	var torso_in_model := Transform3D(Basis.from_scale(ts), chest - old_torso * ts)
+	var torso_in_model := Transform3D(Basis.from_scale(ts), torso_rest.origin + CHEST_OFFSET - old_torso * ts)
 	return {"head": head_rest.affine_inverse() * head_in_model, "torso": torso_rest.affine_inverse() * torso_in_model}

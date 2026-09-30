@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://chum5tglke5ka"
-path="res://.godot/imported/Woman_Formal.gltf-5eba59b90b2e4f2833a2e21ee8b8011b.scn"
+uid="uid://ph365fb66fvh"
+path="res://.godot/imported/Mage.glb-e8249f789121342ac26fbef5c9e3fbc8.scn"
 
 [deps]
 
-source_file="res://assets/models/people/Woman_Formal.gltf"
-dest_files=["res://.godot/imported/Woman_Formal.gltf-5eba59b90b2e4f2833a2e21ee8b8011b.scn"]
+source_file="res://assets/models/kaykit/Mage.glb"
+dest_files=["res://.godot/imported/Mage.glb-e8249f789121342ac26fbef5c9e3fbc8.scn"]
 
 [params]
 

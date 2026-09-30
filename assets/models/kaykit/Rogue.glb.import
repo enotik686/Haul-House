@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bi4rg6hn2e87p"
-path="res://.godot/imported/Woman_Casual.gltf-f529a8b426a1a219ec3177af937229d5.scn"
+uid="uid://dcttuge6e2sqx"
+path="res://.godot/imported/Rogue.glb-d2e841f31eefb7f13f77cf950426c1b0.scn"
 
 [deps]
 
-source_file="res://assets/models/people/Woman_Casual.gltf"
-dest_files=["res://.godot/imported/Woman_Casual.gltf-f529a8b426a1a219ec3177af937229d5.scn"]
+source_file="res://assets/models/kaykit/Rogue.glb"
+dest_files=["res://.godot/imported/Rogue.glb-d2e841f31eefb7f13f77cf950426c1b0.scn"]
 
 [params]
 

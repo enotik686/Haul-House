@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c2rjymvm8br4w"
-path="res://.godot/imported/Woman_Witch.gltf-a27959eb3182424394758f272afd93f2.scn"
+uid="uid://b22dbqa6t03pk"
+path="res://.godot/imported/Knight.glb-a1261179e0caef0ff90aa2d088fd9d6c.scn"
 
 [deps]
 
-source_file="res://assets/models/people/Woman_Witch.gltf"
-dest_files=["res://.godot/imported/Woman_Witch.gltf-a27959eb3182424394758f272afd93f2.scn"]
+source_file="res://assets/models/kaykit/Knight.glb"
+dest_files=["res://.godot/imported/Knight.glb-a1261179e0caef0ff90aa2d088fd9d6c.scn"]
 
 [params]
 

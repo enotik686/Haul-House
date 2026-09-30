@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dpjf81bf5dky5"
-path="res://.godot/imported/Beach.gltf-43ec3a4eb8ee9ffa03a9e7230d5fc9e5.scn"
+uid="uid://bd6cc5t4rmk8p"
+path="res://.godot/imported/Barbarian.glb-eb84f72db31459631d38b2bf3d5c3b8c.scn"
 
 [deps]
 
-source_file="res://assets/models/people/Beach.gltf"
-dest_files=["res://.godot/imported/Beach.gltf-43ec3a4eb8ee9ffa03a9e7230d5fc9e5.scn"]
+source_file="res://assets/models/kaykit/Barbarian.glb"
+dest_files=["res://.godot/imported/Barbarian.glb-eb84f72db31459631d38b2bf3d5c3b8c.scn"]
 
 [params]
 
