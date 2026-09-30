@@ -128,6 +128,7 @@ var wake_drop: float = 0.0
 var _wakes_total: int = 0
 ## Monster speed at the start of this shift (later weeks are harder).
 var _base_rage: float = 1.0
+var _week_line: String = ""
 ## The final rush before dawn: 0 = not yet, 1 = warned, 2 = on.
 var rush: int = 0
 ## Rooms whose lamp flickers (an ambush is coming out there): room -> seconds.
@@ -258,13 +259,17 @@ func _ready() -> void:
 	else:
 		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   T — эмоции   F8 — клип   Esc — пауза"))
 	_controls_status = _hud.status_text()
-	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
+	# Later weeks say how much harder it got instead of the plain opener.
+	if _week_line.is_empty():
+		_start_toast(tr("Вывезите всё до рассвета. Тихо!"))
+	else:
+		_start_toast(_week_line, Hud.COL_LAMP)
 	if GameManager.selected_order != null:
-		_hud.toast(tr("Заказ клиента: %s (+$%d)") % [tr(GameManager.selected_order.text), GameManager.selected_order.bonus], Hud.COL_OK)
+		_start_toast(tr("Заказ клиента: %s (+$%d)") % [tr(GameManager.selected_order.text), GameManager.selected_order.bonus], Hud.COL_OK)
 	if not house.rule_text.is_empty():
-		_hud.toast(tr(house.rule_text), Hud.COL_LAMP)
+		_start_toast(tr(house.rule_text), Hud.COL_LAMP)
 	if bob != null:
-		_hud.toast(tr("Боб ходит медленно: сбавь темп колёсиком мыши, иначе его угол упадёт"), Hud.COL_MUTE)
+		_start_toast(tr("Боб ходит медленно: сбавь темп колёсиком мыши, иначе его угол упадёт"), Hud.COL_MUTE)
 	music = MusicDirector.new()
 	music.name = "Music"
 	add_child(music)
@@ -273,6 +278,7 @@ func _ready() -> void:
 	if not GameManager.skip_intro:
 		_start_intro()
 	GameManager.skip_intro = false
+	_opening = false
 
 
 ## The shift intro: the camera flies around the house as its windows go dark,
@@ -445,6 +451,7 @@ func _process(delta: float) -> void:
 	_update_hints()
 	_helper_marks()
 	_separate_views()
+	_flush_start_toasts()
 	_refresh_hud()
 
 
@@ -1988,7 +1995,7 @@ func _week_difficulty() -> void:
 	wake_drop = minf(b.week_wake_drop_max, b.week_wake_drop * weeks)
 	_base_rage = 1.0 + b.week_rage * weeks
 	if weeks > 0 and replay_clip.is_empty():
-		_hud.toast(tr("Неделя %d: дома чутче (порог %d), монстры злее") % [weeks + 1, roundi(house.monster.wake_noise - wake_drop)], Hud.COL_LAMP)
+		_week_line = tr("Неделя %d: дома чутче (порог %d), монстры злее") % [weeks + 1, roundi(house.monster.wake_noise - wake_drop)]
 	for ms: MonsterSim in monsters:
 		ms.rage = _base_rage
 
@@ -2011,3 +2018,25 @@ func _separate_views() -> void:
 				continue
 			if absf(a.pos.x - b.pos.x) < 26.0 and absf(a.pos.y - b.pos.y) < 20.0 and absf(a.depth - b.depth) < 0.2:
 				all[j].nudge_z = minf(0.22, all[j].nudge_z + get_process_delta_time() * 1.5)
+
+
+## The shift's opening lines wait for the intro to end (they would cover the
+## title card).
+var _pending_toasts: Array[Array] = []
+## True while _ready runs (before the intro starts).
+var _opening: bool = true
+
+func _start_toast(text: String, color: Color = Hud.COL_INK) -> void:
+	# (During _ready the intro has not started yet: skip_intro says if it will.)
+	if (director != null and director.intro_active()) or (_opening and not GameManager.skip_intro and replay_clip.is_empty()):
+		_pending_toasts.append([text, color])
+	else:
+		_hud.toast(text, color)
+
+
+func _flush_start_toasts() -> void:
+	if _pending_toasts.is_empty() or director.intro_active():
+		return
+	for t: Array in _pending_toasts:
+		_hud.toast(t[0], t[1])
+	_pending_toasts.clear()
