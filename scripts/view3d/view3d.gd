@@ -80,3 +80,63 @@ static func box(parent: Node3D, from: Vector3, to: Vector3, material: Material) 
 	mi.position = (from + to) * 0.5
 	parent.add_child(mi)
 	return mi
+
+
+static var _outlines: Dictionary[String, ShaderMaterial] = {}
+
+
+## The shared outline material for a colour and width (see outline.gdshader).
+static func outline(c: Color, width: float = 0.012, energy: float = 1.0) -> ShaderMaterial:
+	var key: String = "%s/%.4f/%.2f" % [c.to_html(), width, energy]
+	if not _outlines.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://assets/shaders/outline.gdshader")
+		m.set_shader_parameter(&"color", c)
+		m.set_shader_parameter(&"width", width)
+		m.set_shader_parameter(&"energy", energy)
+		_outlines[key] = m
+	return _outlines[key]
+
+
+## The meshes under root that get an outline: skips see-through ones (glass,
+## eyes, veils) and tiny face details (their hull would ring the face).
+## allow_alpha: keep meshes that are opaque but use alpha only to fade in
+## (monster bodies).
+static func outline_targets(root: Node, min_size: float = 0.07, allow_alpha: bool = false) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.is_queued_for_deletion() or mi.mesh == null or mi.get_aabb().get_longest_axis_size() * _scale_of(mi) < min_size:
+			continue
+		var m: Material = mi.material_override if mi.material_override != null else mi.get_active_material(0)
+		if m is BaseMaterial3D:
+			var bm: BaseMaterial3D = m
+			if bm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or bm.albedo_color.a < 0.99 \
+					or (not allow_alpha and bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED):
+				continue
+		out.append(mi)
+	return out
+
+
+## Sets (or clears, with null) the outline on the given meshes.
+static func set_outline(targets: Array[MeshInstance3D], m: Material) -> void:
+	for mi: MeshInstance3D in targets:
+		if is_instance_valid(mi):
+			mi.material_overlay = m
+
+
+## World scale of a node (largest axis), for size checks before it is in the tree.
+static func _scale_of(n: Node3D) -> float:
+	var s: float = 1.0
+	var cur: Node = n
+	while cur is Node3D:
+		s *= (cur as Node3D).scale.abs()[(cur as Node3D).scale.abs().max_axis_index()]
+		cur = cur.get_parent()
+	return s
+
+
+## Toon shading on a material: soft two-tone light, a crisp highlight.
+static func toon(m: BaseMaterial3D) -> BaseMaterial3D:
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	return m

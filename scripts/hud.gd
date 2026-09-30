@@ -32,6 +32,7 @@ var _pace: Label
 var _gear: Label
 var _toasts: VBoxContainer
 var _pause: Control
+var _settings: SettingsPanel
 
 
 func _ready() -> void:
@@ -134,6 +135,8 @@ func toast(text: String, color: Color = COL_INK) -> void:
 
 func show_pause(on: bool) -> void:
 	_pause.visible = on
+	if not on and _settings != null:
+		_settings.visible = false
 	if pause_tree:
 		get_tree().paused = on
 	if on:
@@ -244,6 +247,19 @@ func _build() -> void:
 	pcol.add_child(_title_label(tr("Пауза")))
 	var resume := _button(pcol, tr("Продолжить"), resume_pressed)
 	resume.name = "Resume"
+	_settings = SettingsPanel.new()
+	_settings.visible = false
+	_settings.closed.connect(func() -> void:
+		_pause.visible = true
+		resume.grab_focus())
+	root.add_child(_settings)
+	var settings_button := Button.new()
+	settings_button.text = tr("Настройки")
+	settings_button.custom_minimum_size = Vector2(0, 44)
+	settings_button.pressed.connect(func() -> void:
+		_pause.visible = false
+		_settings.open())
+	pcol.add_child(settings_button)
 	_button(pcol, tr("В меню"), menu_pressed)
 
 

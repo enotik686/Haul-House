@@ -25,6 +25,8 @@ var _shake: float = 0.0
 var _last_integrity: float = 100.0
 var _mats: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
+## Meshes with the yellow loot outline.
+var _outlined: Array[MeshInstance3D] = []
 
 
 func setup(p_item: ItemState) -> void:
@@ -164,6 +166,10 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 		for g: Node in find_children("*", "GeometryInstance3D", true, false):
 			if not (g is Label3D):
 				_geo.append(g)
+	# Loot reads at a glance: a yellow outline, gone while the row fades.
+	if _outlined.is_empty():
+		_outlined = View3D.outline_targets(self, 0.03)
+	View3D.set_outline(_outlined, View3D.outline(View3D.LOOT, 0.014, 1.4) if f < 0.05 else null)
 	for g: GeometryInstance3D in _geo:
 		if is_instance_valid(g):
 			g.transparency = f
@@ -173,6 +179,7 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 ## (haulables shimmer warmly, decor props do not: loot reads at a glance).
 func _own(src: Material) -> StandardMaterial3D:
 	var m: StandardMaterial3D = (src as StandardMaterial3D).duplicate()
+	View3D.toon(m)
 	m.rim_enabled = true
 	m.rim = 0.2
 	m.emission_enabled = true

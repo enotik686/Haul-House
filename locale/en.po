@@ -769,3 +769,66 @@ msgstr "Loft"
 
 msgid "Часовня"
 msgstr "Chapel"
+
+msgid "Вспышки и замедления"
+msgstr "Flashes and slow-mo"
+
+msgid "Выключен"
+msgstr "Off"
+
+msgid "Высокое"
+msgstr "High"
+
+msgid "Голоса"
+msgstr "Voices"
+
+msgid "Голосовой чат"
+msgstr "Voice chat"
+
+msgid "Готово"
+msgstr "Done"
+
+msgid "Звуки"
+msgstr "Sounds"
+
+msgid "Зерно плёнки"
+msgstr "Film grain"
+
+msgid "Как в системе"
+msgstr "System default"
+
+msgid "Качество графики полностью меняется со следующей смены."
+msgstr "Graphics quality fully changes from the next shift."
+
+msgid "Качество графики"
+msgstr "Graphics quality"
+
+msgid "Нажми и говори (V)"
+msgstr "Push to talk (V)"
+
+msgid "Настройки"
+msgstr "Settings"
+
+msgid "Низкое"
+msgstr "Low"
+
+msgid "Общая громкость"
+msgstr "Master volume"
+
+msgid "Открытый микрофон"
+msgstr "Open mic"
+
+msgid "Полный экран"
+msgstr "Fullscreen"
+
+msgid "Среднее"
+msgstr "Medium"
+
+msgid "Тряска камеры"
+msgstr "Camera shake"
+
+msgid "Эффект миниатюры (размытие краёв)"
+msgstr "Miniature effect (blurred edges)"
+
+msgid "Язык"
+msgstr "Language"

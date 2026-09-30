@@ -7,6 +7,7 @@ extends Control
 @onready var _subtitle: Label = %Subtitle
 @onready var _buttons: VBoxContainer = %Buttons
 @onready var _money: Label = %MoneyLabel
+var _settings: SettingsPanel
 
 
 func _ready() -> void:
@@ -23,10 +24,16 @@ func _ready() -> void:
 	if not SteamService.available:
 		online.disabled = true
 		online.tooltip_text = tr("Нужен запущенный Steam")
+	var settings := _button(tr("Настройки"), "")
+	settings.pressed.connect(func() -> void: _settings.open())
 	var credits := _button(tr("Авторы"), "")
 	credits.pressed.connect(GameManager.go_to_credits)
 	var quit := _button(tr("Выход"), "")
 	quit.pressed.connect(func() -> void: get_tree().quit())
+	_settings = SettingsPanel.new()
+	_settings.visible = false
+	_settings.closed.connect(func() -> void: settings.grab_focus())
+	add_child(_settings)
 	solo.grab_focus()
 
 

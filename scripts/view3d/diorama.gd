@@ -39,6 +39,11 @@ var sky_material: ShaderMaterial
 var moon: DirectionalLight3D
 ## SettingsManager.quality when the house was built: low / medium / high.
 var quality: String = "medium"
+## The full-screen overlay (grain, vignette, flash); phase 12 drives it.
+var screen_fx: ShaderMaterial
+var _cam_attr: CameraAttributesPractical
+var _grade: Gradient
+var _graded_dawn: float = -1.0
 
 var _lamps: Array[OmniLight3D] = []
 var _veils: Array[MeshInstance3D] = []
@@ -70,6 +75,9 @@ func build(p_layout: HouseLayout) -> void:
 		_staircase(st)
 	_roof()
 	_camera_rig()
+	_screen_layer()
+	_apply_settings()
+	EventBus.settings_changed.connect(_apply_settings)
 
 
 ## Which rooms have somebody in them this frame (indices into layout.rooms),
@@ -112,6 +120,15 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 	var z_shift: float = -_cam_lane * View3D.LANE_DEPTH * 0.85
 	camera.position = _cam_target + Vector3(0.0, 1.3, dist + z_shift)
 	camera.look_at(_cam_target + Vector3(0.0, 0.82, z_shift - 1.0), Vector3.UP)
+	# Tilt-shift: sharp around what the camera looks at, blurred edges, so the
+	# house reads as a miniature on a table.
+	if _cam_attr.dof_blur_far_enabled:
+		var focus_d: float = camera.position.distance_to(_cam_target + Vector3(0.0, 0.5, z_shift))
+		_cam_attr.dof_blur_far_distance = focus_d + 1.2
+		_cam_attr.dof_blur_near_distance = maxf(0.2, focus_d - 1.6)
+	# Grading follows the dawn (updated in steps: rebuilding the LUT is not free).
+	if absf(dawn - _graded_dawn) > 0.04:
+		_set_grade(dawn)
 
 
 ## Called before update(): this room's lamps shine at `scale` this frame
@@ -119,6 +136,44 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 func dim_room(room: int, scale: float) -> void:
 	if room >= 0 and room < _dim.size():
 		_dim[room] = minf(_dim[room], scale)
+
+
+## Cool shadows and warm highlights at night; everything warmer at dawn.
+func _set_grade(dawn: float) -> void:
+	_graded_dawn = dawn
+	var warm: float = 0.03 + 0.05 * dawn
+	_grade.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	_grade.colors = PackedColorArray([
+		Color(0.0, 0.012, 0.05 - 0.03 * dawn),
+		Color(0.5 + warm * 0.5, 0.5, 0.5 - warm * 0.5),
+		Color(1.0, 1.0 - warm * 0.4, 1.0 - warm * 1.5),
+	])
+
+
+## Graphics switches that can change during a shift (SettingsManager).
+## The fog volumes and dust exist only if the house was built above "low".
+func _apply_settings() -> void:
+	var low: bool = SettingsManager.quality == "low"
+	environment.ssao_enabled = not low
+	environment.volumetric_fog_enabled = not low and quality != "low"
+	var tilt: bool = SettingsManager.tilt_shift and not low
+	_cam_attr.dof_blur_far_enabled = tilt
+	_cam_attr.dof_blur_near_enabled = tilt
+	screen_fx.set_shader_parameter(&"grain", 0.035 if SettingsManager.film_grain else 0.0)
+
+
+## The overlay between the 3D view and the HUD (layer 10).
+func _screen_layer() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen_fx = ShaderMaterial.new()
+	screen_fx.shader = load("res://assets/shaders/screen_fx.gdshader")
+	rect.material = screen_fx
+	layer.add_child(rect)
 
 
 func room_lit(room: int) -> float:
@@ -166,6 +221,13 @@ func _environment() -> void:
 	environment.fog_sky_affect = 0.0
 	environment.adjustment_enabled = true
 	environment.adjustment_saturation = 1.1
+	# Colour grading LUT (per channel): cool blue shadows, warm highlights.
+	_grade = Gradient.new()
+	var lut := GradientTexture1D.new()
+	lut.gradient = _grade
+	lut.width = 128
+	environment.adjustment_color_correction = lut
+	_set_grade(0.0)
 	# Volumetric fog (Forward+): a thin haze everywhere that catches lamp light,
 	# moon shafts and the flashlight beam; dark rooms get denser (FogVolume).
 	if quality != "low":
@@ -545,6 +607,11 @@ func _roof() -> void:
 
 func _camera_rig() -> void:
 	camera = Camera3D.new()
+	_cam_attr = CameraAttributesPractical.new()
+	_cam_attr.dof_blur_far_transition = 3.0
+	_cam_attr.dof_blur_near_transition = 1.2
+	_cam_attr.dof_blur_amount = 0.06
+	camera.attributes = _cam_attr
 	camera.fov = 40.0
 	camera.near = 0.1
 	camera.far = 200.0

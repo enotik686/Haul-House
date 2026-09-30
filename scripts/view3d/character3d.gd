@@ -48,6 +48,8 @@ var diorama: Diorama
 var _geo: Array[GeometryInstance3D] = []
 var _faded: float = -1.0
 var _torch: SpotLight3D
+## Meshes with the outline in the player colour (collected after dressing).
+var _outlined: Array[MeshInstance3D] = []
 
 
 func setup(p_mover: MoverState, p_color: Color, p_name: String) -> void:
@@ -218,6 +220,7 @@ func _update_labels() -> void:
 ## Rebuilds the outfit meshes; clothes follow the body parts they cover.
 func _dress() -> void:
 	_geo.clear()
+	_outlined.clear()
 	_faded = -1.0
 	for n: Node in _outfit_root.get_children():
 		n.queue_free()
@@ -378,6 +381,7 @@ static func _toy(c: Color) -> StandardMaterial3D:
 	m.rim_enabled = true
 	m.rim = 0.35
 	m.rim_tint = 0.4
+	View3D.toon(m)
 	return m
 
 
@@ -461,6 +465,10 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 		for g: Node in find_children("*", "GeometryInstance3D", true, false):
 			if not (g is Label3D):
 				_geo.append(g)
+	# The outline goes while the row fades (a hull would show through).
+	if _outlined.is_empty():
+		_outlined = View3D.outline_targets(self)
+	View3D.set_outline(_outlined, View3D.outline(color) if f < 0.05 else null)
 	for g: GeometryInstance3D in _geo:
 		if is_instance_valid(g):
 			g.transparency = f

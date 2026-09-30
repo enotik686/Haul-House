@@ -21,6 +21,9 @@ var _lane_z: float = INF
 var diorama: Diorama
 var _parts: Array[GeometryInstance3D] = []
 var _halo: OmniLight3D
+## Body meshes with the outline in the glow colour, and whether it is on.
+var _outlined: Array[MeshInstance3D] = []
+var _outline_on: bool = false
 
 
 func setup(p_monster: MonsterSim, p_sleep: Vector3) -> void:
@@ -87,6 +90,12 @@ func _process(delta: float) -> void:
 	var cut: float = diorama.cut_fade(b.lane) if diorama != null else 0.0
 	for g: GeometryInstance3D in _parts:
 		g.transparency = maxf(1.0 - _alpha, cut)
+	var want_outline: bool = _alpha > 0.9 and cut < 0.05
+	if want_outline != _outline_on:
+		_outline_on = want_outline
+		if _outlined.is_empty():
+			_outlined = View3D.outline_targets(_body, 0.05, true)
+		View3D.set_outline(_outlined, View3D.outline(monster.data.glow_color, 0.012, 1.6) if want_outline else null)
 	var still: bool = monster.seen
 	var sway: float = 0.0 if still else sin(_t * 3.0) * 0.06
 	_body.rotation_degrees.y = 55.0 * float(b.face)
@@ -172,6 +181,7 @@ func _dark(c: Color) -> StandardMaterial3D:
 	m.emission = c.lightened(0.2)
 	m.emission_energy_multiplier = 0.15
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	View3D.toon(m)
 	return m
 
 
