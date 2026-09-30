@@ -225,7 +225,12 @@ func step(dt: float, noise: float) -> void:
 		climb = go["climb"]
 		depth = go.get("depth", 0)
 	else:
-		var target: MoverState = _nearest_mover() if not data.hunts else null
+		# A hunter that has nobody yet prowls towards the nearest mover, slower;
+		# it only catches once it has noticed them ("!", a growl).
+		var target: MoverState = _nearest_mover() if (not data.hunts or hunt_target < 0) else null
+		# (The statue keeps its unseen rush: that is its whole trick.)
+		if data.hunts and hunt_target < 0 and not data.freeze_when_seen:
+			speed *= data.prowl_speed_mul
 		if data.hunts and hunt_target >= 0 and last_seen != Vector2.INF:
 			speed *= data.hunt_speed_mul
 			var hs: Dictionary = nav.next_step(body.pos, body.on_stairs, last_seen, false, body.lane, last_lane)

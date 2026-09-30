@@ -1660,3 +1660,6 @@ msgstr "I'm just a mover!"
 
 msgid "Бежим!!"
 msgstr "Run!!"
+
+msgid "Неделя %d: дома чутче (порог %d), монстры злее"
+msgstr "Week %d: houses are jumpier (wake at %d), monsters angrier"

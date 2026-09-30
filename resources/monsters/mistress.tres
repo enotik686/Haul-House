@@ -20,3 +20,5 @@ light_kill_scale = 0.35
 color = Color(0.82, 0.8, 0.86, 1)
 glow_color = Color(0.749, 0.957, 1, 1)
 trick_text = "Хозяйка двигается, только когда на неё не смотрят. Рядом с ней гаснет свет."
+hunts = true
+sense_radius = 260.0

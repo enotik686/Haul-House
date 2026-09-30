@@ -126,6 +126,8 @@ var _fix_sent: bool = false
 ## much (host; clients get it in snapshots) and makes monsters faster.
 var wake_drop: float = 0.0
 var _wakes_total: int = 0
+## Monster speed at the start of this shift (later weeks are harder).
+var _base_rage: float = 1.0
 ## The final rush before dawn: 0 = not yet, 1 = warned, 2 = on.
 var rush: int = 0
 ## Rooms whose lamp flickers (an ambush is coming out there): room -> seconds.
@@ -226,6 +228,7 @@ func _ready() -> void:
 	_build_monsters(replaying, peers.size())
 	if bob != null:
 		bob.monsters = monsters
+	_week_difficulty()
 	if replaying:
 		NoiseManager.reset()
 	else:
@@ -982,7 +985,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 					var b: GameBalance = GameManager.balance
 					wake_drop = minf(house.monster.wake_noise - b.wake_min, wake_drop + b.wake_drop_per_wake)
 					for rm: MonsterSim in monsters:
-						rm.rage = (1.0 + b.rage_per_wake * _wakes_total) * (b.final_rush_rage if rush == 2 else 1.0)
+						rm.rage = (_base_rage + b.rage_per_wake * _wakes_total) * (b.final_rush_rage if rush == 2 else 1.0)
 				if _wakes_total > 1:
 					_hud.toast(tr("Дом всё злее: порог шума %d") % roundi(house.monster.wake_noise - wake_drop), Hud.COL_DANGER)
 				_mark_highlight(Replay.interest(&"woke"), _loudest(), tr("разбудил дом"), e["position"], ms.body.lane)
@@ -1892,7 +1895,22 @@ func rush_step() -> Array[Dictionary]:
 				ms.wake(layout.room_centers(), layout.room_lanes())
 				ev.append_array(ms.events)
 				ms.events.clear()
-			ms.rage = maxf(ms.rage, 1.0 + b.rage_per_wake * _wakes_total) * b.final_rush_rage
+			ms.rage = maxf(ms.rage, _base_rage + b.rage_per_wake * _wakes_total) * b.final_rush_rage
 		# Last, so its big toast stays on top of the wake ones.
 		ev.append({"type": &"rush", "phase": &"on", "position": layout.attic_point()})
 	return ev
+
+
+## Host/solo: later weeks of the company are harder: the house starts jumpier
+## (a lower wake threshold, shown as "порог" in the HUD) and monsters faster.
+func _week_difficulty() -> void:
+	if net != null and not net.is_host:
+		return
+	var b: GameBalance = GameManager.balance
+	var weeks: int = maxi(0, SaveManager.data.week - 1)
+	wake_drop = minf(b.week_wake_drop_max, b.week_wake_drop * weeks)
+	_base_rage = 1.0 + b.week_rage * weeks
+	if weeks > 0 and replay_clip.is_empty():
+		_hud.toast(tr("Неделя %d: дома чутче (порог %d), монстры злее") % [weeks + 1, roundi(house.monster.wake_noise - wake_drop)], Hud.COL_LAMP)
+	for ms: MonsterSim in monsters:
+		ms.rage = _base_rage

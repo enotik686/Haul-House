@@ -57,6 +57,8 @@ extends Resource
 @export var sense_radius: float = 110.0
 ## Chase speed while it hunts (x the noise speed).
 @export var hunt_speed_mul: float = 1.35
+## A seeing hunter with nobody noticed yet prowls at this share of its speed.
+@export var prowl_speed_mul: float = 0.7
 ## Movers feel it within this distance (px, same row): fear rises to 1 as it
 ## comes closer (MoverState.fear).
 @export var fear_radius: float = 360.0

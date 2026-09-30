@@ -13,3 +13,5 @@ disguise_model = "cabinetBedDrawer"
 color = Color(0.35, 0.22, 0.14, 1)
 glow_color = Color(1, 0.55, 0.2, 1)
 trick_text = "Мимик притворяется мебелью. Не хватайте то, что дышит."
+hunts = true
+sense_radius = 180.0

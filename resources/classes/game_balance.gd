@@ -107,6 +107,11 @@ extends Resource
 @export var wake_drop_per_wake: float = 10.0
 @export var wake_min: float = 60.0
 @export var rage_per_wake: float = 0.08
+## Harder every week of the company: the house starts this much jumpier per
+## week after the first (up to week_wake_drop_max) and monsters this much faster.
+@export var week_wake_drop: float = 3.0
+@export var week_wake_drop_max: float = 18.0
+@export var week_rage: float = 0.03
 ## The final rush: this many seconds before dawn the whole house wakes (a
 ## warning final_rush_warning seconds earlier) and every monster rages x
 ## final_rush_rage. Leave with what you have, or risk one more trip.

@@ -209,3 +209,29 @@ func test_it_lurks_and_comes_out_near_the_crew() -> void:
 	var dist: float = ms.body.pos.distance_to(m.pos)
 	assert_true(dist >= 200.0, "not on top of anyone (%.0f px)" % dist)
 	assert_true(m.stun <= 0.0, "nobody caught from the walls")
+
+
+## Seeing hunters prowl at first and only catch after they noticed you.
+func test_a_seeing_hunter_notices_before_it_catches() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var fiddler: MonsterData = (load("res://resources/monsters/fiddler.tres") as MonsterData).duplicate()
+	fiddler.charm_radius = 0.0
+	var w: Array = _world()
+	var sim: CarrySim = w[0]
+	var m: MoverState = sim.add_mover(Vector2(0.0, 0.0))
+	m.grounded = true
+	var ms := MonsterSim.new(fiddler, sim, NavGraph.new(sim.surfaces))
+	ms.wake(PackedVector2Array([Vector2(1000.0, 0.0)]))
+	var noticed_at: float = INF
+	var caught: bool = false
+	for i: int in 60 * 20:
+		ms.step(DT, 60.0)
+		for e: Dictionary in ms.events:
+			if e["type"] == &"hunt" and noticed_at == INF:
+				noticed_at = absf(ms.body.pos.x - m.pos.x)
+			if e["type"] == &"caught":
+				caught = true
+		if caught:
+			break
+	assert_true(noticed_at <= fiddler.sense_radius + 1.0 and noticed_at > fiddler.catch_reach.x, "noticed first, at a distance (%.0f)" % noticed_at)
+	assert_true(caught, "then caught")
