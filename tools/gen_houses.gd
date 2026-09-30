@@ -108,9 +108,9 @@ func _family() -> void:
 	_room(l, "Гардеробная", 1, 1, 0, 560, &"plain", GREY, &"planks", ["coatRack@60", "bookcaseClosed@420"])
 	_room(l, "Игровая", 1, 1, 560, 1400, &"stripes", OCHRE, &"worn", ["rugRounded@200", "bear@300", "speaker@600", "loungeChair@680"], 0.5)
 	_stairs(l, 0, 0, 40, 380)
-	for x: float in [230.0, 700.0, 1180.0]:
+	for x: float in [700.0, 1180.0]:
 		_door(l, 0, 0, x)
-	for x: float in [430.0, 760.0, 1200.0]:
+	for x: float in [490.0, 760.0, 1200.0]:
 		_door(l, 0, 1, x)
 	# box, piano, sofa, wardrobe, box, mattress
 	_place("res://resources/houses/family_house.tres", l, OUT + "family_house.tres", [
@@ -142,7 +142,7 @@ func _attic() -> void:
 	# Steep stairs: 250 up over 230 across, 220 up over 200.
 	_stairs(l, 0, 0, 60, 290)
 	_stairs(l, 0, 1, 1020, 820)
-	for x: float in [200.0, 850.0]:
+	for x: float in [450.0, 850.0]:
 		_door(l, 0, 0, x)
 	for x: float in [400.0, 700.0]:
 		_door(l, 0, 1, x)
@@ -182,9 +182,9 @@ func _mansion() -> void:
 	_room(l, "Часовня", 0, 2, 1000, 2000, &"plain", GREY, &"tiles", ["bench@100", "bench@350", "lampSquareFloor@700"], 0.5, Color(1.0, 0.6, 0.4))
 	_stairs(l, 0, 0, 40, 380)
 	_stairs(l, 0, 1, 1960, 1640)
-	for x: float in [250.0, 800.0, 1300.0, 1800.0]:
+	for x: float in [500.0, 800.0, 1300.0, 1800.0]:
 		_door(l, 0, 0, x)
-	for x: float in [450.0, 1000.0, 1500.0]:
+	for x: float in [520.0, 1000.0, 1500.0]:
 		_door(l, 0, 1, x)
 	# piano, sofa, fridge, box, dresser, tv, clock, chair, bed, wardrobe, lamp, mattress,
 	# grand piano, chandelier, bathtub, cat

@@ -96,9 +96,14 @@ func _process(delta: float) -> void:
 	_halo.light_energy = _alpha * (0.5 + 0.15 * sin(_t * 2.3))
 	_halo.visible = _alpha > 0.01
 	var cut: float = diorama.cut_fade(b.lane) if diorama != null else 0.0
+	var fade: float = maxf(1.0 - _alpha, cut)
+	# Snap to opaque: a half-transparent body under an outline hull turns into
+	# a solid blob of the hull colour.
+	if fade < 0.03:
+		fade = 0.0
 	for g: GeometryInstance3D in _parts:
-		g.transparency = maxf(1.0 - _alpha, cut)
-	var want_outline: bool = _alpha > 0.9 and cut < 0.05
+		g.transparency = fade
+	var want_outline: bool = fade <= 0.0
 	if want_outline != _outline_on:
 		_outline_on = want_outline
 		if _outlined.is_empty():

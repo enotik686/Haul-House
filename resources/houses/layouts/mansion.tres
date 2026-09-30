@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_ndnbw"]
 script = ExtResource("1_ndnbw")
-x = 250.0
+x = 500.0
 
 [sub_resource type="Resource" id="Resource_mge31"]
 script = ExtResource("1_ndnbw")
@@ -24,7 +24,7 @@ x = 1800.0
 [sub_resource type="Resource" id="Resource_tgvxq"]
 script = ExtResource("1_ndnbw")
 storey = 1
-x = 450.0
+x = 520.0
 
 [sub_resource type="Resource" id="Resource_vmesl"]
 script = ExtResource("1_ndnbw")

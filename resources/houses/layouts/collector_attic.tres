@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_xv2vv"]
 script = ExtResource("1_xv2vv")
-x = 200.0
+x = 450.0
 
 [sub_resource type="Resource" id="Resource_xn1qc"]
 script = ExtResource("1_xv2vv")

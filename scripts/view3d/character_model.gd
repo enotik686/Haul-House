@@ -17,6 +17,33 @@ const LEGS: PackedStringArray = ["leg-left", "leg-right"]
 const SHOULDER_X: float = 0.1
 const ARM_LEN: float = 0.28
 const HIP_Y: float = 0.176
+## Caricature proportions (cartoon suburbia, like Neighbors: Suburban
+## Warfare): a broad chest, thick arms with big fists, a big head, stubby
+## legs. Final looks per bone; a child bone inherits its parent's scale, so
+## Character3D divides the children by the torso (see caricature_pose).
+const CARICATURE: Dictionary = {
+	"torso": Vector3(1.22, 1.0, 1.15),
+	"head": Vector3(1.28, 1.28, 1.28),
+	"arm-left": Vector3(1.35, 1.08, 1.35),
+	"arm-right": Vector3(1.35, 1.08, 1.35),
+	"leg-left": Vector3(1.18, 0.94, 1.18),
+	"leg-right": Vector3(1.18, 0.94, 1.18),
+}
+
+
+## Bone index -> pose scale that gives CARICATURE on this skeleton.
+static func caricature_pose(skel: Skeleton3D) -> Dictionary:
+	var out: Dictionary = {}
+	for bone: String in CARICATURE:
+		var b: int = skel.find_bone(bone)
+		if b < 0:
+			continue
+		var want: Vector3 = CARICATURE[bone]
+		var p: int = skel.get_bone_parent(b)
+		if p >= 0 and CARICATURE.has(skel.get_bone_name(p)):
+			want /= CARICATURE[skel.get_bone_name(p)] as Vector3
+		out[b] = want
+	return out
 
 static var _cache: Dictionary[String, Dictionary] = {}
 

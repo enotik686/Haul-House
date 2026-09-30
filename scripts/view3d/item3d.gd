@@ -270,6 +270,10 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 	if diorama == null:
 		return
 	var f: float = maxf(diorama.cut_fade(lane), extra)
+	# Fully opaque or visibly faded, never almost: a half-transparent body
+	# draws after its opaque outline hull and the hull paints over it.
+	if f < 0.03:
+		f = 0.0
 	if absf(f - _faded) < 0.01:
 		return
 	_faded = f
@@ -280,7 +284,7 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 	# Loot reads at a glance: a yellow outline, gone while the row fades.
 	if _outlined.is_empty():
 		_outlined = View3D.outline_targets(self, 0.03)
-	View3D.set_outline(_outlined, View3D.outline(View3D.LOOT, 0.014, 1.4) if f < 0.05 else null)
+	View3D.set_outline(_outlined, View3D.outline(View3D.LOOT, 0.014, 1.4) if f <= 0.0 else null)
 	for g: GeometryInstance3D in _geo:
 		if is_instance_valid(g):
 			g.transparency = f

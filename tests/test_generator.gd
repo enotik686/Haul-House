@@ -45,3 +45,15 @@ func test_house_of_the_day() -> void:
 	var g: HouseData = HouseGenerator.house(777, theme)
 	assert_eq(HouseGenerator.from_ref(HouseGenerator.ref(g)).item_positions, g.item_positions, "a random address too")
 	assert_true(HouseGenerator.daily(day + 1, theme).item_positions != a.item_positions, "tomorrow another house")
+
+
+func test_no_doorway_under_a_staircase() -> void:
+	var catalog: Catalog = load("res://resources/catalog.tres") as Catalog
+	for h: HouseData in catalog.houses:
+		for d: DoorData in h.layout.doors:
+			for s: StairData in h.layout.stairs:
+				if s.lane != d.lane or (s.storey != d.storey and s.storey != d.storey - 1):
+					continue
+				var a: float = minf(s.x_bottom, s.x_top) - 80.0
+				var b: float = maxf(s.x_bottom, s.x_top) + 80.0
+				assert_true(d.x < a or d.x > b, "%s: a doorway at %d (storey %d) under the stairs" % [h.id, d.x, d.storey])

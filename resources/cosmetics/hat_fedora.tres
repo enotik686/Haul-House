@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hat_fedora"
+display_name = "Шляпа папы"
+kind = &"hat"
+style = &"fedora"
+color = Color(0.55, 0.42, 0.3, 1)
+color2 = Color(0.2, 0.15, 0.12, 1)
+price = 220

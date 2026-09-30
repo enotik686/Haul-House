@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bottom_poodle"
+display_name = "Юбка-солнце"
+kind = &"bottom"
+style = &"poodle"
+color = Color(1, 0.55, 0.62, 1)
+color2 = Color(0.98, 0.98, 0.98, 1)
+price = 240

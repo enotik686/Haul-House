@@ -1189,3 +1189,15 @@ msgstr "nobody yet"
 
 msgid "Рейтинг компании: %.1f★  ·  бонусы за заказы ×%.2f"
 msgstr "Company rating: %.1f★  ·  order bonuses ×%.2f"
+
+msgid "Шляпа папы"
+msgstr "Dad fedora"
+
+msgid "Кошачьи очки"
+msgstr "Cat-eye glasses"
+
+msgid "Рубашка для боулинга"
+msgstr "Bowling shirt"
+
+msgid "Юбка-солнце"
+msgstr "Poodle skirt"

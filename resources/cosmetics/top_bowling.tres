@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"top_bowling"
+display_name = "Рубашка для боулинга"
+kind = &"top"
+style = &"bowling"
+color = Color(0.24, 0.78, 0.75, 1)
+color2 = Color(0.96, 0.95, 0.88, 1)
+price = 260

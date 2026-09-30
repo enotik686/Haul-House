@@ -79,6 +79,8 @@ var _torso_space: Node3D
 var _arm_bones: PackedInt32Array = PackedInt32Array()
 var _torso_bone: int = -1
 var _hold_pose: Array[Quaternion] = []
+## Bone -> pose scale for the caricature proportions (CharacterModel.CARICATURE).
+var _caricature: Dictionary = {}
 var _carry: float = 0.0
 var _name_label: Label3D
 var _pace_label: Label3D
@@ -174,6 +176,7 @@ func _load_look(look: String) -> void:
 	_arm_bones = PackedInt32Array([_skel.find_bone(CharacterModel.ARMS[0]), _skel.find_bone(CharacterModel.ARMS[1])])
 	_torso_bone = _skel.find_bone(CharacterModel.TORSO)
 	_hold_pose = _pose_of(&"holding-both", _arm_bones)
+	_caricature = CharacterModel.caricature_pose(_skel)
 	# Outfit spaces on the bones.
 	var head := BoneAttachment3D.new()
 	head.bone_name = CharacterModel.HEAD
@@ -249,6 +252,8 @@ func _process(delta: float) -> void:
 	var before: float = _anim.current_animation_position
 	_anim.speed_scale = rate
 	_anim.advance(delta)
+	for b: int in _caricature:
+		_skel.set_bone_pose_scale(b, _caricature[b])
 	_footsteps(anim, before, speed)
 	# Carrying: the arms hold the kit's carry pose over whatever the legs do;
 	# a heavy load bends the back a little.
@@ -349,6 +354,16 @@ func _dress() -> void:
 		&"suit":
 			_cloth_mesh(_torso_space, _box(Vector3(0.07, 0.16, 0.02)), Vector3(0, 0.2, 0.105), top.color2)
 			_cloth_mesh(_torso_space, _box(Vector3(0.022, 0.12, 0.01)), Vector3(0, 0.18, 0.118), Color(0.75, 0.15, 0.2))
+		&"bowling":
+			# A 1950s bowling shirt: a contrast panel down the front and a collar.
+			_cloth_mesh(_torso_space, _box(Vector3(0.09, 0.26, 0.02)), Vector3(0.05, 0.14, 0.105), top.color2)
+			for side: float in [-1.0, 1.0]:
+				_cloth_mesh(_torso_space, _box(Vector3(0.07, 0.02, 0.05)), Vector3(side * 0.05, 0.3, 0.09), top.color2).rotation.z = side * 0.4
+	if bot_style == &"poodle":
+		# A wide 1950s swing skirt with a poodle patch.
+		var swing := _cloth_mesh(_torso_space, _cone(0.12, 0.26, 0.2), Vector3(0, -0.06, 0), _cloth(bottom))
+		swing.scale = Vector3(1, 1, 0.9)
+		_cloth_mesh(_torso_space, _sphere(0.035), Vector3(0.08, -0.1, 0.2), bottom.color2).scale = Vector3(1.3, 1, 0.3)
 	if bot_style == &"kilt":
 		var skirt := _cloth_mesh(_torso_space, _cone(0.13, 0.2, 0.16), Vector3(0, -0.04, 0), _cloth(bottom))
 		skirt.scale = Vector3(1, 1, 0.85)
@@ -381,6 +396,11 @@ func _hat(h: CosmeticData) -> void:
 			_cloth_mesh(_head_space, _cylinder(0.21, 0.02), top + Vector3(0, 0.0, 0), col)
 			_cloth_mesh(_head_space, _cylinder(0.12, 0.26), top + Vector3(0, 0.13, 0), col)
 			_cloth_mesh(_head_space, _cylinder(0.123, 0.04), top + Vector3(0, 0.04, 0), h.color2)
+		&"fedora":
+			# The mid-century dad hat: a pinched crown and a short brim.
+			_cloth_mesh(_head_space, _cylinder(0.23, 0.02), top + Vector3(0, 0.0, 0.01), col.darkened(0.1))
+			_cloth_mesh(_head_space, _cone(0.13, 0.145, 0.12), top + Vector3(0, 0.07, 0), col).scale = Vector3(1, 1, 0.85)
+			_cloth_mesh(_head_space, _cylinder(0.147, 0.03), top + Vector3(0, 0.03, 0), h.color2)
 		&"bucket":
 			_cloth_mesh(_head_space, _cone(0.12, 0.17, 0.12), top + Vector3(0, 0.03, 0), col)
 			_cloth_mesh(_head_space, _cone(0.17, 0.22, 0.03), top + Vector3(0, -0.035, 0), h.color2)
@@ -403,6 +423,11 @@ func _glasses(g: CosmeticData) -> void:
 		&"ski":
 			_cloth_mesh(_head_space, _cylinder(0.152, 0.035), Vector3(0, eye_y, 0), g.color)
 			_cloth_mesh(_head_space, _box(Vector3(0.2, 0.07, 0.03)), Vector3(0, eye_y, 0.14), g.color2)
+		&"cateye":
+			for side: float in [-1.0, 1.0]:
+				var lens := _cloth_mesh(_head_space, _box(Vector3(0.07, 0.04, 0.02)), Vector3(side * 0.05, eye_y, 0.14), g.color)
+				lens.rotation.z = side * 0.25
+				_cloth_mesh(_head_space, _box(Vector3(0.025, 0.02, 0.02)), Vector3(side * 0.09, eye_y + 0.025, 0.14), g.color2).rotation.z = side * 0.6
 		&"heart":
 			for side: float in [-1.0, 1.0]:
 				_cloth_mesh(_head_space, _sphere(0.032), Vector3(side * 0.05, eye_y, 0.145), g.color).scale = Vector3(1, 0.9, 0.4)
@@ -518,6 +543,10 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 	if diorama == null:
 		return
 	var f: float = maxf(diorama.cut_fade(lane), extra)
+	# Fully opaque or visibly faded, never almost: a half-transparent body
+	# draws after its opaque outline hull and the hull paints over it.
+	if f < 0.03:
+		f = 0.0
 	if absf(f - _faded) < 0.01:
 		return
 	_faded = f
@@ -528,7 +557,7 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 	# The outline goes while the row fades (a hull would show through).
 	if _outlined.is_empty():
 		_outlined = View3D.outline_targets(self)
-	View3D.set_outline(_outlined, View3D.outline(color) if f < 0.05 else null)
+	View3D.set_outline(_outlined, View3D.outline(color) if f <= 0.0 else null)
 	for g: GeometryInstance3D in _geo:
 		if is_instance_valid(g):
 			g.transparency = f

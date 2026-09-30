@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CosmeticData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/cosmetic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"glasses_cateye"
+display_name = "Кошачьи очки"
+kind = &"glasses"
+style = &"cateye"
+color = Color(0.95, 0.4, 0.55, 1)
+color2 = Color(1, 0.85, 0.4, 1)
+price = 180
