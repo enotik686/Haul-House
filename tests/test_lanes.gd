@@ -198,8 +198,9 @@ func test_outer_walls_are_solid_beside_the_doors() -> void:
 		assert_true(s.blocked(x0, 0.6, y, 0), "%s: the wall beside the front door is solid" % path)
 		var sim := CarrySim.new(balance, s)
 		var m: MoverState = sim.add_mover(Vector2(x0 - 60.0, y))
-		m.depth = 0.7
-		m.move = 1.0
+		m.grounded = true
+		# The yard is a narrow path: W does not take you deeper than it.
 		for i: int in 90:
+			m.climb = true
 			sim.step(DT)
-		assert_true(m.pos.x < x0, "%s: walking in at the back stops at the wall (x %.0f, wall %.0f)" % [path, m.pos.x, x0])
+		assert_true(m.depth <= HouseLayout.YARD_DEPTH + 0.02, "%s: the yard path is narrow (depth %.2f)" % [path, m.depth])

@@ -145,6 +145,9 @@ const PROP_DEPTH_M: float = 1.25
 const SIDE_OPEN: float = 0.5
 ## A staircase fills the back of the room from this depth.
 const STAIR_BAND: float = 0.5
+## The yard is a narrow path (owner request 2026-09-30): only this deep
+## (MoverState.depth); the van stands behind it, its drop frame on the path.
+const YARD_DEPTH: float = 0.3
 ## Depth an outer-wall door or window reaches (the diorama's 0.42 m half width).
 const OUTER_OPEN: float = 0.3
 ## Under a flight you can walk where it is at least this high (px).
@@ -189,6 +192,16 @@ func blocks() -> Array[Array]:
 
 
 func _base_blocks() -> Array[Array]:
+	var out: Array[Array] = []
+	# The yard: a narrow path along the house, the van and the lawn behind it.
+	var yard_x0: float = van_x() - 125.0 - yard_extra
+	out.append([yard_x0 - 50.0, house_x0() - 12.0, YARD_DEPTH, 2.0, floor_y[0], 0, WALL_H])
+	if not throw_windows_right.is_empty():
+		out.append([house_x1() + 12.0, back_yard_x1() + 50.0, YARD_DEPTH, 2.0, floor_y[0], 0, WALL_H])
+	return out + _house_blocks()
+
+
+func _house_blocks() -> Array[Array]:
 	var out: Array[Array] = []
 	# Openings in the outer walls of the front row (the front door, the back
 	# door, throw windows) are only as wide as the diorama draws them: deeper

@@ -613,15 +613,15 @@ and be replayable through the host-authoritative simulation.
   with tools/net_test.gd events=1 (client fixes the fuse, both agree).
 
 #### 15A.3a Monster hunts and hiding
-- [ ] Make the first monster more dangerous in a readable way: telegraph its
+- [x] Make the first monster more dangerous in a readable way: telegraph its
   approach, then let it chase faster after it sees or hears a mover. Breaking
   line of sight must offer a real escape; a catch must follow a visible or
   audible mistake, never an unseen instant attack.
-- [ ] Add fixed wardrobes indoors and bushes in the yard as marked hiding
+- [x] Add fixed wardrobes indoors and bushes in the yard as marked hiding
   spots. Show an interaction prompt, entry/exit animation and a clear hidden
   state. Carrying a large item blocks entry: the mover drops it first, leaving
   cargo exposed and giving the crew a reason to return.
-- [ ] Let a hiding spot break sight but not erase noise. A loud entry, a nearby
+- [x] Let a hiding spot break sight but not erase noise. A loud entry, a nearby
   crash, voice chat or repeated use can draw a searching monster. Give every
   search a warning and a short chance to react; do not make hiding an
   indefinite safe pause.
@@ -629,16 +629,21 @@ and be replayable through the host-authoritative simulation.
   a hidden teammate out while others recover the cargo. Bob needs a simple
   solo response so the player is not stranded. Different monsters may search
   differently only after this first hunt works.
-- [ ] Keep hunt target, suspicion, hiding state and reveal events consistent
+- [~] Keep hunt target, suspicion, hiding state and reveal events consistent
   between host, clients and replay. Check solo, couch co-op, online latency and
   drop-in; playtest whether hiding creates tense choices instead of waiting.
 
 ### 15A.4 Roles, rescue and cargo stories
 - [ ] Give spare movers useful jobs while two carry: hold a door, light the
   stairs, distract the monster, prepare the van. Show the benefit immediately.
-- [ ] Replace a simple catch penalty with a short rescue window. Teammates can
+- [~] Replace a simple catch penalty with a short rescue window. Teammates can
   save a caught mover or cargo by taking a noisy risk; no one waits as a
   spectator. Scale the rescue for solo with Bob.
+  Done as health (owner request 2026-09-30): catches and hard landings hurt;
+  at 0 a mover is down and a teammate drags them into the drop frame at the
+  van, where they come to with a third of their health (very slow regen);
+  Bob drags the player in solo; the whole crew down ends the shift. Still to
+  tune from play-tests.
 - [ ] Give a few high-value items legible handling rules (chiming on tilt,
   attracting one monster, requiring a route setup). Teach the rule at the
   object before the crew commits to lifting it.

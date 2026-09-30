@@ -1546,3 +1546,6 @@ msgstr "Hang on, dragging you to the van!"
 
 msgid "Иду на помощь!"
 msgstr "Coming to help!"
+
+msgid "РАЗГРУЗКА"
+msgstr "UNLOAD"

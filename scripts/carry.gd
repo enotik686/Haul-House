@@ -905,11 +905,11 @@ func _pose_held(it: ItemState, dt: float) -> void:
 			release(lag)
 			events.append({"type": &"corner_drop", "item": it.id, "mover": lag.id, "position": corner})
 			_noise(balance.corner_drop_noise, corner, true, &"impact", lag)
-			var hurt: float = balance.corner_drop_damage * data.fragility
-			if hurt >= 1.0:
-				it.integrity = maxf(0.0, it.integrity - hurt)
-				lag.damage_caused += hurt
-				events.append({"type": &"damage", "item": it.id, "amount": hurt, "integrity": it.integrity})
+			var wear: float = balance.corner_drop_damage * data.fragility
+			if wear >= 1.0:
+				it.integrity = maxf(0.0, it.integrity - wear)
+				lag.damage_caused += wear
+				events.append({"type": &"damage", "item": it.id, "amount": wear, "integrity": it.integrity})
 			return
 		it.base = it.center + Vector2(0.0, data.height * 0.5)
 		it.vel = Vector2((m0.vel.x + m1.vel.x) * 0.5, 0.0)

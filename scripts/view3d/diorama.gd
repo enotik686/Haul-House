@@ -369,7 +369,12 @@ func _ground_and_yard() -> void:
 	View3D.box(self, Vector3(x0, y - 0.3, back), Vector3(x1, y - 0.005, 0.3), grass)
 	# A stone path from the van to the front door.
 	var path := View3D.mat(Color(0.62, 0.58, 0.54))
-	View3D.box(self, Vector3(View3D.m(layout.van_x() - 150.0), y - 0.004, -1.1), Vector3(View3D.m(layout.house_x0()), y + 0.002, -0.2), path)
+	# The yard path: as deep as you can walk there (HouseLayout.YARD_DEPTH).
+	var path_back: float = View3D.depth_z(0, HouseLayout.YARD_DEPTH) - 0.12
+	View3D.box(self, Vector3(View3D.m(layout.van_x() - 125.0 - layout.yard_extra), y - 0.004, path_back), Vector3(View3D.m(layout.house_x0()), y + 0.002, -0.2), path)
+	if not layout.throw_windows_right.is_empty():
+		View3D.box(self, Vector3(View3D.m(layout.house_x1()), y - 0.004, path_back), Vector3(View3D.m(layout.back_yard_x1()), y + 0.002, -0.2), path)
+	_drop_frame(y, path_back)
 	_picket_fence(x0, x1, y)
 	for spec: String in layout.yard_props:
 		var parts: PackedStringArray = spec.split("@")
@@ -378,9 +383,38 @@ func _ground_and_yard() -> void:
 		var z: float = View3D.lane_back(layout.lanes() - 1) - 1.2 if inside else -View3D.LANE_DEPTH * 0.9
 		_model("res://assets/models/nature/%s.glb" % parts[0], Vector3(View3D.m(x), y, z), 1.6, 0.0, self)
 	# The van, side on, its back doors towards the house.
-	van = _model("res://assets/models/vehicles/van.glb", Vector3(View3D.m(layout.van_x()), y, View3D.lane_z(0) - 0.25), 0.8, 90.0, self)
+	van = _model("res://assets/models/vehicles/van.glb", Vector3(View3D.m(layout.van_x()), y, path_back - VAN_BEHIND), 0.8, 90.0, self)
 	if van != null:
 		add_to_lane(0, van)
+
+
+## The van stands this far (m) behind the yard path (its centre).
+const VAN_BEHIND: float = 0.75
+
+
+## The drop frame on the path in front of the van: bring loot and knocked-out
+## mates in here (HouseLayout.delivery_zone). A glowing yellow outline and a sign.
+func _drop_frame(y: float, path_back: float) -> void:
+	var zone: Rect2 = layout.delivery_zone()
+	var x0: float = View3D.m(zone.position.x)
+	var x1: float = View3D.m(zone.end.x)
+	var z0: float = path_back + 0.04
+	var z1: float = -0.24
+	var line := View3D.glow(View3D.LOOT, 1.6)
+	var t: float = 0.05
+	View3D.box(self, Vector3(x0, y, z0), Vector3(x1, y + 0.012, z0 + t), line)
+	View3D.box(self, Vector3(x0, y, z1 - t), Vector3(x1, y + 0.012, z1), line)
+	View3D.box(self, Vector3(x0, y, z0), Vector3(x0 + t, y + 0.012, z1), line)
+	View3D.box(self, Vector3(x1 - t, y, z0), Vector3(x1, y + 0.012, z1), line)
+	var label := Label3D.new()
+	label.text = tr("РАЗГРУЗКА")
+	label.font_size = 56
+	label.pixel_size = 0.004
+	label.modulate = View3D.LOOT
+	label.outline_size = 10
+	label.rotation_degrees.x = -90.0
+	label.position = Vector3((x0 + x1) * 0.5, y + 0.015, (z0 + z1) * 0.5)
+	add_child(label)
 
 
 # --- rooms -------------------------------------------------------------------

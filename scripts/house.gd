@@ -1375,6 +1375,9 @@ func _build_hints() -> void:
 	_van_clock.outline_size = 12
 	_van_clock.outline_modulate = Color(0.05, 0.01, 0.01, 0.95)
 	_van_clock.position = View3D.world(Vector2(layout.van_x(), layout.floor_y[0] - 90.0), 0) + Vector3(0, 0, 0.55)
+	if diorama.van != null:
+		# On the van's side, wherever it stands (behind the yard path).
+		_van_clock.position.z = diorama.van.position.z + 0.55
 	_actors.add_child(_van_clock)
 
 
