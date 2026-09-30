@@ -343,8 +343,14 @@ func _update_labels() -> void:
 	elif mover.item != null and mover.stamina < 0.98:
 		var s: int = ceili(mover.stamina * 5.0)
 		pips = "⚡" + "■".repeat(s) + "□".repeat(5 - s)
+	# Health while it is not full (it comes back very slowly): hearts over the head.
+	var max_hp: float = GameManager.balance.max_hp
+	if not mover.down and mover.hp < max_hp - 0.5:
+		var h: int = clampi(ceili(mover.hp / max_hp * 5.0), 0, 5)
+		pips = "♥" + "■".repeat(h) + "□".repeat(5 - h) + ("\n" + pips if not pips.is_empty() else "")
 	_pace_label.text = pips
-	_pace_label.modulate = Color(1.0, 0.35, 0.3) if mover.item != null and mover.stamina < 0.3 else Color(1.0, 0.72, 0.28)
+	var hurt_low: bool = not mover.down and mover.hp < GameManager.balance.max_hp * 0.34
+	_pace_label.modulate = Color(1.0, 0.35, 0.3) if hurt_low or (mover.item != null and mover.stamina < 0.3) else Color(1.0, 0.72, 0.28)
 	if quip_time > 0.0:
 		_bubble_label.text = quip
 	elif not bubble.is_empty():

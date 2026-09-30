@@ -105,6 +105,8 @@ var _eyes: Array[Dictionary] = []
 var _lit: PackedFloat32Array = PackedFloat32Array()
 ## Geometry of each lane that fades while the camera looks deeper (lane -> nodes).
 var _lane_pieces: Dictionary[int, Array] = {}
+## Door leaves: faded only half by the cutaway (the way through stays visible).
+var _half_pieces: Dictionary[int, Array] = {}
 var _cam_target: Vector3 = Vector3.ZERO
 var _cam_lane: float = 0.0
 var _materials: Dictionary[String, Material] = {}
@@ -158,6 +160,11 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 		for g: Variant in _lane_pieces[lane]:
 			if is_instance_valid(g):
 				(g as GeometryInstance3D).transparency = fade
+	for lane: int in _half_pieces:
+		var half: float = clampf(_cam_lane - lane, 0.0, 1.0) * 0.5
+		for g: Variant in _half_pieces[lane]:
+			if is_instance_valid(g):
+				(g as GeometryInstance3D).transparency = half
 	sky_material.set_shader_parameter(&"dawn", dawn)
 	environment.ambient_light_energy = lerpf(0.6, 1.0, dawn)
 	environment.ambient_light_color = View3D.NIGHT.lerp(View3D.MOON, 0.35).lerp(View3D.DAWN_LIGHT, dawn)
@@ -254,9 +261,27 @@ func add_to_lane(lane: int, node: Node) -> void:
 	if not _lane_pieces.has(lane):
 		_lane_pieces[lane] = []
 	for g: Node in node.find_children("*", "GeometryInstance3D", true, false):
+		# Door frames stay solid and leaves fade only half: the way into the next row
+		# must be found from a back room too (owner request 2026-09-30).
+		if _has_meta_up(g, node, &"no_cut"):
+			continue
+		if _has_meta_up(g, node, &"half_cut"):
+			if not _half_pieces.has(lane):
+				_half_pieces[lane] = []
+			_half_pieces[lane].append(g)
+			continue
 		_lane_pieces[lane].append(g)
 	if node is GeometryInstance3D:
 		_lane_pieces[lane].append(node)
+
+
+func _has_meta_up(g: Node, root: Node, key: StringName) -> bool:
+	var n: Node = g
+	while n != null and n != root:
+		if n.has_meta(key):
+			return true
+		n = n.get_parent()
+	return false
 
 
 # --- environment ------------------------------------------------------------
@@ -688,6 +713,7 @@ func _door_leaf(group: Node3D, x: float, fy: float, z: float) -> void:
 	var hinge := Node3D.new()
 	hinge.position = Vector3(x - DOOR_W * 0.5, fy, z)
 	hinge.rotation.y = 0.0
+	hinge.set_meta(&"half_cut", true)
 	group.add_child(hinge)
 	var wood := _flat("door_leaf", Color(0.42, 0.28, 0.18))
 	View3D.box(hinge, Vector3(0.0, 0.0, -0.015), Vector3(DOOR_W, DOOR_H - 0.02, 0.015), wood)
@@ -791,9 +817,9 @@ func _door_frame(group: Node3D, x: float, fy: float, z: float) -> void:
 	var wood := _flat("frame", Color(0.36, 0.24, 0.16))
 	var a: float = x - DOOR_W * 0.5
 	var b: float = x + DOOR_W * 0.5
-	View3D.box(group, Vector3(a - 0.05, fy, z + WALL_T), Vector3(a, fy + DOOR_H + 0.05, z + WALL_T + 0.03), wood)
-	View3D.box(group, Vector3(b, fy, z + WALL_T), Vector3(b + 0.05, fy + DOOR_H + 0.05, z + WALL_T + 0.03), wood)
-	View3D.box(group, Vector3(a - 0.05, fy + DOOR_H, z + WALL_T), Vector3(b + 0.05, fy + DOOR_H + 0.06, z + WALL_T + 0.03), wood)
+	View3D.box(group, Vector3(a - 0.05, fy, z + WALL_T), Vector3(a, fy + DOOR_H + 0.05, z + WALL_T + 0.03), wood).set_meta(&"no_cut", true)
+	View3D.box(group, Vector3(b, fy, z + WALL_T), Vector3(b + 0.05, fy + DOOR_H + 0.05, z + WALL_T + 0.03), wood).set_meta(&"no_cut", true)
+	View3D.box(group, Vector3(a - 0.05, fy + DOOR_H, z + WALL_T), Vector3(b + 0.05, fy + DOOR_H + 0.06, z + WALL_T + 0.03), wood).set_meta(&"no_cut", true)
 
 
 func _window(group: Node3D, x: float, y: float, z: float) -> void:
