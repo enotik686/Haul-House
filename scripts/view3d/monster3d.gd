@@ -95,6 +95,7 @@ func _process(delta: float) -> void:
 	var p: Vector3 = View3D.world(b.pos, b.lane)
 	position = Vector3(p.x, p.y, _lane_z)
 	_body.visible = _alpha > 0.01
+	_footprints(delta, shown)
 	_halo.light_energy = _alpha * (0.5 + 0.15 * sin(_t * 2.3))
 	_halo.visible = _alpha > 0.01
 	var cut: float = diorama.cut_fade(b.lane) if diorama != null else 0.0
@@ -276,3 +277,40 @@ func _part(mesh: Mesh, at: Vector3, m: Material) -> MeshInstance3D:
 	mi.material_override = m
 	_body.add_child(mi)
 	return mi
+
+
+## Glowing footprints in its colour where it walked, fading over FOOT_LIFE
+## seconds: the crew can read where it went (and see it was here).
+const FOOT_EVERY: float = 0.45
+const FOOT_LIFE: float = 8.0
+var _foot_t: float = 0.0
+var _foot_side: float = 1.0
+var _last_foot_x: float = INF
+
+func _footprints(delta: float, shown: bool) -> void:
+	_foot_t -= delta
+	if not shown or not monster.body.grounded or _foot_t > 0.0:
+		return
+	var b: MoverState = monster.body
+	if absf(b.pos.x - _last_foot_x) < 12.0:
+		return
+	_foot_t = FOOT_EVERY
+	_last_foot_x = b.pos.x
+	_foot_side = -_foot_side
+	var mat := View3D.glow(Color(monster.data.glow_color, 0.7), 1.5)
+	mat.no_depth_test = false
+	var print_mesh := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.07, 0.11)
+	print_mesh.mesh = q
+	print_mesh.material_override = mat
+	print_mesh.rotation_degrees.x = -90.0
+	var parent: Node = get_parent()
+	if parent == null:
+		return
+	parent.add_child(print_mesh)
+	print_mesh.global_position = global_position + Vector3(0.0, 0.006, 0.05 * _foot_side)
+	var tw: Tween = print_mesh.create_tween()
+	tw.tween_property(mat, ^"albedo_color:a", 0.0, FOOT_LIFE)
+	tw.parallel().tween_property(mat, ^"emission_energy_multiplier", 0.0, FOOT_LIFE)
+	tw.tween_callback(print_mesh.queue_free)
