@@ -443,6 +443,7 @@ func _process(delta: float) -> void:
 		_bob_view.bubble = tr(bob.bubble) if not bob.bubble.is_empty() else ""
 	_update_hints()
 	_helper_marks()
+	_separate_views()
 	_refresh_hud()
 
 
@@ -1969,3 +1970,23 @@ func _week_difficulty() -> void:
 		_hud.toast(tr("Неделя %d: дома чутче (порог %d), монстры злее") % [weeks + 1, roundi(house.monster.wake_noise - wake_drop)], Hud.COL_LAMP)
 	for ms: MonsterSim in monsters:
 		ms.rage = _base_rage
+
+
+## Two figures on the same spot: the later one steps a little towards the
+## camera in the view (the sim is untouched), so they never melt into one.
+func _separate_views() -> void:
+	var all: Array[Character3D] = _views.duplicate()
+	if _bob_view != null:
+		all.append(_bob_view)
+	for v: Character3D in all:
+		v.nudge_z = move_toward(v.nudge_z, 0.0, get_process_delta_time() * 0.6)
+	for i: int in all.size():
+		var a: MoverState = all[i].mover
+		if a == null or not a.present:
+			continue
+		for j: int in range(i + 1, all.size()):
+			var b: MoverState = all[j].mover
+			if b == null or not b.present or b.lane != a.lane:
+				continue
+			if absf(a.pos.x - b.pos.x) < 26.0 and absf(a.pos.y - b.pos.y) < 20.0 and absf(a.depth - b.depth) < 0.2:
+				all[j].nudge_z = minf(0.22, all[j].nudge_z + get_process_delta_time() * 1.5)

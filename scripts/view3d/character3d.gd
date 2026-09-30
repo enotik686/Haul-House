@@ -72,6 +72,9 @@ var forced_anim: StringName = &""
 ## Lines when fear gets bad (Russian message ids), and their cooldown.
 const SCARED: PackedStringArray = ["Мамочки…", "Оно рядом!", "Не дыши…", "Я тут не работаю!", "Кто выключил смелость?!"]
 var _scared_cd: float = 0.0
+## View-only step towards the camera when another figure stands on the same
+## spot (House sets it), so two movers never melt into one.
+var nudge_z: float = 0.0
 ## A short line over the head (mishaps: "Ай, мизинчик!"), shown for quip_time.
 var quip: String = ""
 var quip_time: float = 0.0
@@ -233,7 +236,7 @@ func _process(delta: float) -> void:
 	var target_z: float = diorama.walk_z(mover.pos, mover.lane, mover.depth) if diorama != null else View3D.lane_z(mover.lane)
 	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 6.0))
 	var p: Vector3 = View3D.world(mover.pos, mover.lane)
-	position = Vector3(p.x, p.y, _lane_z)
+	position = Vector3(p.x, p.y, _lane_z + nudge_z)
 	# Fear: the figure trembles, and says so once when it gets bad.
 	if mover.fear > 0.3 and not mover.down:
 		position.x += sin(_t * 71.0) * 0.008 * mover.fear
