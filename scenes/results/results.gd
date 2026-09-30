@@ -40,6 +40,7 @@ func _build(r: ShiftResult) -> void:
 	if r.new_best:
 		_add(_label(tr("Новый рекорд!"), 16, COL_LAMP))
 	_add_photo()
+	_add_review(r.review)
 	_add_week_report(SaveManager.last_report)
 	# Funny awards: the part people screenshot.
 	for a: Dictionary in r.awards:
@@ -114,6 +115,18 @@ func _build(r: ShiftResult) -> void:
 	var menu := _button(tr("Покинуть сессию") if online else tr("В меню"))
 	menu.pressed.connect(GameManager.leave_online if online else GameManager.go_to_menu)
 	(menu if again.disabled else again).grab_focus()
+
+
+## The client's review: their stars (out of 5) and a quote, in handwriting.
+func _add_review(rev: Dictionary) -> void:
+	if rev.is_empty():
+		return
+	var stars: int = int(rev.get("stars", 3))
+	_add(_label(tr("Отзыв клиента") + "  " + "★".repeat(stars) + "☆".repeat(5 - stars), 15, COL_MUTE))
+	var quote := _label("«" + Reviews.text_of(rev) + "»", 20, COL_INK)
+	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quote.custom_minimum_size.x = 460
+	_add(quote)
 
 
 ## The crew photo, pinned to the receipt a little crooked, with a save button

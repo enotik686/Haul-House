@@ -20,6 +20,10 @@ extends Resource
 @export var new_best: bool = false
 ## Funny awards: [{title, name, detail, value}] (see Awards.compute).
 @export var awards: Array[Dictionary] = []
+## The loudest the house got (0..100), for the "quiet shift" review.
+@export var peak_noise: float = 0.0
+## The client's review (Reviews.pick): {id, text, about, stars}.
+@export var review: Dictionary = {}
 
 
 ## Stars by share of the house maximum; thresholds come from GameBalance.

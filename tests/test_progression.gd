@@ -101,7 +101,7 @@ func test_outfit_roundtrip() -> void:
 
 func test_save_v2_cap_becomes_hat() -> void:
 	var s: SaveData = SaveData.from_dict({"save_version": 2, "cap": "cap_red", "owned_cosmetics": ["cap_red"]})
-	assert_eq(s.save_version, 3)
+	assert_eq(s.save_version, SaveData.SAVE_VERSION)
 	assert_eq(s.outfit[&"hat"], &"cap_red")
 	assert_eq(s.outfit[&"top"], &"top_tee")
 
@@ -115,3 +115,23 @@ func test_save_v1_migrates_to_v2() -> void:
 	var back: SaveData = SaveData.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.money, 700)
 	assert_eq(back.best_week, 2)
+
+
+func test_reviews_are_kept_newest_first() -> void:
+	var c := Company.new(SaveData.new(), catalog)
+	for k: int in SaveData.REVIEWS_KEPT + 3:
+		var r := ShiftResult.new()
+		r.house_id = &"family_house"
+		r.review = {"text": "t%d" % k, "about": "", "stars": 3}
+		c.record_shift(r)
+	assert_eq(c.save.reviews.size(), SaveData.REVIEWS_KEPT, "only the last ones")
+	assert_eq(c.save.reviews[0]["text"], "t%d" % (SaveData.REVIEWS_KEPT + 2), "newest first")
+	var back: SaveData = SaveData.from_dict(JSON.parse_string(JSON.stringify(c.save.to_dict())))
+	assert_eq(back.reviews.size(), SaveData.REVIEWS_KEPT, "reviews survive the save")
+
+
+func test_save_v3_gets_reviews() -> void:
+	var s: SaveData = SaveData.from_dict({"save_version": 3, "money": 50})
+	assert_eq(s.save_version, SaveData.SAVE_VERSION)
+	assert_eq(s.reviews.size(), 0)
+	assert_eq(s.money, 50)

@@ -44,6 +44,7 @@ func _rebuild() -> void:
 		return
 	_col.add_child(_label(tr("Касса $%d   ·   Неделя %d, смена %d из %d   ·   Аренда $%d после последней смены") % [
 		save.money, save.week, save.shift_in_week + 1, catalog.economy.shifts_per_week, _company.rent_due()], 15, COL_INK, true))
+	_review_wall(save)
 
 	# House: locked ones show when they open up.
 	_col.add_child(_label(tr("Заказ"), 13, COL_MUTE, false))
@@ -143,6 +144,19 @@ func _do(ok: bool) -> void:
 	if ok:
 		SaveManager.save_game()
 	_rebuild()
+
+
+## The last client reviews on the garage wall (stars out of 5 and the quote).
+func _review_wall(save: SaveData) -> void:
+	if save.reviews.is_empty():
+		return
+	_col.add_child(_label(tr("Отзывы клиентов"), 13, COL_MUTE, false))
+	for k: int in mini(3, save.reviews.size()):
+		var rev: Dictionary = save.reviews[k]
+		var stars: int = int(rev.get("stars", 3))
+		var line := _label("★".repeat(stars) + "☆".repeat(5 - stars) + "  «" + Reviews.text_of(rev) + "»", 13, COL_INK, false)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_col.add_child(line)
 
 
 func _label(text: String, font_size: int, color: Color, centered: bool) -> Label:

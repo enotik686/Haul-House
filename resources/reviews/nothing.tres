@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ReviewData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/review_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nothing"
+text = "Приехали, пошумели, уехали. Мебель осталась. Я тоже остался. Все остались."
+stars = 1
+condition = &"nothing"
+item = &""
+threshold = 0.0
+priority = 95

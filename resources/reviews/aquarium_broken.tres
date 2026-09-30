@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ReviewData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/review_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"aquarium_broken"
+text = "Рыбки доехали. Аквариум — нет. Рыбки тоже, если честно."
+stars = 1
+condition = &"item_broken"
+item = &"aquarium"
+threshold = 70.0
+priority = 90

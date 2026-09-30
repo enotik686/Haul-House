@@ -7,6 +7,8 @@ extends Resource
 @export var houses: Array[HouseData] = []
 @export var tools: Array[ToolData] = []
 @export var cosmetics: Array[CosmeticData] = []
+## Client reviews after a shift (Reviews.pick).
+@export var reviews: Array[ReviewData] = []
 @export var economy: EconomyData
 
 

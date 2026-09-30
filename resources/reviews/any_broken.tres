@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ReviewData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/review_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"any_broken"
+text = "Посмотрите на это: «%s». Будто выносили через окно. Может, так и было."
+stars = 2
+condition = &"any_broken"
+item = &""
+threshold = 40.0
+priority = 60

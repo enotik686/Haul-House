@@ -41,6 +41,21 @@
 [ext_resource type="Resource" path="res://resources/cosmetics/cap_orange.tres" id="c101"]
 [ext_resource type="Resource" path="res://resources/cosmetics/hat_beanie.tres" id="c100"]
 [ext_resource type="Resource" path="res://resources/economy.tres" id="18"]
+[ext_resource type="Resource" path="res://resources/reviews/piano_broken.tres" id="r300"]
+[ext_resource type="Resource" path="res://resources/reviews/aquarium_broken.tres" id="r301"]
+[ext_resource type="Resource" path="res://resources/reviews/clock_broken.tres" id="r302"]
+[ext_resource type="Resource" path="res://resources/reviews/tv_broken.tres" id="r303"]
+[ext_resource type="Resource" path="res://resources/reviews/nothing.tres" id="r304"]
+[ext_resource type="Resource" path="res://resources/reviews/quiet.tres" id="r305"]
+[ext_resource type="Resource" path="res://resources/reviews/screams.tres" id="r306"]
+[ext_resource type="Resource" path="res://resources/reviews/all_whole.tres" id="r307"]
+[ext_resource type="Resource" path="res://resources/reviews/fast.tres" id="r308"]
+[ext_resource type="Resource" path="res://resources/reviews/any_broken.tres" id="r309"]
+[ext_resource type="Resource" path="res://resources/reviews/woke_twice.tres" id="r310"]
+[ext_resource type="Resource" path="res://resources/reviews/one_caught.tres" id="r311"]
+[ext_resource type="Resource" path="res://resources/reviews/default_sofa.tres" id="r312"]
+[ext_resource type="Resource" path="res://resources/reviews/default_loud.tres" id="r313"]
+[ext_resource type="Script" path="res://resources/classes/review_data.gd" id="rds"]
 [ext_resource type="Resource" path="res://resources/cosmetics/look_male_a.tres" id="c200"]
 [ext_resource type="Resource" path="res://resources/cosmetics/look_male_b.tres" id="c201"]
 [ext_resource type="Resource" path="res://resources/cosmetics/look_male_c.tres" id="c202"]
@@ -59,4 +74,5 @@ script = ExtResource("1")
 houses = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 tools = Array[ExtResource("3")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11")])
 cosmetics = Array[ExtResource("12")]([ExtResource("c100"), ExtResource("c101"), ExtResource("c102"), ExtResource("c103"), ExtResource("c104"), ExtResource("c105"), ExtResource("c106"), ExtResource("c107"), ExtResource("c108"), ExtResource("c109"), ExtResource("c110"), ExtResource("c111"), ExtResource("c112"), ExtResource("c113"), ExtResource("c114"), ExtResource("c115"), ExtResource("c116"), ExtResource("c117"), ExtResource("c118"), ExtResource("c119"), ExtResource("c120"), ExtResource("c121"), ExtResource("c122"), ExtResource("c123"), ExtResource("c124"), ExtResource("c125"), ExtResource("c126"), ExtResource("c127"), ExtResource("c200"), ExtResource("c201"), ExtResource("c202"), ExtResource("c203"), ExtResource("c204"), ExtResource("c205"), ExtResource("c206"), ExtResource("c207"), ExtResource("c208"), ExtResource("c209"), ExtResource("c210"), ExtResource("c211")])
+reviews = Array[ExtResource("rds")]([ExtResource("r300"), ExtResource("r301"), ExtResource("r302"), ExtResource("r303"), ExtResource("r304"), ExtResource("r305"), ExtResource("r306"), ExtResource("r307"), ExtResource("r308"), ExtResource("r309"), ExtResource("r310"), ExtResource("r311"), ExtResource("r312"), ExtResource("r313")])
 economy = ExtResource("18")

@@ -31,6 +31,10 @@ func record_shift(r: ShiftResult) -> Dictionary:
 		save.best_scores[r.house_id] = r.money
 	save.week_earnings += r.money
 	save.shift_in_week += 1
+	if not r.review.is_empty():
+		save.reviews.push_front({"text": r.review["text"], "about": r.review.get("about", ""), "stars": r.review["stars"], "house": String(r.house_id)})
+		if save.reviews.size() > SaveData.REVIEWS_KEPT:
+			save.reviews.resize(SaveData.REVIEWS_KEPT)
 	var report: Dictionary = {
 		"week": save.week, "shift": save.shift_in_week, "shifts_per_week": economy.shifts_per_week,
 		"rent": rent_due(), "week_earnings": save.week_earnings, "settled": false, "paid": false,

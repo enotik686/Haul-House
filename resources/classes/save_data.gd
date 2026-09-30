@@ -3,7 +3,9 @@ extends RefCounted
 ## Persistent progression. Stored as JSON (never as a Resource, so a save file
 ## cannot carry scripts). Bump SAVE_VERSION and extend migrate() on format changes.
 
-const SAVE_VERSION: int = 3
+const SAVE_VERSION: int = 4
+## Client reviews kept for the garage wall (newest first).
+const REVIEWS_KEPT: int = 10
 
 var save_version: int = SAVE_VERSION
 var money: int = 0
@@ -30,6 +32,8 @@ var outfit_p2: Dictionary[StringName, StringName] = {
 }
 ## house id -> best money
 var best_scores: Dictionary[StringName, int] = {}
+## Client reviews, newest first: {text, about, stars, house} (text = Russian id).
+var reviews: Array[Dictionary] = []
 
 
 func to_dict() -> Dictionary:
@@ -52,6 +56,7 @@ func to_dict() -> Dictionary:
 		"outfit": Outfit.encode(outfit),
 		"outfit_p2": Outfit.encode(outfit_p2),
 		"best_scores": best,
+		"reviews": reviews,
 	}
 
 
@@ -70,6 +75,9 @@ static func from_dict(data: Dictionary) -> SaveData:
 	s.van_level = int(m.get("van_level", 0))
 	s.owned_cosmetics = _names(m.get("owned_cosmetics", []))
 	s.outfit = Outfit.decode(str(m.get("outfit", "")))
+	for rv: Variant in m.get("reviews", []):
+		if rv is Dictionary:
+			s.reviews.append(rv)
 	if m.has("outfit_p2"):
 		s.outfit_p2 = Outfit.decode(str(m["outfit_p2"]))
 	var best: Dictionary = m.get("best_scores", {})
@@ -104,6 +112,10 @@ static func migrate(data: Dictionary) -> Dictionary:
 		out["outfit"] = Outfit.encode(o)
 		out.erase("cap")
 		version = 3
+	if version < 4:
+		# v4: client reviews for the garage wall.
+		out["reviews"] = []
+		version = 4
 	out["save_version"] = version
 	return out
 

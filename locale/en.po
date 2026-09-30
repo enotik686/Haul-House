@@ -997,3 +997,51 @@ msgstr "release T"
 
 msgid "Шёпотом: понял…"
 msgstr "(whispering) got it…"
+
+msgid "Отзыв клиента"
+msgstr "Client review"
+
+msgid "Отзывы клиентов"
+msgstr "Client reviews"
+
+msgid "Грузчики разбили мне пианино. Одна звезда. Пианино тоже одна."
+msgstr "The movers broke my piano. One star. The piano is also one star now."
+
+msgid "Рыбки доехали. Аквариум — нет. Рыбки тоже, если честно."
+msgstr "The fish made it. The aquarium didn't. Honestly, the fish didn't either."
+
+msgid "Часы теперь бьют тринадцать. Спасибо, что хоть бьют."
+msgstr "The clock strikes thirteen now. At least it still strikes."
+
+msgid "Телевизор показывает только помехи. Раньше показывал только новости, так что даже лучше."
+msgstr "The TV shows only static now. It used to show only the news, so it's an upgrade."
+
+msgid "Приехали, пошумели, уехали. Мебель осталась. Я тоже остался. Все остались."
+msgstr "They came, made noise, left. The furniture stayed. I stayed. Everyone stayed."
+
+msgid "Я даже не проснулся. Ребята тихие, как привидения. Зато привидения теперь громкие."
+msgstr "I didn't even wake up. Quiet as ghosts. The ghosts are loud now, though."
+
+msgid "Ночью в доме кто-то кричал. Сказали, что это «рабочий процесс»."
+msgstr "Someone was screaming in the house at night. They said it was \"part of the process\"."
+
+msgid "Всё целое, всё на месте. Подозрительно. Проверю завтра ещё раз."
+msgstr "Everything whole, everything there. Suspicious. I'll check again tomorrow."
+
+msgid "Вынесли всё быстрее, чем я успел налить чай. Чай, кстати, тоже вынесли."
+msgstr "They took everything out before I could pour my tea. They took the tea too."
+
+msgid "Посмотрите на это: «%s». Будто выносили через окно. Может, так и было."
+msgstr "Look at this: %s. As if they took it out through the window. Maybe they did."
+
+msgid "Дом просыпался дважды. Я — ни разу. Рекомендую."
+msgstr "The house woke up twice. I didn't once. Recommended."
+
+msgid "Один из грузчиков долго лежал на полу и смотрел в потолок. Надеюсь, это входит в стоимость."
+msgstr "One of the movers lay on the floor staring at the ceiling for a while. I hope that's included in the price."
+
+msgid "Нормально. Диван немного другой формы, но я привыкну."
+msgstr "Fine. The sofa is a slightly different shape now, but I'll get used to it."
+
+msgid "Вежливые, быстрые, только очень громко топают."
+msgstr "Polite, fast, just very loud on their feet."

@@ -99,6 +99,8 @@ var _flash: float = 0.0
 var music: MusicDirector
 ## Seconds the local player's emote still shows.
 var _emote_left: float = 0.0
+## The loudest the house got this shift (for the client's review).
+var _peak_noise: float = 0.0
 
 @onready var _hud: Hud = $Hud
 
@@ -329,6 +331,7 @@ func _physics_process(delta: float) -> void:
 	if net != null:
 		net.post_step(delta)
 	_elapsed += delta
+	_peak_noise = maxf(_peak_noise, NoiseManager.level)
 	recorder.record(delta, sim, monsters, NoiseManager.level, time_left)
 	if _highlight_at >= 0.0 and _elapsed >= _highlight_at:
 		if _pending_score >= _highlight_score:
@@ -911,6 +914,9 @@ func _finish(won: bool) -> void:
 			"integrity": it.integrity, "value": it.data.delivered_value(it.integrity) if it.delivered else 0,
 		})
 	r.stars = ShiftResult.compute_stars(r.money, r.max_money, GameManager.balance.star_thresholds)
+	r.peak_noise = _peak_noise
+	# The same review on every machine: the seed comes from the shared result.
+	r.review = Reviews.pick(GameManager.catalog.reviews, r, r.money * 31 + r.delivered_count * 7 + r.stuns)
 	if net == null or net.is_host:
 		r.awards = Awards.compute(sim.movers, seat_names())
 	else:
