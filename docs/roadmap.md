@@ -636,8 +636,11 @@ and be replayable through the host-authoritative simulation.
   (a client hides, host and client agree). Play-tests still to do.
 
 ### 15A.4 Roles, rescue and cargo stories
-- [ ] Give spare movers useful jobs while two carry: hold a door, light the
+- [x] Give spare movers useful jobs while two carry: hold a door, light the
   stairs, distract the monster, prepare the van. Show the benefit immediately.
+  Light the way (a free mate with a flashlight: no stumbling, the dark does
+  not slow carriers, stairs x1.15, "💡 Свечу!"), load the van (a free mate in
+  the drop frame: deliveries +10%, toast), distract (the "Сюда!" shout).
 - [~] Replace a simple catch penalty with a short rescue window. Teammates can
   save a caught mover or cargo by taking a noisy risk; no one waits as a
   spectator. Scale the rescue for solo with Bob.

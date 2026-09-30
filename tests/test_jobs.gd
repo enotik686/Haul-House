@@ -1,0 +1,65 @@
+extends TestCase
+## Phase 15A.4: spare-mover jobs. A free mate with a flashlight lights the way
+## (the stairs go faster, the dark does not slow the carrier); a free mate in
+## the van's drop frame packs every delivery for loader_bonus more.
+
+const DT: float = 1.0 / 60.0
+
+
+func _house() -> Array:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var sim := CarrySim.new(GameManager.balance, house.layout.build_surfaces())
+	sim.delivery_zone = house.layout.delivery_zone()
+	return [house, sim]
+
+
+func test_a_flashlight_mate_lights_the_way() -> void:
+	var w: Array = _house()
+	var house: HouseData = w[0]
+	var sim: CarrySim = w[1]
+	var carrier: MoverState = sim.add_mover(Vector2(250.0, 0.0))
+	carrier.grounded = true
+	var it: ItemState = sim.add_item(house.items[0], Vector2(250.0, 0.0))
+	carrier.pos.x = sim.grip_pos(it, 0).x
+	assert_true(sim.try_grab(carrier))
+	sim.dark_walk_mul = 0.75
+	carrier.move = 1.0
+	for i: int in 10:
+		sim.step(DT)
+	var dark: float = carrier.speed_mul
+	var mate: MoverState = sim.add_mover(carrier.pos + Vector2(-60.0, 0.0))
+	mate.grounded = true
+	mate.tool = ToolData.new()
+	mate.tool.light_radius_mul = 1.6
+	assert_eq(sim.lit_by(carrier), mate.id)
+	for i: int in 10:
+		sim.step(DT)
+	assert_true(carrier.speed_mul > dark, "the dark no longer slows the carrier")
+
+
+func test_a_loader_at_the_van_packs_for_more() -> void:
+	var w: Array = _house()
+	var house: HouseData = w[0]
+	var sim: CarrySim = w[1]
+	var zone: Rect2 = sim.delivery_zone
+	var values: Array[int] = []
+	for with_loader: bool in [false, true]:
+		var s2 := CarrySim.new(GameManager.balance, house.layout.build_surfaces())
+		s2.delivery_zone = zone
+		var carrier: MoverState = s2.add_mover(Vector2(zone.end.x + 60.0, 0.0))
+		carrier.grounded = true
+		var it: ItemState = s2.add_item(house.items[0], Vector2(zone.end.x + 60.0, 0.0))
+		carrier.pos.x = s2.grip_pos(it, 0).x
+		s2.try_grab(carrier)
+		if with_loader:
+			var loader: MoverState = s2.add_mover(Vector2(zone.get_center().x, 0.0))
+			loader.grounded = true
+		for i: int in 60 * 6:
+			carrier.move = -1.0
+			s2.step(DT)
+			if it.delivered:
+				break
+		assert_true(it.delivered)
+		values.append(s2.money)
+	assert_eq(values[1], values[0] + roundi(values[0] * GameManager.balance.loader_bonus), "packed for more")

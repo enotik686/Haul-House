@@ -424,6 +424,7 @@ func _process(delta: float) -> void:
 	if _bob_view != null:
 		_bob_view.bubble = tr(bob.bubble) if not bob.bubble.is_empty() else ""
 	_update_hints()
+	_helper_marks()
 	_refresh_hud()
 
 
@@ -932,6 +933,9 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_sfx(&"deliver", sim.delivery_zone.get_center(), -4.0)
 				EventBus.money_changed.emit(sim.money)
 				_hud.toast(tr("%s в фургоне  +$%d") % [tr(it.data.display_name), e["value"]], Hud.COL_OK)
+				if int(e.get("bonus", 0)) > 0:
+					_hud.toast(tr("Аккуратная укладка (%s): +$%d") % [seat_names()[e["loader"]] if int(e["loader"]) < seat_names().size() else "", e["bonus"]], Hud.COL_OK)
+					_playtest["loads"] = int(_playtest.get("loads", 0)) + 1
 				if house_events != null:
 					house_events.on_delivered(e["value"])
 			&"whisper":
@@ -1451,6 +1455,10 @@ func _update_hints() -> void:
 			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.16,
 				diorama.walk_z(m.pos, m.lane, m.depth) - View3D.lane_z(m.lane))
 			continue
+		if m.item == null and m.lane == sim.delivery_lane and sim.delivery_zone.has_point(m.pos + Vector2(0.0, -20.0)) and _someone_carries():
+			l.text = tr("Грузчик: доставка +%d%%") % roundi(100.0 * GameManager.balance.loader_bonus)
+			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.2, 0.2)
+			continue
 		var fixing: HouseEvent = _fixable_event(m)
 		if fixing != null:
 			l.text = tr(fixing.data.fix_hint) % roundi(100.0 * fixing.progress)
@@ -1771,3 +1779,23 @@ func _crew_out() -> bool:
 			if not m.down:
 				return false
 	return any
+
+
+## Spare-mover jobs show at once: whoever lights the way for a carrier says so
+## over their head (the carrier walks faster on the stairs, never stumbles).
+func _helper_marks() -> void:
+	if over or not replay_clip.is_empty():
+		return
+	for m: MoverState in sim.movers:
+		if m.item == null:
+			continue
+		var o: int = sim.lit_by(m)
+		if o >= 0:
+			_say(o, tr("💡 Свечу!"), 0.3)
+
+
+func _someone_carries() -> bool:
+	for m: MoverState in sim.movers:
+		if m.item != null:
+			return true
+	return false

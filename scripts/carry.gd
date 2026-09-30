@@ -477,6 +477,33 @@ func revive(m: MoverState) -> void:
 	events.append({"type": &"revived", "mover": m.id, "position": m.pos})
 
 
+# --- spare-mover jobs (Phase 15A.4) -------------------------------------------
+
+
+## A mate lighting the way for carrier `m`: empty-handed, with a flashlight,
+## on their feet near them in the same row (-1 = nobody).
+func lit_by(m: MoverState) -> int:
+	for o: MoverState in movers:
+		if o == m or not o.present or o.down or o.hidden or o.item != null or o.dragging >= 0 or o.stun > 0.0:
+			continue
+		if o.tool == null or o.tool.light_radius_mul <= 1.0 or o.lane != m.lane:
+			continue
+		if absf(o.pos.x - m.pos.x) <= balance.helper_light_radius and absf(o.pos.y - m.pos.y) <= balance.helper_light_radius:
+			return o.id
+	return -1
+
+
+## A mate waiting in the van's drop frame with free hands packs what arrives
+## (-1 = nobody): deliveries are worth loader_bonus more.
+func loader_at_van(carriers: Array[int]) -> int:
+	for o: MoverState in movers:
+		if carriers.has(o.id) or not o.present or o.down or o.item != null or o.dragging >= 0 or o.lane != delivery_lane:
+			continue
+		if delivery_zone.has_point(o.pos + Vector2(0.0, -20.0)):
+			return o.id
+	return -1
+
+
 # --- movers ----------------------------------------------------------------
 
 
@@ -547,8 +574,13 @@ func _step_mover(m: MoverState, dt: float) -> void:
 			mul *= balance.drag_speed_mul
 	if m.tool != null:
 		mul *= m.tool.speed_mul * (m.tool.stairs_speed_mul if m.on_stairs else 1.0)
+	# A mate with a flashlight lighting the way (spare-mover job, 15A.4): the
+	# dark does not slow a carrier and the stairs go faster.
+	var lit: bool = m.item != null and lit_by(m) >= 0
+	if lit and m.on_stairs:
+		mul *= balance.helper_light_stairs_mul
 	# Power out (PowerGrid): feeling the way in the dark, unless you have a flashlight.
-	if dark_walk_mul < 1.0 and (m.tool == null or m.tool.light_radius_mul <= 1.0):
+	if dark_walk_mul < 1.0 and not lit and (m.tool == null or m.tool.light_radius_mul <= 1.0):
 		mul *= dark_walk_mul
 	if m.dragging >= 0:
 		mul *= balance.drag_body_speed_mul
@@ -642,7 +674,8 @@ func _mishaps(m: MoverState, dt: float, pushing: float) -> void:
 			_noise(balance.exhausted_noise, m.pos, true, &"bump", m)
 			return
 		# Rushing with a load when tired: now and then a foot catches.
-		if m.stun <= 0.0 and m.grounded and absf(m.vel.x) > 20.0 and m.pace >= balance.trip_min_pace and m.stamina < balance.trip_below_stamina:
+		# A mate lighting the way (lit_by): no stumbling.
+		if m.stun <= 0.0 and m.grounded and absf(m.vel.x) > 20.0 and m.pace >= balance.trip_min_pace and m.stamina < balance.trip_below_stamina and lit_by(m) < 0:
 			var chance: float = balance.trip_chance * (balance.trip_stairs_mul if m.on_stairs else 1.0) * dt
 			if rng.randf() < chance:
 				events.append({"type": &"tripped", "mover": m.id, "position": m.pos})
@@ -1064,10 +1097,14 @@ func _deliver(it: ItemState) -> void:
 			it.holders[i] = -1
 	it.delivered = true
 	var value: int = it.data.delivered_value(it.integrity)
+	# A mate packing at the van (spare-mover job): careful loading pays more.
+	var loader: int = loader_at_van(carriers)
+	var bonus: int = roundi(value * balance.loader_bonus) if loader >= 0 else 0
+	value += bonus
 	money += value
 	for h: int in carriers:
 		movers[h].hauled_value += roundi(float(value) / carriers.size())
-	events.append({"type": &"delivered", "item": it.id, "value": value})
+	events.append({"type": &"delivered", "item": it.id, "value": value, "loader": loader, "bonus": bonus})
 
 
 ## `lane`: where it is heard from (-1 = the lane of `by`, or the front row).

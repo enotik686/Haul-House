@@ -86,6 +86,16 @@ extends Resource
 ## Bob shouts to draw a monster off the player's hiding spot at most this often.
 @export var bob_shout_cooldown: float = 12.0
 
+@export_group("Spare-mover jobs")
+## Lighting the way: a free mate with a flashlight within this distance (px)
+## keeps carriers from stumbling, the dark from slowing them, and speeds the
+## stairs up by this much.
+@export var helper_light_radius: float = 220.0
+@export var helper_light_stairs_mul: float = 1.15
+## Loading: a free mate in the van's drop frame adds this share to every
+## delivery (careful packing).
+@export var loader_bonus: float = 0.1
+
 @export_group("House events")
 ## Seconds between one house event ending and the next card of the deck arming.
 @export var house_event_gap: float = 30.0

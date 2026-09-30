@@ -1585,3 +1585,12 @@ msgstr "Don't tilt it: the water sloshes — loud, and it spoils"
 
 msgid "Убегает, если подойти; неси осторожно — он не в счёт"
 msgstr "Runs off if you come close; carry gently — it's a bonus"
+
+msgid "Аккуратная укладка (%s): +$%d"
+msgstr "Careful packing (%s): +$%d"
+
+msgid "💡 Свечу!"
+msgstr "💡 Lighting the way!"
+
+msgid "Грузчик: доставка +%d%%"
+msgstr "Loader: deliveries +%d%%"
