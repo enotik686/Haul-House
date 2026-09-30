@@ -43,7 +43,7 @@ var _wall_lanes: PackedInt32Array = PackedInt32Array()
 var _doors: Array[Array] = []
 ## Throw windows in outer walls: [wall x, floor y, lane] (see HouseLayout).
 var _windows: Array[Array] = []
-## Things in the way in depth: [x0, x1, depth0, depth1, floor y, lane].
+## Things in the way in depth: [x0, x1, depth0, depth1, floor y, lane, height].
 var _blocks: Array[Array] = []
 
 
@@ -64,15 +64,16 @@ func add_wall(x: float, y_top: float, y_bottom: float, lane: int = 0) -> void:
 
 ## A window in an outer wall at `x` whose sill is the floor at `y` (the wall
 ## itself is added above it by the caller).
-func add_block(x0: float, x1: float, d0: float, d1: float, y: float, lane: int = 0) -> void:
-	_blocks.append([x0, x1, d0, d1, y, lane])
+## `height` (px above the floor): a jump clears lower things.
+func add_block(x0: float, x1: float, d0: float, d1: float, y: float, lane: int = 0, height: float = 200.0) -> void:
+	_blocks.append([x0, x1, d0, d1, y, lane, height])
 
 
 ## True when a body at feet x (half width rx) and depth (half depth rd) on the
 ## floor at feet_y overlaps furniture, a wall between rooms or the stairs.
 func blocked(x: float, depth: float, feet_y: float, lane: int, rx: float = 10.0, rd: float = 0.06) -> bool:
 	for b: Array in _blocks:
-		if b[5] == lane and absf(feet_y - b[4]) < 4.0 and x + rx > b[0] and x - rx < b[1] and depth + rd > b[2] and depth - rd < b[3]:
+		if b[5] == lane and feet_y < b[4] + 4.0 and feet_y > b[4] - b[6] and x + rx > b[0] and x - rx < b[1] and depth + rd > b[2] and depth - rd < b[3]:
 			return true
 	return false
 

@@ -296,20 +296,33 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	m.speed_mul = mul
 
 	var dir: float = 0.0 if m.stun > 0.0 else clampf(m.move, -1.0, 1.0)
-	# W / S walk into the room like A / D along it (a 3D walk: the same speed,
-	# a diagonal is not faster).
+	# A 3D walk on the floor: A / D along the row and W / S into the room are
+	# one input vector and one velocity (px/s; depth is scaled to px through
+	# depth_scale), speeding up and slowing down as a whole, the same speed in
+	# every direction and no faster on a diagonal. In the air the velocity
+	# keeps its momentum; on a flight only the along-the-row part is used.
 	var want_d: float = 0.0
-	if m.stun <= 0.0 and m.grounded and not m.on_stairs:
+	var walking_floor: bool = m.grounded and not m.on_stairs
+	if m.stun <= 0.0 and walking_floor:
 		want_d = (1.0 if m.climb else 0.0) - (1.0 if m.back else 0.0)
-	var diag: float = 0.7071 if dir != 0.0 and want_d != 0.0 else 1.0
+	var depth_scale: float = HouseLayout.M_PER_PX / HouseLayout.DEPTH_UNIT_M * balance.depth_speed_mul
+	var v := Vector2(m.vel.x, m.vdepth / depth_scale)
 	if m.stun <= 0.0:
+		var input := Vector2(dir, want_d)
+		if input.length() > 1.0:
+			input = input.normalized()
 		# Pace is the player's own choice (mouse wheel); two carriers must pick
 		# about the same one (see the slip in _pose_held).
-		var target: float = dir * diag * balance.base_walk_speed * mul * clampf(m.pace, balance.pace_min, 1.0)
-		var acc: float = (balance.accel if dir != 0.0 else balance.decel) * maxf(balance.accel_min_factor, mul)
-		m.vel.x = move_toward(m.vel.x, target, acc * dt)
+		var target: Vector2 = input * balance.base_walk_speed * mul * clampf(m.pace, balance.pace_min, 1.0)
+		var acc: float = (balance.accel if input != Vector2.ZERO else balance.decel) * maxf(balance.accel_min_factor, mul)
+		if not m.grounded:
+			# Steering in the air is weaker.
+			acc *= balance.air_control
+		v = v.move_toward(target, acc * dt)
 	else:
-		m.vel.x *= pow(balance.stun_friction, dt)
+		v *= pow(balance.stun_friction, dt)
+	m.vel.x = v.x
+	m.vdepth = 0.0 if m.on_stairs else v.y * depth_scale
 	if dir != 0.0:
 		m.face = 1 if dir > 0.0 else -1
 	if m.grounded and edges.x == 1 and m.stun <= 0.0:
@@ -326,7 +339,7 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	m.pos.x = surfaces.clamp_x(m.prev_x, m.pos.x, m.pos.y, balance.body_margin, m.lane)
 	# Furniture, the walls between rooms and the stairs stop you (entering, not
 	# leaving: nobody gets trapped).
-	if m.grounded and not m.on_stairs and surfaces.blocked(m.pos.x, m.depth, m.pos.y, m.lane) and not surfaces.blocked(m.prev_x, m.depth, m.pos.y, m.lane):
+	if not m.on_stairs and surfaces.blocked(m.pos.x, m.depth, m.pos.y, m.lane) and not surfaces.blocked(m.prev_x, m.depth, m.pos.y, m.lane):
 		m.pos.x = m.prev_x
 		m.vel.x = 0.0
 	# Deep in a doorway the door frame holds you in.
@@ -338,7 +351,7 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	var pushing: float = m.vel.x
 	var landing: float = walk_body(m, dt)
 	_mishaps(m, dt, pushing)
-	_step_depth(m, dt, want_d * diag, mul)
+	_step_depth(m, dt, want_d)
 
 	_land_noise(m, landing)
 	m.was_grounded = m.grounded
@@ -400,13 +413,11 @@ func _let_go(m: MoverState) -> void:
 ## in a doorway can you reach the back wall; walking on at the wall takes you
 ## through into the row behind (S at its front brings you back). At a stair
 ## foot W is the stairs. Carrying a 2-grip item, the whole crew goes along.
-func _step_depth(m: MoverState, dt: float, want: float, mul: float) -> void:
+## Moves along depth by m.vdepth (set with the walk in _step_mover).
+func _step_depth(m: MoverState, dt: float, want: float) -> void:
 	m.take_depth_edge()
-	# The same walk speed and acceleration as along the row, in depth units.
-	var to_depth: float = HouseLayout.M_PER_PX / HouseLayout.DEPTH_UNIT_M
-	var target: float = want * balance.base_walk_speed * mul * clampf(m.pace, balance.pace_min, 1.0) * to_depth * balance.depth_speed_mul
-	var acc: float = (balance.accel if want != 0.0 else balance.decel) * maxf(balance.accel_min_factor, mul) * to_depth * balance.depth_speed_mul
-	m.vdepth = move_toward(m.vdepth, target, acc * dt) if m.grounded and not m.on_stairs else 0.0
+	if m.on_stairs:
+		return
 	var door: int = surfaces.door_at(m.pos, m.lane) if m.grounded and not m.on_stairs else -1
 	var cap: float = 1.0 if door >= 0 else balance.depth_free_max
 	var before: float = m.depth
@@ -418,7 +429,7 @@ func _step_depth(m: MoverState, dt: float, want: float, mul: float) -> void:
 		if m.depth < balance.depth_min or m.depth > cap:
 			m.depth = clampf(m.depth, balance.depth_min, cap)
 			m.vdepth = 0.0
-	if m.grounded and not m.on_stairs and surfaces.blocked(m.pos.x, m.depth, m.pos.y, m.lane) and not surfaces.blocked(m.pos.x, before, m.pos.y, m.lane):
+	if surfaces.blocked(m.pos.x, m.depth, m.pos.y, m.lane) and not surfaces.blocked(m.pos.x, before, m.pos.y, m.lane):
 		m.depth = before
 		m.vdepth = 0.0
 	if door < 0 or want == 0.0:
@@ -511,8 +522,9 @@ func walk_body(m: MoverState, dt: float) -> float:
 		if not stairs_ok and ((m.climb and m.id < 0) or m.depth >= HouseLayout.STAIR_BAND - 0.1) and surfaces.stairs_foot_near(m.pos, balance.stairs_entry_radius, m.lane) != null:
 			stairs_ok = true
 		var s: WalkSurfaces.Hit = surfaces.surface_at(m.pos.x, m.pos.y - balance.step_up, -INF if stairs_ok else INF, m.lane)
-		if s == null or s.y - m.pos.y > balance.snap_down:
-			# Walked off the end of a floor: stairs continuing it catch the mover.
+		if (s == null or s.y - m.pos.y > balance.snap_down) and _on_stair_band(m):
+			# Walked off the end of a floor at the back: the flight continuing it
+			# catches the mover.
 			s = surfaces.surface_at(m.pos.x, m.pos.y - balance.step_up, -INF, m.lane)
 		if s != null and s.y - m.pos.y <= balance.snap_down:
 			m.pos.y = s.y
@@ -528,8 +540,11 @@ func walk_body(m: MoverState, dt: float) -> float:
 		m.vel.y += balance.gravity * dt
 		var ny: float = m.pos.y + m.vel.y * dt
 		if m.vel.y >= 0.0:
-			# Falling bodies land on stairs only if the stairs are below them.
-			var s: WalkSurfaces.Hit = surfaces.surface_at(m.pos.x, m.pos.y - 1.0, m.pos.y - 1.0, m.lane)
+			# Falling bodies land on a flight only at its depth (the back of the
+			# room), also when the jump met the slope from just below (jumping up
+			# the stairs); in front of the stairs they fall past them.
+			var stairs_from: float = m.pos.y - 1.0 - balance.stairs_catch if _on_stair_band(m) else INF
+			var s: WalkSurfaces.Hit = surfaces.surface_at(m.pos.x, m.pos.y - 1.0 - (balance.stairs_catch if _on_stair_band(m) else 0.0), stairs_from, m.lane)
 			if s != null and ny >= s.y:
 				var impact: float = m.vel.y
 				m.pos.y = s.y
@@ -545,6 +560,12 @@ func walk_body(m: MoverState, dt: float) -> float:
 			m.on_stairs = false
 	return 0.0
 
+
+
+## Deep enough in the room to be on (or step onto) a staircase. Monsters walk
+## the flight wherever they are.
+func _on_stair_band(m: MoverState) -> bool:
+	return m.id < 0 or m.on_stairs or m.depth >= HouseLayout.STAIR_BAND - 0.1
 
 # --- held items ------------------------------------------------------------
 

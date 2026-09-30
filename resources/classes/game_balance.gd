@@ -205,7 +205,12 @@ extends Resource
 ## The back wall: only a doorway lets you further (and through).
 ## W / S walk this much faster than A / D (rooms are shallow; the owner found
 ## the depth walk too slow at the same speed).
-@export var depth_speed_mul: float = 1.6
+@export var depth_speed_mul: float = 1.3
+## Share of the walk acceleration you still have in the air (steering a jump).
+@export var air_control: float = 0.35
 @export var depth_free_max: float = 0.95
+## A jump up a flight meets its slope from below: this close (px) it still
+## lands on the step instead of falling through.
+@export var stairs_catch: float = 40.0
 ## How close to the camera (the open front of the row) you can walk.
 @export var depth_min: float = -0.25

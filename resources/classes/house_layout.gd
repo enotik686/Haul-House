@@ -142,6 +142,11 @@ const PROP_DEPTH_M: float = 1.25
 const SIDE_OPEN: float = 0.5
 ## A staircase fills the back of the room from this depth.
 const STAIR_BAND: float = 0.5
+## Under a flight you can walk where it is at least this high (px).
+const HEADROOM: float = 150.0
+## Walls, railings and the low end of a flight: taller than any jump, lower
+## than a storey (a block must not reach the floor above).
+const WALL_H: float = 200.0
 ## Props that never block: flat, small or on the wall.
 const NO_BLOCK: PackedStringArray = ["rug", "Upper", "Mirror", "lamp", "Wall", "bear", "plant", "trashcan", "speaker"]
 static var _prop_sizes: Dictionary = {}
@@ -164,7 +169,8 @@ func door_gaps(r: RoomData) -> Array[Vector2]:
 	return out
 
 
-## What stops a walker in depth: [x0, x1, depth0, depth1, floor y, lane] for
+## What stops a walker in depth: [x0, x1, depth0, depth1, floor y, lane,
+## height] for
 ## furniture (from resources/prop_sizes.json, as the view places it), the walls
 ## between rooms of a row (open only near the front) and the space under a
 ## staircase.
@@ -190,22 +196,24 @@ func blocks() -> Array[Array]:
 			if in_gap:
 				continue
 			var depth_m: float = minf(float(size[3]) * sc, PROP_DEPTH_M)
-			out.append([x0, x1, 1.0 - depth_m / DEPTH_UNIT_M + 0.08, 2.0, y, r.lane])
+			out.append([x0, x1, 1.0 - depth_m / DEPTH_UNIT_M + 0.08, 2.0, y, r.lane, minf(float(size[2]) * sc / M_PER_PX, WALL_H)])
 		# The wall to the next room of the row.
 		for o: RoomData in rooms:
 			if o.lane == r.lane and o.storey == r.storey and is_equal_approx(o.x0, r.x1):
-				out.append([r.x1 - 8.0, r.x1 + 8.0, SIDE_OPEN, 2.0, y, r.lane])
+				out.append([r.x1 - 8.0, r.x1 + 8.0, SIDE_OPEN, 2.0, y, r.lane, WALL_H])
 	for st: StairData in stairs:
 		var a: float = minf(st.x_bottom, st.x_top)
 		var b: float = maxf(st.x_bottom, st.x_top)
-		# Open at the foot: that is where you step on.
+		# Under a flight: blocked where it is too low to stand (open at the foot,
+		# where you step on; the high end has headroom to walk under).
+		var rise: float = floor_y[st.storey] - floor_y[st.storey + 1]
+		var low: float = absf(st.x_top - st.x_bottom) * clampf(HEADROOM / rise, 0.0, 1.0)
 		if st.x_bottom < st.x_top:
-			a += 14.0
+			out.append([st.x_bottom + 14.0, st.x_bottom + low, STAIR_BAND, 2.0, floor_y[st.storey], st.lane, WALL_H])
 		else:
-			b -= 14.0
-		out.append([a, b, STAIR_BAND, 2.0, floor_y[st.storey], st.lane])
+			out.append([st.x_bottom - low, st.x_bottom - 14.0, STAIR_BAND, 2.0, floor_y[st.storey], st.lane, WALL_H])
 		# Upstairs a railing along the stairwell: the flight is reached at the back.
-		out.append([minf(st.x_bottom, st.x_top), maxf(st.x_bottom, st.x_top), -2.0, STAIR_BAND - 0.12, floor_y[st.storey + 1], st.lane])
+		out.append([minf(st.x_bottom, st.x_top), maxf(st.x_bottom, st.x_top), -2.0, STAIR_BAND - 0.12, floor_y[st.storey + 1], st.lane, WALL_H])
 	return out
 
 
@@ -245,7 +253,7 @@ func build_surfaces() -> WalkSurfaces:
 	for d: DoorData in doors:
 		s.add_door(d.x, floor_y[d.storey], d.lane, d.lane + 1, d.half_width)
 	for b: Array in blocks():
-		s.add_block(b[0], b[1], b[2], b[3], b[4], b[5])
+		s.add_block(b[0], b[1], b[2], b[3], b[4], b[5], b[6])
 	return s
 
 

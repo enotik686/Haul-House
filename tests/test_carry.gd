@@ -323,3 +323,32 @@ func test_host_hears_remote_jumps() -> void:
 	m.grounded = true
 	sim.step(DT)
 	assert_near(_noise_sum(sim.events), balance.land_noise, 0.001, "remote landing")
+
+
+func test_jumping_in_front_of_the_stairs_stays_off_them() -> void:
+	var sim := _make()
+	var m: MoverState = sim.add_mover(Vector2(360, 0))
+	m.jump = true
+	sim.step(DT)
+	m.jump = false
+	_run(sim, 1.5)
+	assert_true(not m.on_stairs, "at the front of the room a jump lands on the floor")
+	assert_near(m.pos.y, 0.0, 0.01)
+
+
+func test_jumping_up_a_flight_lands_on_it() -> void:
+	var sim := _make()
+	var m: MoverState = sim.add_mover(Vector2(280, 0))
+	m.depth = 0.6
+	m.move = 1.0
+	_run(sim, 1.2)
+	assert_true(m.on_stairs, "climbing")
+	m.jump = true
+	sim.step(DT)
+	m.jump = false
+	var lowest: float = -INF
+	for i: int in roundi(1.0 / DT):
+		sim.step(DT)
+		lowest = maxf(lowest, m.pos.y - (-280.0 * clampf((m.pos.x - 300.0) / 350.0, 0.0, 1.0)))
+	assert_true(lowest < 30.0, "never fell under the flight (%.0f px below it)" % lowest)
+	assert_true(m.grounded, "landed")

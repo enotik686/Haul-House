@@ -132,6 +132,8 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		if o + stride > mb.size() or o + stride > ma.size():
 			continue
 		var mv: MoverState = sim.movers[n]
+		# Views estimate its depth speed from the frames (it is not simulated).
+		mv.simulated = false
 		mv.pos = Vector2(lerpf(ma[o], mb[o], k), lerpf(ma[o + 1], mb[o + 1], k))
 		mv.face = 1 if mb[o + 2] >= 0.0 else -1
 		mv.vel.x = mb[o + 3]
