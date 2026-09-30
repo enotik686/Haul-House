@@ -16,6 +16,12 @@
 			]
 		},
 		{
+			"title": "Шрифты",
+			"entries": [
+				{"name": "Neucha (рукописный, квитанция)", "author": "Jovanny Lemonad", "license": "SIL OFL 1.1", "url": "https://fonts.google.com/specimen/Neucha"}
+			]
+		},
+		{
 			"title": "Текстуры",
 			"entries": [
 				{"name": "Wood Floor Worn", "author": "Dimitrios Savva, Poly Haven", "license": "CC0 1.0", "url": "https://polyhaven.com/a/wood_floor_worn"},

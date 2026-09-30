@@ -75,6 +75,8 @@ var _zoom: float = 1.0
 var _actors: Node3D
 var _hints: Array[Label3D] = []
 var _van_label: Label3D
+## The shift clock on the van's side: red LED digits, seen from the yard.
+var _van_clock: Label3D
 
 @onready var _hud: Hud = $Hud
 
@@ -685,6 +687,9 @@ func _finish(won: bool) -> void:
 func _refresh_hud() -> void:
 	_hud.set_money(sim.money, house.max_money())
 	_hud.set_time(time_left, house.shift_duration)
+	if _van_clock != null:
+		var s: int = ceili(maxf(0.0, time_left))
+		_van_clock.text = "%d:%02d" % [floori(s / 60.0), s % 60]
 	_hud.set_monster(awake_count() > 0)
 	var colors: Array[Color] = []
 	var done: Array[bool] = []
@@ -733,6 +738,14 @@ func _build_hints() -> void:
 	_van_label.position = View3D.world(Vector2(layout.house_x0() - 60.0, layout.floor_y[0] - 250.0), 0)
 	_van_label.visible = false
 	_actors.add_child(_van_label)
+	_van_clock = Label3D.new()
+	_van_clock.pixel_size = 0.003
+	_van_clock.font_size = 48
+	_van_clock.modulate = Color(1.0, 0.25, 0.18)
+	_van_clock.outline_size = 12
+	_van_clock.outline_modulate = Color(0.05, 0.01, 0.01, 0.95)
+	_van_clock.position = View3D.world(Vector2(layout.van_x(), layout.floor_y[0] - 175.0), 0) + Vector3(0, 0, 0.55)
+	_actors.add_child(_van_clock)
 
 
 func _update_hints() -> void:

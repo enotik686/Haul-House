@@ -22,7 +22,7 @@ var _money: Label
 var _money_max: Label
 var _time: Label
 var _dawn: ProgressBar
-var _noise: ProgressBar
+var _noise: VuMeter
 var _noise_state: Label
 var _monster_state: Label
 var _monster_active: bool = false
@@ -60,7 +60,9 @@ func set_money(money: int, maximum: int) -> void:
 func set_time(left: float, total: float) -> void:
 	var s: int = ceili(maxf(0.0, left))
 	_time.text = "%d:%02d" % [floori(s / 60.0), s % 60]
-	_time.add_theme_color_override(&"font_color", COL_DANGER if left < 30.0 else COL_INK)
+	# An alarm clock: red for the last minute, blinking in the last ten seconds.
+	var blink: bool = left < 10.0 and fmod(left, 1.0) < 0.35
+	_time.add_theme_color_override(&"font_color", (COL_DANGER if left < 60.0 else COL_INK) if not blink else Color(COL_DANGER, 0.3))
 	_dawn.value = 1.0 - left / total if total > 0.0 else 1.0
 
 
@@ -78,6 +80,7 @@ func set_monster(active: bool) -> void:
 	if active == _monster_active:
 		return
 	_monster_active = active
+	_noise.alarm = active
 	_monster_state.text = tr("идёт на шум") if active else tr("порог 100")
 	_monster_state.add_theme_color_override(&"font_color", COL_DANGER if active else COL_MUTE)
 	_noise_state.text = tr("ДОМ ПРОСНУЛСЯ") if active else ""
@@ -201,7 +204,7 @@ func _build() -> void:
 	var dawn_label := _label(tr("ДО РАССВЕТА"), 11, COL_MUTE)
 	dawn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dawn_col.add_child(dawn_label)
-	_time = _label("0:00", 20, COL_INK)
+	_time = _label("0:00", 26, COL_INK)
 	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dawn_col.add_child(_time)
 	var spacer_r := Control.new()
@@ -220,8 +223,7 @@ func _build() -> void:
 	_noise_state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_noise_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	nrow.add_child(_noise_state)
-	_noise = _bar(100.0, COL_LAMP)
-	_noise.custom_minimum_size.y = 18
+	_noise = VuMeter.new()
 	noise_col.add_child(_noise)
 	_monster_state = _label(tr("порог 100"), 11, COL_MUTE)
 	noise_col.add_child(_monster_state)

@@ -2,11 +2,16 @@ extends Control
 ## Shift results: earnings, stars, what was hauled and in what shape, what was
 ## left behind, a few stats and the house record. Reads GameManager.last_result.
 
-const COL_INK := Color(0.93, 0.95, 0.97)
-const COL_MUTE := Color(0.58, 0.63, 0.75)
-const COL_LAMP := Color(1.0, 0.71, 0.27)
-const COL_DANGER := Color(1.0, 0.42, 0.37)
-const COL_OK := Color(0.36, 0.84, 0.63)
+## Ink on the client's receipt (the results are a crumpled receipt: paper,
+## handwriting, a red stamp for the stars).
+const COL_INK := Color(0.16, 0.13, 0.12)
+const COL_MUTE := Color(0.42, 0.37, 0.33)
+const COL_LAMP := Color(0.72, 0.33, 0.1)
+const COL_DANGER := Color(0.72, 0.13, 0.11)
+const COL_OK := Color(0.16, 0.45, 0.26)
+const PAPER := Color(0.95, 0.92, 0.83)
+const STAMP := Color(0.78, 0.12, 0.12)
+const HAND_FONT := "res://assets/fonts/Neucha-Regular.ttf"
 
 @onready var _col: VBoxContainer = %Column
 
@@ -15,13 +20,23 @@ func _ready() -> void:
 	var r: ShiftResult = GameManager.last_result
 	if r == null:
 		r = ShiftResult.new()
+	_receipt()
 	_build(r)
 
 
 func _build(r: ShiftResult) -> void:
+	var house_name: String = tr(GameManager.current_house.display_name) if GameManager.current_house != null else ""
+	_add(_label(tr("КВИТАНЦИЯ № %04d") % (hash(Time.get_ticks_msec()) % 10000), 13, COL_MUTE))
+	_add(_label(tr("Грузоперевозки «Грузчики»") + ("  ·  " + house_name if not house_name.is_empty() else ""), 15, COL_INK))
 	_add(_label(tr("Всё в фургоне") if r.won else tr("Рассвет застал вас"), 14, COL_LAMP))
 	_add(_label("$%d" % r.money, 56, COL_INK))
-	_add(_label("★".repeat(r.stars) + "☆".repeat(3 - r.stars), 38, COL_LAMP))
+	# The stars as a red rubber stamp, slapped on a little crooked.
+	var stamp := _label("★".repeat(r.stars) + "☆".repeat(3 - r.stars), 40, STAMP)
+	stamp.add_theme_color_override(&"font_outline_color", Color(STAMP, 0.35))
+	stamp.add_theme_constant_override(&"outline_size", 3)
+	stamp.pivot_offset = Vector2(120, 25)
+	stamp.rotation = deg_to_rad(-7.0)
+	_add(stamp)
 	if r.new_best:
 		_add(_label(tr("Новый рекорд!"), 16, COL_LAMP))
 	_add_week_report(SaveManager.last_report)
@@ -91,6 +106,35 @@ func _build(r: ShiftResult) -> void:
 	var menu := _button(tr("Покинуть сессию") if online else tr("В меню"))
 	menu.pressed.connect(GameManager.leave_online if online else GameManager.go_to_menu)
 	(menu if again.disabled else again).grab_focus()
+
+
+## Wraps the column in the receipt: a cream paper panel, a little crooked,
+## with creases and a torn edge (paper.gdshader), in handwriting.
+func _receipt() -> void:
+	var center: Node = _col.get_parent()
+	var paper := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PAPER
+	sb.set_content_margin_all(28)
+	sb.content_margin_bottom = 40
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 14
+	sb.shadow_offset = Vector2(6, 8)
+	paper.add_theme_stylebox_override(&"panel", sb)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/paper.gdshader")
+	paper.material = mat
+	var theme := Theme.new()
+	if ResourceLoader.exists(HAND_FONT):
+		theme.default_font = load(HAND_FONT)
+	paper.theme = theme
+	center.remove_child(_col)
+	paper.add_child(_col)
+	center.add_child(paper)
+	paper.rotation = deg_to_rad(-1.2)
+	paper.resized.connect(func() -> void:
+		paper.pivot_offset = paper.size * 0.5
+		mat.set_shader_parameter(&"size", paper.size))
 
 
 ## Where the week stands, and the rent verdict after its last shift.

@@ -871,3 +871,9 @@ msgstr "Look 11"
 
 msgid "Образ 12"
 msgstr "Look 12"
+
+msgid "КВИТАНЦИЯ № %04d"
+msgstr "RECEIPT No. %04d"
+
+msgid "Грузоперевозки «Грузчики»"
+msgstr "Haul House Movers"
