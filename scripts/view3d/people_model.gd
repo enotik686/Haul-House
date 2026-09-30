@@ -31,6 +31,7 @@ const HEAD: String = "head"
 const TORSO: String = "chest"
 const UPPER_ARMS: PackedStringArray = ["upperarm.l", "upperarm.r"]
 const LOWER_ARMS: PackedStringArray = ["lowerarm.l", "lowerarm.r"]
+const UPPER_LEGS: PackedStringArray = ["upperleg.l", "upperleg.r"]
 ## Character3D's clip names -> the kit's.
 const CLIPS: Dictionary = {
 	"idle": "Idle", "walk": "Walking_A", "sprint": "Running_A", "jump": "Jump_Idle",
@@ -38,6 +39,7 @@ const CLIPS: Dictionary = {
 	"interact-right": "Interact", "holding-right-shoot": "1H_Ranged_Aiming",
 	"interact-left": "Cheer", "emote-yes": "Use_Item", "emote-no": "Hit_B",
 	"attack-kick-right": "Spellcasting",
+	"stub": "Hit_A", "exhausted": "Sit_Floor_Down",
 }
 const LOOPED: PackedStringArray = ["idle", "walk", "sprint", "fall", "attack-kick-right"]
 ## A bigger head and hands on top of the kit's own chunky proportions (final

@@ -305,12 +305,65 @@ func _step_mover(m: MoverState, dt: float) -> void:
 
 	m.pos.x += m.vel.x * dt
 	m.pos.x = surfaces.clamp_x(m.prev_x, m.pos.x, m.pos.y, balance.body_margin, m.lane)
+	var pushing: float = m.vel.x
 	var landing: float = walk_body(m, dt)
+	_mishaps(m, dt, pushing)
 	_step_doorway(m)
 
 	_land_noise(m, landing)
 	m.was_grounded = m.grounded
 	_step_noise(m, dt)
+
+
+## Stamina, trips and stubbed toes (the comic part of carrying).
+func _mishaps(m: MoverState, dt: float, pushing: float) -> void:
+	m.tumble = maxf(0.0, m.tumble - dt)
+	if m.stun <= 0.0:
+		m.mishap = &""
+	m.stub_cooldown = maxf(0.0, m.stub_cooldown - dt)
+	if m.item == null:
+		m.stamina = minf(1.0, m.stamina + balance.stamina_regen * dt)
+	elif m.stun <= 0.0:
+		var load: float = maxf(0.05, balance.stamina_load_base - m.item.data.speed_factor) / maxf(1.0, m.item.holder_count())
+		var moving: bool = absf(m.vel.x) > 5.0
+		m.stamina -= balance.stamina_drain * load * (1.0 if moving else balance.stamina_still_mul) * dt
+		if m.stamina <= 0.0:
+			m.stamina = 0.0
+			events.append({"type": &"exhausted", "mover": m.id, "position": m.pos})
+			m.mishap = &"exhausted"
+			_let_go(m)
+			m.stun = maxf(m.stun, balance.exhausted_stun)
+			_noise(balance.exhausted_noise, m.pos, true, &"bump", m)
+			return
+		# Rushing with a load: now and then a foot catches.
+		if m.stun <= 0.0 and m.grounded and absf(m.vel.x) > 20.0 and m.pace >= balance.trip_min_pace:
+			var chance: float = balance.trip_chance * (balance.trip_stairs_mul if m.on_stairs else 1.0) * dt
+			if rng.randf() < chance:
+				events.append({"type": &"tripped", "mover": m.id, "position": m.pos})
+				m.mishap = &"trip"
+				_let_go(m)
+				m.stun = maxf(m.stun, balance.trip_stun)
+				m.tumble = balance.trip_stun
+				_noise(balance.trip_noise, m.pos, true, &"bump", m)
+				return
+	# Walked into a wall at speed: a stubbed toe.
+	if m.stun <= 0.0 and m.grounded and m.stub_cooldown <= 0.0 and absf(pushing) >= balance.stub_speed and absf(m.pos.x - m.prev_x) < absf(pushing) * dt * 0.25:
+		m.stub_cooldown = balance.stub_cooldown
+		m.stun = balance.stub_stun
+		m.vel.x = 0.0
+		events.append({"type": &"stubbed", "mover": m.id, "position": m.pos})
+		m.mishap = &"stub"
+		_noise(balance.stub_noise, m.pos, true, &"bump", m)
+
+
+## Lets go of the held item: at once on the host, as a request from a client.
+func _let_go(m: MoverState) -> void:
+	if m.item == null:
+		return
+	if authority:
+		release(m)
+	else:
+		events.append({"type": &"grab_request", "mover": m.id, "hold": false})
 
 
 ## W in a doorway steps deeper in, S steps back out (see WalkSurfaces doors).

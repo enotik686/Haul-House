@@ -174,3 +174,26 @@ extends Resource
 @export var rope_noise_per_sec: float = 0.5
 ## A landing on a cushion (a mattress) keeps this share of its speed.
 @export var cushion_keep: float = 0.12
+@export_group("Stamina and mishaps")
+## Stamina (0..1) drains while holding an item: per second
+## stamina_drain x load, load = (stamina_load_base - item speed_factor) / holders
+## (a piano alone empties it fast, a box or a sofa for two slowly); standing
+## still with it drains at stamina_still_mul. Empty hands refill it.
+@export var stamina_drain: float = 0.135
+@export var stamina_load_base: float = 1.15
+@export var stamina_still_mul: float = 0.5
+@export var stamina_regen: float = 0.2
+## Out of stamina: the item slips out of the hands, a short stagger, noise.
+@export var exhausted_stun: float = 1.2
+@export var exhausted_noise: float = 12.0
+## Tripping while carrying at full pace (chance per second, x on stairs).
+@export var trip_chance: float = 0.02
+@export var trip_stairs_mul: float = 3.0
+@export var trip_min_pace: float = 0.95
+@export var trip_stun: float = 1.1
+@export var trip_noise: float = 10.0
+## Walking into a wall this fast (px/s) stubs a toe: a hop and an "ouch".
+@export var stub_speed: float = 110.0
+@export var stub_stun: float = 0.5
+@export var stub_noise: float = 6.0
+@export var stub_cooldown: float = 6.0

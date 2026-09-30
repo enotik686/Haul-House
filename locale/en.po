@@ -1270,3 +1270,15 @@ msgstr "Punk"
 
 msgid "Путешественник"
 msgstr "Adventurer"
+
+msgid "Не могу больше…"
+msgstr "Can't hold it…"
+
+msgid "Уа-а-а!"
+msgstr "Whoa-a-a!"
+
+msgid "Ай, мизинчик!"
+msgstr "Ow, my toe!"
+
+msgid "споткнулся с грузом"
+msgstr "tripped with a load"

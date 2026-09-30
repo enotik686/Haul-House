@@ -374,6 +374,16 @@ func _process(delta: float) -> void:
 	_refresh_hud()
 
 
+## A line over a mover's head (mishaps).
+func _say(mover_id: int, text: String, time: float) -> void:
+	var all: Array = _views.duplicate()
+	if _bob_view != null:
+		all.append(_bob_view)
+	for v: Character3D in all:
+		if v != null and v.mover != null and v.mover.id == mover_id:
+			v.say(text, time)
+
+
 ## Fog of war, cutaway and camera: rooms with somebody in them light up; the
 ## camera follows the local player (the middle of two on one screen, the
 ## monster while knocked out) and looks into the row they are in.
@@ -757,6 +767,16 @@ func dispatch(events: Array[Dictionary]) -> void:
 			&"spill":
 				_sfx(&"spill", e["position"], -6.0, sim.items[e["item"]].lane)
 				_debris(e["item"], 3.0)
+			&"exhausted":
+				_say(e["mover"], tr("Не могу больше…"), 2.0)
+				_sfx(&"trip", e["position"], Sfx.volume_for_noise(GameManager.balance.exhausted_noise), sim.movers[e["mover"]].lane)
+			&"tripped":
+				_say(e["mover"], tr("Уа-а-а!"), 1.4)
+				_sfx(&"trip", e["position"], Sfx.volume_for_noise(GameManager.balance.trip_noise), sim.movers[e["mover"]].lane)
+				_mark_highlight(Replay.interest(&"corner_drop"), e["mover"], tr("споткнулся с грузом"), e["position"], sim.movers[e["mover"]].lane)
+			&"stubbed":
+				_say(e["mover"], tr("Ай, мизинчик!"), 1.6)
+				_sfx(&"trip", e["position"], Sfx.volume_for_noise(GameManager.balance.stub_noise), sim.movers[e["mover"]].lane)
 			&"trip":
 				_sfx(&"trip", e["position"], Sfx.volume_for_noise(9.0), bob.body.lane if bob != null else 0)
 			&"grab":

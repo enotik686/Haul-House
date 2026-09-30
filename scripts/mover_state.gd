@@ -37,6 +37,14 @@ var tool: ToolData = null
 var item: ItemState = null
 var grip: int = -1
 var stun: float = 0.0
+## 0..1: drains while holding an item, refills with empty hands (CarrySim).
+var stamina: float = 1.0
+## Seconds of a comic fall (trip, exhaustion): the view flops the figure.
+var tumble: float = 0.0
+var stub_cooldown: float = 0.0
+## Which mishap the current stun is (&"trip", &"exhausted", &"stub", or empty):
+## the view picks the pose. Cosmetic, local.
+var mishap: StringName = &""
 ## Current speed multiplier from the carried item (1 when empty-handed).
 var speed_mul: float = 1.0
 ## Walking pace chosen by the player (mouse wheel): share of the max speed.

@@ -65,6 +65,9 @@ var diorama: Diorama
 ## An animation to hold instead of the state machine (photo poses, emotes);
 ## empty = follow the mover.
 var forced_anim: StringName = &""
+## A short line over the head (mishaps: "Ай, мизинчик!"), shown for quip_time.
+var quip: String = ""
+var quip_time: float = 0.0
 
 var _body: Node3D
 var _model: Node3D
@@ -200,6 +203,7 @@ func _process(delta: float) -> void:
 	if mover == null or _anim == null:
 		return
 	_t += delta
+	quip_time = maxf(0.0, quip_time - delta)
 	visible = mover.present
 	var target_z: float = diorama.walk_z(mover.pos, mover.lane) if diorama != null else View3D.lane_z(mover.lane)
 	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 6.0))
@@ -226,7 +230,8 @@ func _process(delta: float) -> void:
 	elif mover.emote >= 0 and mover.emote < EMOTES.size() and mover.item == null and mover.stun <= 0.0 and speed < 0.3:
 		anim = EMOTES[mover.emote]["anim"]
 	elif mover.stun > 0.0:
-		anim = &"die"
+		# A stubbed toe hops, an exhausted mover sits down, the rest falls flat.
+		anim = &"stub" if mover.mishap == &"stub" else (&"exhausted" if mover.mishap == &"exhausted" else &"die")
 	elif not mover.grounded:
 		anim = &"jump" if mover.vel.y < 0.0 else &"fall"
 	elif speed > 0.05:
@@ -251,6 +256,7 @@ func _process(delta: float) -> void:
 		if carrying and _torso_bone >= 0:
 			var lean: float = (1.0 - mover.speed_mul) * 0.35 * _carry
 			_skel.set_bone_pose_rotation(_torso_bone, _skel.get_bone_pose_rotation(_torso_bone) * Quaternion(Vector3.RIGHT, lean))
+	_flail()
 	_update_torch(delta)
 	_update_labels()
 
@@ -289,8 +295,15 @@ func _update_labels() -> void:
 	if mover.item != null and mover.item.data.grips == 2:
 		var n: int = Hud.pace_pips(mover.pace)
 		pips = "▮".repeat(n) + "▯".repeat(Hud.PACE_PIPS - n)
+	# Stamina while carrying: it runs out -> the item slips out of the hands.
+	if mover.item != null and mover.stamina < 0.98:
+		var s: int = ceili(mover.stamina * 5.0)
+		pips += ("   " if not pips.is_empty() else "") + "⚡" + "■".repeat(s) + "□".repeat(5 - s)
 	_pace_label.text = pips
-	if not bubble.is_empty():
+	_pace_label.modulate = Color(1.0, 0.35, 0.3) if mover.item != null and mover.stamina < 0.3 else Color(1.0, 0.72, 0.28)
+	if quip_time > 0.0:
+		_bubble_label.text = quip
+	elif not bubble.is_empty():
 		_bubble_label.text = bubble
 	elif mover.emote >= 0 and mover.emote < EMOTES.size():
 		_bubble_label.text = tr(EMOTES[mover.emote]["text"])
@@ -299,6 +312,27 @@ func _update_labels() -> void:
 	else:
 		_bubble_label.text = ""
 
+
+
+## Says a line over the head for a while (translated by the caller).
+func say(text: String, time: float = 1.6) -> void:
+	quip = text
+	quip_time = time
+
+
+## A comic fall: while tumbling, arms and legs flail (decaying) over the fall
+## animation, like a rag doll.
+func _flail() -> void:
+	if mover.tumble <= 0.0 or _skel == null:
+		return
+	var k: float = clampf(mover.tumble, 0.0, 1.0)
+	var bones: PackedStringArray = PeopleModel.UPPER_ARMS + PeopleModel.UPPER_LEGS
+	for i: int in bones.size():
+		var b: int = _skel.find_bone(bones[i])
+		if b < 0:
+			continue
+		var wob := Quaternion(Vector3(1.0, 0.3 * (i % 2), 0.2).normalized(), sin(_t * (13.0 + i * 3.0) + i) * 0.9 * k)
+		_skel.set_bone_pose_rotation(b, _skel.get_bone_pose_rotation(b) * wob)
 
 # --- outfit ------------------------------------------------------------------
 
