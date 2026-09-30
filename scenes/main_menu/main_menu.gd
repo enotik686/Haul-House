@@ -24,6 +24,10 @@ func _ready() -> void:
 	if not SteamService.available:
 		online.disabled = true
 		online.tooltip_text = tr("Нужен запущенный Steam")
+	if GameManager.demo:
+		_subtitle.text += "   " + tr("ДЕМО")
+		var wish := _button(tr("В список желаемого ★"), tr("Полная игра: больше домов, монстров и случайные адреса"))
+		wish.pressed.connect(SteamService.open_store_page)
 	var settings := _button(tr("Настройки"), "")
 	settings.pressed.connect(func() -> void: _settings.open())
 	var credits := _button(tr("Авторы"), "")

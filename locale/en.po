@@ -1213,3 +1213,15 @@ msgstr "A pastel house with a garden. Someone inside is awake."
 
 msgid "Старый угловой дом. Никто не помнит, кто там жил."
 msgstr "An old corner house. Nobody remembers who lived there."
+
+msgid "ДЕМО"
+msgstr "DEMO"
+
+msgid "В список желаемого ★"
+msgstr "Wishlist ★"
+
+msgid "Полная игра: больше домов, монстров и случайные адреса"
+msgstr "Full game: more houses, monsters and random addresses"
+
+msgid "(в полной версии)"
+msgstr "(full game)"

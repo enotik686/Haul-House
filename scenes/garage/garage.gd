@@ -55,19 +55,24 @@ func _rebuild() -> void:
 		var best: int = save.best_scores.get(h.id, 0)
 		if best > 0:
 			text += "   " + tr("рекорд $%d") % best
-		if not _company.house_unlocked(h):
+		if not GameManager.in_build(h):
+			text += "   " + tr("(в полной версии)")
+		elif not _company.house_unlocked(h):
 			text += "   " + tr("(с недели %d)") % h.min_week
 		pick.add_item(text)
-		pick.set_item_disabled(i, not _company.house_unlocked(h))
+		pick.set_item_disabled(i, not _company.house_unlocked(h) or not GameManager.in_build(h))
 	# The last line: a random address (HouseGenerator, a new seed each pick).
 	var random_i: int = catalog.houses.size()
 	pick.add_item(tr("Случайный адрес"))
 	# And the house of the day: one seed for everyone today (UTC).
 	var daily_i: int = random_i + 1
 	pick.add_item(tr("Дом дня"))
+	if GameManager.demo:
+		pick.set_item_disabled(random_i, true)
+		pick.set_item_disabled(daily_i, true)
 	var is_daily: bool = GameManager.selected_house.daily_day >= 0
 	var generated: bool = GameManager.selected_house.generated_seed >= 0 and not is_daily
-	if not generated and not is_daily and not _company.house_unlocked(GameManager.selected_house):
+	if not generated and not is_daily and not _company.house_unlocked(GameManager.selected_house) or not GameManager.in_build(GameManager.selected_house):
 		GameManager.selected_house = catalog.houses[0]
 	pick.select(daily_i if is_daily else random_i if generated else catalog.houses.find(GameManager.selected_house))
 	pick.item_selected.connect(func(i: int) -> void:

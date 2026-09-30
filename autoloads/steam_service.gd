@@ -208,6 +208,16 @@ func _on_board_scores(_message: String, _handle: int, result: Array) -> void:
 	daily_scores.emit(_board_day, out)
 
 
+## The full game's store page (the Steam overlay, else the browser): the
+## demo's wishlist button. App id = project setting haul_house/steam/full_app_id.
+func open_store_page() -> void:
+	var id: int = ProjectSettings.get_setting("haul_house/steam/full_app_id", ProjectSettings.get_setting(APP_ID_SETTING, 480))
+	if available:
+		_steam.activateGameOverlayToStore(id, 0)
+	else:
+		OS.shell_open("https://store.steampowered.com/app/%d" % id)
+
+
 ## Adds a picture (a PNG on disk) to the player's Steam screenshot library.
 func add_screenshot(path: String, width: int, height: int) -> void:
 	if not available:

@@ -25,6 +25,10 @@ var van_tool_ids: PackedStringArray = PackedStringArray()
 var selected_house: HouseData
 ## The client order taken on the job board for the next shift (null = none).
 const PLAYTEST_LOG: String = "user://playtest.jsonl"
+## The demo build (export feature "demo", or --demo on the command line):
+## only these houses, no random or daily addresses; progress carries over.
+const DEMO_HOUSES: Array[StringName] = [&"family_house"]
+var demo: bool = false
 var selected_order: OrderData = null
 ## The host's company rating multiplier on the order bonus (sent in "start").
 var order_mul: float = 1.0
@@ -48,6 +52,7 @@ var last_photo: Image = null
 
 
 func _ready() -> void:
+	demo = OS.has_feature("demo") or OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo")
 	balance = load(BALANCE_PATH) as GameBalance
 	assert(balance != null, "GameBalance missing at " + BALANCE_PATH)
 	catalog = load(CATALOG_PATH) as Catalog
@@ -200,3 +205,8 @@ func _log_playtest(r: ShiftResult) -> void:
 		return
 	f.seek_end()
 	f.store_line(JSON.stringify(line))
+
+
+## False for houses the demo does not have.
+func in_build(h: HouseData) -> bool:
+	return not demo or DEMO_HOUSES.has(h.id)
