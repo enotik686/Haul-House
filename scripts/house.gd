@@ -57,6 +57,7 @@ var _last_done: Array[bool] = []
 var _views: Array[Character3D] = []
 var _monster_views: Array[Monster3D] = []
 var _room_centers: PackedVector2Array = PackedVector2Array()
+var _item_views: Array[Item3D] = []
 ## Remote players' voices by peer id (network shifts only).
 var _voices: Dictionary[int, VoiceSpeaker] = {}
 ## Rolling record of the shift for the auto replay.
@@ -113,6 +114,7 @@ func _ready() -> void:
 		view.diorama = diorama
 		_actors.add_child(view)
 		view.setup(state)
+		_item_views.append(view)
 
 	_build_rack()
 	nav = NavGraph.new(surfaces)
@@ -459,6 +461,10 @@ func _play_replay(delta: float) -> void:
 		var lane: int = int(fx[4]) if fx.size() > 4 else 0
 		if fx[0] == "ring":
 			Fx3D.ring(_actors, View3D.world(at, lane), fx[3])
+		elif String(fx[0]).begins_with("debris:"):
+			var idx: int = int(String(fx[0]).get_slice(":", 1))
+			if idx >= 0 and idx < sim.items.size():
+				_debris(idx, fx[3])
 		else:
 			Sfx.play(self, StringName(fx[0]), View3D.world(at, lane), fx[3])
 	_replay_frame = info["frame"]
@@ -521,6 +527,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_sfx(&"scrape", e["position"], -8.0, _lane_near(e["position"]))
 			&"spill":
 				_sfx(&"spill", e["position"], -6.0, sim.items[e["item"]].lane)
+				_debris(e["item"], 3.0)
 			&"trip":
 				_sfx(&"trip", e["position"], Sfx.volume_for_noise(9.0), bob.body.lane if bob != null else 0)
 			&"grab":
@@ -535,6 +542,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 				if e["amount"] >= BIG_DAMAGE:
 					_mark_highlight()
 				Fx3D.popup(_actors, View3D.world(it.center, it.lane), "-%d%%" % roundi(e["amount"]), Hud.COL_DANGER)
+				_debris(e["item"], e["amount"])
 			&"corner_drop":
 				_sfx(&"thud", e["position"], Sfx.volume_for_noise(GameManager.balance.corner_drop_noise), sim.movers[e["mover"]].lane)
 				_mark_highlight()
@@ -557,6 +565,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_hud.toast(tr("%s в фургоне  +$%d") % [tr(it.data.display_name), e["value"]], Hud.COL_OK)
 			&"chime":
 				_sfx(&"chime", e["position"], Sfx.volume_for_noise(14.0), sim.items[e["item"]].lane)
+				_item_views[e["item"]].chime()
 				_hud.toast(tr("%s пробили!") % tr(sim.items[e["item"]].data.display_name), Hud.COL_LAMP)
 			&"woke":
 				var ms: MonsterSim = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)]
@@ -583,6 +592,16 @@ func dispatch(events: Array[Dictionary]) -> void:
 				EventBus.money_changed.emit(sim.money)
 				if e["fine"] > 0:
 					Fx3D.popup(_actors, View3D.world(e["position"], cm.lane), "-$%d" % e["fine"], Hud.COL_DANGER)
+
+
+## Bits flying off a hit item (ItemData.debris), also kept for the replay.
+func _debris(index: int, amount: float) -> void:
+	var it: ItemState = sim.items[index]
+	var at: Vector3 = View3D.world(it.center, it.lane)
+	var floor_y: float = View3D.world(it.base, it.lane).y
+	Fx3D.debris(_actors, at, it.data.debris, it.data.debris_color, amount, floor_y)
+	if replay_clip.is_empty():
+		recorder.add_fx(StringName("debris:%d" % index), it.center, amount, it.lane)
 
 
 ## A sound: to the noise scale (EventBus -> NoiseManager), to the monsters that

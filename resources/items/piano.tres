@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"piano"
+debris = &"splinters"
+debris_color = Color(0.15, 0.14, 0.17, 1)
 display_name = "Пианино"
 color = Color(0.149, 0.141, 0.173, 1)
 length = 120.0

@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"fridge"
+debris = &"shards"
+debris_color = Color(0.9, 0.92, 0.94, 1)
 model = "kitchenFridgeLarge"
 display_name = "Холодильник"
 color = Color(0.86, 0.88, 0.9, 1)

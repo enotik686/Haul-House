@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"dresser"
+debris = &"splinters"
+debris_color = Color(0.5, 0.33, 0.22, 1)
 model = "sideTableDrawers"
 display_name = "Комод"
 color = Color(0.47, 0.3, 0.2, 1)

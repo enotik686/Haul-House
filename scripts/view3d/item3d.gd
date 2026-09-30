@@ -27,6 +27,13 @@ var _mats: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
 ## Meshes with the yellow loot outline.
 var _outlined: Array[MeshInstance3D] = []
+## Crack overlay (a next_pass on every own material), its wear, and whether a
+## loose part already fell off.
+var _cracks: ShaderMaterial
+var _crack_wear: float = -1.0
+var _broken_part: bool = false
+## Below this integrity (%) a built model loses a part (a piano leg).
+const BREAK_PART_AT: float = 40.0
 
 
 func setup(p_item: ItemState) -> void:
@@ -72,6 +79,12 @@ func _update(delta: float) -> void:
 	if _shake > 0.0:
 		position += Vector3(sin(_shake * 90.0) * 0.02, 0, 0)
 	var wear: float = 1.0 - item.integrity / 100.0
+	if _cracks != null and absf(wear - _crack_wear) > 0.01:
+		_crack_wear = wear
+		_cracks.set_shader_parameter(&"wear", wear)
+	if not _broken_part and item.integrity < BREAK_PART_AT:
+		_broken_part = true
+		_drop_part()
 	var shimmer: float = 0.0 if held else SHIMMER_MAX * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.003 + item.id))
 	for i: int in _mats.size():
 		_mats[i].albedo_color = _base_colors[i].lerp(Color(0.25, 0.12, 0.1), wear * 0.6)
@@ -122,7 +135,7 @@ func _piano(root: Node3D, c: Color) -> void:
 	for k: int in 18:
 		var x: float = 0.1 + k * 0.058
 		View3D.box(root, Vector3(x, 0.55, 0.52), Vector3(x + 0.025, 0.575, 0.66), View3D.mat(Color(0.05, 0.05, 0.06), 0.3))
-	View3D.box(root, Vector3(0.1, 0.0, 0.45), Vector3(0.16, 0.45, 0.55), body)
+	View3D.box(root, Vector3(0.1, 0.0, 0.45), Vector3(0.16, 0.45, 0.55), body).set_meta(&"breakable", true)
 	View3D.box(root, Vector3(1.04, 0.0, 0.45), Vector3(1.1, 0.45, 0.55), body)
 	View3D.box(root, Vector3(0.45, 0.7, 0.451), Vector3(0.75, 0.9, 0.46), View3D.glow(Color(0.9, 0.75, 0.4), 0.4))
 
@@ -143,7 +156,8 @@ func _clock(root: Node3D, c: Color) -> void:
 	View3D.box(root, Vector3(0, 1.0, 0), Vector3(0.36, 1.4, 0.3), wood)
 	View3D.box(root, Vector3(0.06, 1.05, 0.3), Vector3(0.3, 1.3, 0.31), View3D.mat(Color(0.95, 0.92, 0.8), 0.4))
 	View3D.box(root, Vector3(0.17, 1.17, 0.31), Vector3(0.19, 1.28, 0.32), View3D.mat(Color(0.1, 0.1, 0.1)))
-	View3D.box(root, Vector3(0.15, 0.35, 0.28), Vector3(0.21, 0.75, 0.29), View3D.glow(Color(0.95, 0.75, 0.3), 0.8))
+	var pendulum := View3D.box(root, Vector3(0.15, 0.35, 0.28), Vector3(0.21, 0.75, 0.29), View3D.glow(Color(0.95, 0.75, 0.3), 0.8))
+	pendulum.set_meta(&"pendulum", true)
 
 
 func _portrait(root: Node3D, c: Color) -> void:
@@ -152,6 +166,29 @@ func _portrait(root: Node3D, c: Color) -> void:
 	# The eyes that follow you.
 	for x: float in [0.3, 0.5]:
 		View3D.box(root, Vector3(x, 0.6, 0.066), Vector3(x + 0.06, 0.64, 0.07), View3D.glow(Color(1.0, 0.9, 0.5), 1.5))
+
+
+## A striking clock chimes: its pendulum swings a few times.
+func chime() -> void:
+	for n: Node in find_children("*", "MeshInstance3D", true, false):
+		if n.has_meta(&"pendulum"):
+			var pend: Node3D = n
+			var tw: Tween = pend.create_tween()
+			for k: int in 6:
+				tw.tween_property(pend, ^"rotation:z", 0.35 * (1.0 if k % 2 == 0 else -1.0) * (1.0 - k / 6.0), 0.25)
+			tw.tween_property(pend, ^"rotation:z", 0.0, 0.2)
+
+
+## A badly damaged built model loses a loose part (it drops and fades).
+func _drop_part() -> void:
+	for n: Node in find_children("*", "MeshInstance3D", true, false):
+		if n.has_meta(&"breakable"):
+			var part: Node3D = n
+			var tw: Tween = part.create_tween()
+			tw.tween_property(part, ^"rotation:z", 1.2, 0.35)
+			tw.parallel().tween_property(part, ^"position:y", part.position.y - 0.3, 0.35)
+			tw.tween_callback(func() -> void: part.visible = false)
+			return
 
 
 ## Cutaway: fade with the row this view is in (and its own extra alpha).
@@ -179,6 +216,10 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 ## (haulables shimmer warmly, decor props do not: loot reads at a glance).
 func _own(src: Material) -> StandardMaterial3D:
 	var m: StandardMaterial3D = (src as StandardMaterial3D).duplicate()
+	if _cracks == null:
+		_cracks = ShaderMaterial.new()
+		_cracks.shader = preload("res://assets/shaders/cracks.gdshader")
+	m.next_pass = _cracks
 	View3D.toon(m)
 	m.rim_enabled = true
 	m.rim = 0.2

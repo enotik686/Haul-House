@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"sofa"
+debris = &"fluff"
+debris_color = Color(0.95, 0.9, 0.85, 1)
 model = "loungeSofa"
 display_name = "Диван"
 color = Color(0.639, 0.157, 0.227, 1)

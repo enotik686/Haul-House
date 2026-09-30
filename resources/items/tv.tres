@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"tv"
+debris = &"sparks"
+debris_color = Color(1, 0.85, 0.4, 1)
 model = "televisionVintage"
 display_name = "Телевизор"
 color = Color(0.2, 0.22, 0.26, 1)

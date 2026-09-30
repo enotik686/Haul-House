@@ -41,6 +41,12 @@ extends Resource
 @export var chime_interval_min: float = 25.0
 @export var chime_interval_max: float = 45.0
 
+@export_group("Breakage")
+## What flies off when it is hit (view only): &"splinters", &"shards", &"fluff",
+## &"water", &"sparks" or &"paper"; see Fx3D.debris.
+@export var debris: StringName = &"splinters"
+@export var debris_color: Color = Color(0.55, 0.38, 0.22)
+
 @export_group("Value")
 @export var price: int = 80
 ## Damage multiplier on impacts: 1.0 normal, >1 fragile, <1 soft.

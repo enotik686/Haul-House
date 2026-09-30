@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"lamp"
+debris = &"shards"
+debris_color = Color(1, 0.9, 0.65, 1)
 model = "lampSquareFloor"
 display_name = "Торшер"
 color = Color(0.93, 0.78, 0.45, 1)
