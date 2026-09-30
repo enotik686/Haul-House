@@ -8,6 +8,7 @@ id = &"portrait"
 debris = &"paper"
 debris_color = Color(0.8, 0.65, 0.3, 1)
 display_name = "Портрет с глазами"
+rule_text = "Лёгкое: отпусти на бегу — полетит (пас); медленно — поставишь"
 color = Color(0.66, 0.5, 0.24, 1)
 length = 36.0
 height = 46.0

@@ -63,3 +63,38 @@ func test_a_loader_at_the_van_packs_for_more() -> void:
 		assert_true(it.delivered)
 		values.append(s2.money)
 	assert_eq(values[1], values[0] + roundi(values[0] * GameManager.balance.loader_bonus), "packed for more")
+
+
+## A pass: a box let go at a run flies on; a mate catches it in the air.
+func test_a_box_let_go_at_a_run_flies_and_can_be_caught() -> void:
+	var w: Array = _house()
+	var house: HouseData = w[0]
+	var sim: CarrySim = w[1]
+	var box: ItemData = load("res://resources/items/box.tres")
+	var m: MoverState = sim.add_mover(Vector2(200.0, 0.0))
+	m.grounded = true
+	var it: ItemState = sim.add_item(box, Vector2(200.0, 0.0))
+	m.pos.x = sim.grip_pos(it, 0).x
+	assert_true(sim.try_grab(m))
+	m.move = 1.0
+	for i: int in 40:
+		sim.step(DT)
+	var from_x: float = it.center.x
+	m.move = 0.0
+	sim.release(m)
+	var tossed: bool = false
+	for e: Dictionary in sim.events:
+		tossed = tossed or e["type"] == &"tossed"
+	assert_true(tossed, "a pass")
+	# A mate ahead catches it as it comes down.
+	var mate: MoverState = sim.add_mover(Vector2(from_x + 110.0, 0.0))
+	mate.grounded = true
+	var caught: bool = false
+	for i: int in 90:
+		sim.step(DT)
+		if not caught and sim.nearest_free_grip(mate, GameManager.balance.grab_radius).x == it.id:
+			caught = sim.try_grab(mate)
+		if caught:
+			break
+	assert_true(caught, "caught in the air")
+	assert_near(it.integrity, 100.0, 0.01, "whole")

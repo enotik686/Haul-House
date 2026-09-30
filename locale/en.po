@@ -1663,3 +1663,15 @@ msgstr "Run!!"
 
 msgid "Неделя %d: дома чутче (порог %d), монстры злее"
 msgstr "Week %d: houses are jumpier (wake at %d), monsters angrier"
+
+msgid "Лови!"
+msgstr "Catch!"
+
+msgid "Пас!"
+msgstr "Pass!"
+
+msgid "Держи-и!"
+msgstr "Heads up!"
+
+msgid "Лёгкое: отпусти на бегу — полетит (пас); медленно — поставишь"
+msgstr "Light: let go at a run and it flies (a pass); slowly and you set it down"

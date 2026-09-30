@@ -9,6 +9,7 @@ debris = &"shards"
 debris_color = Color(1, 0.9, 0.65, 1)
 model = "lampSquareFloor"
 display_name = "Торшер"
+rule_text = "Лёгкое: отпусти на бегу — полетит (пас); медленно — поставишь"
 color = Color(0.93, 0.78, 0.45, 1)
 length = 30.0
 height = 70.0

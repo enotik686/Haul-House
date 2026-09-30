@@ -271,6 +271,11 @@ func release(m: MoverState) -> void:
 		var up: Vector2 = ItemState.up_vec(it.angle)
 		it.base = it.center - up * it.data.height * 0.5
 		it.vel = Vector2(m.vel.x, minf(0.0, m.vel.y)) * balance.release_velocity_keep
+		# A pass: a light thing let go at a run flies on in an arc; a mate can
+		# catch it with E in the air (else it lands hard).
+		if it.data.grips == 1 and absf(m.vel.x) >= balance.toss_min_speed:
+			it.vel = Vector2(signf(m.vel.x) * balance.toss_speed, -balance.toss_lift)
+			events.append({"type": &"tossed", "item": it.id, "mover": m.id, "position": it.center})
 		it.grounded = false
 		# Let go at a throw window: out it goes, thrown into the yard; with a rope
 		# it goes down slowly instead.

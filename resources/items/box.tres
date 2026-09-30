@@ -9,6 +9,7 @@ debris = &"paper"
 debris_color = Color(0.76, 0.6, 0.38, 1)
 model = "cardboardBoxClosed"
 display_name = "Коробка"
+rule_text = "Лёгкое: отпусти на бегу — полетит (пас); медленно — поставишь"
 color = Color(0.725, 0.541, 0.329, 1)
 length = 44.0
 height = 36.0

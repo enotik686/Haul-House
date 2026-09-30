@@ -37,6 +37,11 @@ extends Resource
 ## Van gear rack: reach of a hook (feet distance) and tools one mover may carry.
 @export var rack_reach: float = 24.0
 @export var max_tools_per_mover: int = 4
+## A pass: letting go of a 1-grip item while running at least this fast
+## (px/s) throws it on at toss_speed and up at toss_lift; catch it with E.
+@export var toss_min_speed: float = 120.0
+@export var toss_speed: float = 280.0
+@export var toss_lift: float = 260.0
 ## Radius in which a mover can reach a grip point.
 @export var grab_radius: float = 54.0
 

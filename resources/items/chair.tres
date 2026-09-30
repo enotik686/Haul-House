@@ -9,6 +9,7 @@ debris = &"splinters"
 debris_color = Color(0.55, 0.36, 0.22, 1)
 model = "chairCushion"
 display_name = "Стул"
+rule_text = "Лёгкое: отпусти на бегу — полетит (пас); медленно — поставишь"
 color = Color(0.55, 0.36, 0.22, 1)
 length = 40.0
 height = 44.0

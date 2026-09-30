@@ -730,6 +730,8 @@ func _save_clip() -> void:
 ## a hunter turns to whoever shouts). Emotes are synced, so this works for
 ## remote players too.
 const SHOUT_EMOTE: int = 3
+## What a mover shouts passing a box (Russian message ids).
+const TOSS_LINES: PackedStringArray = ["Лови!", "Пас!", "Держи-и!"]
 ## What a mover blurts when a monster locks on to them (Russian message ids).
 const PANIC: PackedStringArray = ["А-А-А!", "Оно меня видит!", "Мама!", "Я просто грузчик!", "Бежим!!"]
 var _last_emote: Dictionary[int, int] = {}
@@ -919,6 +921,9 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_hud.toast(tr("Призрак утащил: %s. Оно снова у фургона") % (tr(thief_tool.display_name) if thief_tool != null else "?"), Hud.COL_DANGER)
 			&"release":
 				EventBus.item_released.emit(e["item"], e["mover"])
+			&"tossed":
+				_sfx(&"whoosh", e["position"], -8.0, sim.items[e["item"]].lane)
+				_say(e["mover"], tr(TOSS_LINES[randi() % TOSS_LINES.size()]), 1.2)
 			&"thrown":
 				_sfx(&"whoosh", e["position"], -2.0, sim.items[e["item"]].lane)
 				_hud.toast(tr("%s летит в окно!") % tr(sim.items[e["item"]].data.display_name), Hud.COL_LAMP)
