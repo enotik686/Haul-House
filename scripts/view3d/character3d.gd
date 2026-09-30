@@ -88,6 +88,9 @@ var _name_label: Label3D
 var _pace_label: Label3D
 var _bubble_label: Label3D
 var _turn: float = FACE_ANGLE
+var _prev_depth: float = INF
+## Walking deeper / out of the room (m/s, + = away from the camera), eased.
+var _depth_speed: float = 0.0
 var _was_grounded: bool = true
 var _squash: float = 0.0
 var _t: float = 0.0
@@ -210,10 +213,24 @@ func _process(delta: float) -> void:
 	var p: Vector3 = View3D.world(mover.pos, mover.lane)
 	position = Vector3(p.x, p.y, _lane_z)
 	_apply_fade(mover.lane)
-	var speed: float = View3D.m(absf(mover.vel.x))
-	# Facing, eased.
-	var want: float = FACE_ANGLE * float(mover.face)
-	_turn = lerpf(_turn, want, minf(1.0, delta * 10.0))
+	# Speed in the floor plane: along the row and into the room (W / S).
+	if _prev_depth == INF or mover.on_stairs:
+		_prev_depth = mover.depth
+	var dz: float = (mover.depth - _prev_depth) * HouseLayout.DEPTH_UNIT_M / maxf(delta, 0.0001)
+	_prev_depth = mover.depth
+	_depth_speed = lerpf(_depth_speed, dz if absf(dz) < 3.0 else 0.0, minf(1.0, delta * 12.0))
+	var vx: float = View3D.m(mover.vel.x)
+	var speed: float = Vector2(vx, _depth_speed).length()
+	# Facing: the way you walk, like any 3D figure (W = back to the camera,
+	# S = face to it); along the row a little turned to the camera. Carrying a
+	# long thing both carriers face along the row.
+	var want: float = _turn
+	var deep: float = 0.0 if mover.item != null and mover.item.data.grips == 2 else _depth_speed
+	if absf(vx) > 0.05 or absf(deep) > 0.05:
+		want = rad_to_deg(atan2(vx, -deep + 0.35 * absf(vx)))
+	elif absf(_turn) < 1.0:
+		want = FACE_ANGLE * float(mover.face)
+	_turn = rad_to_deg(lerp_angle(deg_to_rad(_turn), deg_to_rad(want), minf(1.0, delta * 10.0)))
 	_body.rotation_degrees.y = _turn
 	# Landing squash.
 	if mover.grounded and not _was_grounded:
