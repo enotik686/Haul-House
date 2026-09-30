@@ -38,6 +38,8 @@ var shift_monsters: int = 1
 var skip_intro: bool = false
 ## The last clip saved with the clip key (a JSON path), for the results screen.
 var last_clip_path: String = ""
+## The crew photo of the last shift (null when not taken, e.g. headless).
+var last_photo: Image = null
 
 
 func _ready() -> void:

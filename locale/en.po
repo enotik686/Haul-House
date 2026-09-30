@@ -943,3 +943,12 @@ msgstr "Converting to mp4…"
 
 msgid "Мой клип (F8)"
 msgstr "My clip (F8)"
+
+msgid "Сохранить фото"
+msgstr "Save photo"
+
+msgid "Фото сохранено"
+msgstr "Photo saved"
+
+msgid "Неделя %d  ·  %s  ·  выручка $%d"
+msgstr "Week %d  ·  %s  ·  earned $%d"

@@ -157,6 +157,13 @@ func on_shift_result(r: ShiftResult) -> void:
 		unlock_achievement(ACH_QUIET_NIGHT)
 
 
+## Adds a picture (a PNG on disk) to the player's Steam screenshot library.
+func add_screenshot(path: String, width: int, height: int) -> void:
+	if not available:
+		return
+	_steam.addScreenshotToLibrary(path, "", width, height)
+
+
 func set_rich_presence(key: String, value: String) -> void:
 	if available:
 		_steam.setRichPresence(key, value)

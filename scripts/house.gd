@@ -848,15 +848,17 @@ func _finish(won: bool) -> void:
 	EventBus.shift_ended.emit(r)
 	_hud.toast(tr("Всё в фургоне") if won else tr("Рассвет застал вас"), Hud.COL_LAMP)
 	# The dawn outro, then the results screen.
-	_start_outro(won)
+	_start_outro(won, r)
 	get_tree().create_timer(GameManager.balance.outro_seconds).timeout.connect(GameManager.show_results)
 
 
 ## Dawn: the camera pulls back to the yard, whatever was delivered is roped
 ## onto the van and it drives off (empty, with a sad horn, if nothing was).
-func _start_outro(won: bool) -> void:
+func _start_outro(won: bool, r: ShiftResult = null) -> void:
 	director.start_outro(GameManager.balance.outro_seconds)
 	_hud.hide_title()
+	if r != null:
+		_take_photo(r)
 	if diorama.van == null:
 		return
 	var top: float = Diorama.model_box(diorama.van).end.y
@@ -879,6 +881,34 @@ func _start_outro(won: bool) -> void:
 		Sfx.play(self, &"sad", diorama.van.position, -4.0)
 	elif won:
 		Sfx.play(self, &"deliver", diorama.van.position, -2.0)
+
+
+## The crew photo for the results (CrewPhoto renders it offscreen).
+func _take_photo(r: ShiftResult) -> void:
+	GameManager.last_photo = null
+	var photo := CrewPhoto.new()
+	var names: PackedStringArray = seat_names()
+	var views: Array[Character3D] = _views.duplicate()
+	if _bob_view != null:
+		views.append(_bob_view)
+	for v: Character3D in views:
+		if v.mover == null or not v.mover.present:
+			continue
+		photo.crew.append({"color": v.color, "outfit": v.outfit_ids, "bob": v == _bob_view,
+			"name": names[v.mover.id] if v.mover.id < names.size() else v.display_name})
+	for it: ItemState in sim.items:
+		if it.delivered:
+			photo.items.append({"data": it.data, "integrity": it.integrity})
+	photo.house_name = tr(house.display_name)
+	photo.accent = house.accent
+	photo.money = r.money
+	photo.stars = r.stars
+	photo.week = SaveManager.data.week
+	if not r.awards.is_empty():
+		var a: Dictionary = r.awards[0]
+		photo.award = "%s — %s" % [tr(a["title"]), a["name"]]
+	photo.taken.connect(func(img: Image) -> void: GameManager.last_photo = img)
+	add_child(photo)
 
 
 ## The van (and its cargo) drives off to the left once the camera is there.

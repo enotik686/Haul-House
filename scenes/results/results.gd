@@ -39,6 +39,7 @@ func _build(r: ShiftResult) -> void:
 	_add(stamp)
 	if r.new_best:
 		_add(_label(tr("Новый рекорд!"), 16, COL_LAMP))
+	_add_photo()
 	_add_week_report(SaveManager.last_report)
 	# Funny awards: the part people screenshot.
 	for a: Dictionary in r.awards:
@@ -113,6 +114,32 @@ func _build(r: ShiftResult) -> void:
 	var menu := _button(tr("Покинуть сессию") if online else tr("В меню"))
 	menu.pressed.connect(GameManager.leave_online if online else GameManager.go_to_menu)
 	(menu if again.disabled else again).grab_focus()
+
+
+## The crew photo, pinned to the receipt a little crooked, with a save button
+## (user://photos, and the Steam screenshot library when Steam runs).
+func _add_photo() -> void:
+	var img: Image = GameManager.last_photo
+	if img == null:
+		return
+	var tex := TextureRect.new()
+	tex.texture = ImageTexture.create_from_image(img)
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex.custom_minimum_size = Vector2(448, 252)
+	tex.pivot_offset = Vector2(224, 126)
+	tex.rotation = deg_to_rad(2.5)
+	_add(tex)
+	var save := _button(tr("Сохранить фото"))
+	save.pressed.connect(func() -> void:
+		DirAccess.make_dir_recursive_absolute("user://photos")
+		var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
+		var path: String = ProjectSettings.globalize_path("user://photos/crew_%s.png" % stamp)
+		if img.save_png(path) == OK:
+			SteamService.add_screenshot(path, img.get_width(), img.get_height())
+			save.text = tr("Фото сохранено")
+			save.disabled = true
+			OS.shell_show_in_file_manager(path))
 
 
 ## Wraps the column in the receipt: a cream paper panel, a little crooked,

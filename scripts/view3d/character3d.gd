@@ -52,6 +52,9 @@ var outfit_ids: Dictionary[StringName, StringName] = {}
 var torch_scale: float = 1.0
 ## Set by House: the cutaway fades views in rows in front of the camera's.
 var diorama: Diorama
+## An animation to hold instead of the state machine (photo poses, emotes);
+## empty = follow the mover.
+var forced_anim: StringName = &""
 
 var _body: Node3D
 var _model: Node3D
@@ -218,7 +221,9 @@ func _process(delta: float) -> void:
 	# Animation by state.
 	var anim: StringName = &"idle"
 	var rate: float = 1.0
-	if mover.stun > 0.0:
+	if not forced_anim.is_empty():
+		anim = forced_anim
+	elif mover.stun > 0.0:
 		anim = &"die"
 	elif not mover.grounded:
 		anim = &"jump" if mover.vel.y < 0.0 else &"fall"
