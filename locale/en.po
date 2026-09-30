@@ -1318,3 +1318,72 @@ msgstr "The second player, for two on one screen"
 
 msgid "Неделя %d, смена %d из %d   ·   Аренда $%d после последней смены"
 msgstr "Week %d, shift %d of %d   ·   Rent $%d after the last shift"
+
+msgid "Основное"
+msgstr "General"
+
+msgid "Графика"
+msgstr "Graphics"
+
+msgid "Управление"
+msgstr "Controls"
+
+msgid "Звук"
+msgstr "Sound"
+
+msgid "Режим"
+msgstr "Mode"
+
+msgid "Качество"
+msgstr "Quality"
+
+msgid "Эффекты"
+msgstr "Effects"
+
+msgid "Камера"
+msgstr "Camera"
+
+msgid "ПКМ — повернуть, СКМ — сброс"
+msgstr "RMB: turn, MMB: reset"
+
+msgid "Идти"
+msgstr "Walk"
+
+msgid "Прыжок"
+msgstr "Jump"
+
+msgid "Взять / отпустить"
+msgstr "Grab / let go"
+
+msgid "Позвать Боба"
+msgstr "Call Bob"
+
+msgid "Темп шага"
+msgstr "Pace"
+
+msgid "Эмоции"
+msgstr "Emotes"
+
+msgid "Рация (держать)"
+msgstr "Radio (hold)"
+
+msgid "Говорить (держать)"
+msgstr "Talk (hold)"
+
+msgid "Клип"
+msgstr "Clip"
+
+msgid "Колесо ↑"
+msgstr "Wheel ↑"
+
+msgid "Колесо ↓"
+msgstr "Wheel ↓"
+
+msgid "ЛКМ"
+msgstr "LMB"
+
+msgid "ПКМ"
+msgstr "RMB"
+
+msgid "Мышь"
+msgstr "Mouse"

@@ -331,6 +331,7 @@ func _step_mover(m: MoverState, dt: float) -> void:
 			jump = balance.jump_speed_carrying * maxf(balance.jump_carry_min_factor, mul)
 		m.vel.y = -jump
 		m.grounded = false
+		m.from_stairs = m.on_stairs
 		m.on_stairs = false
 		# Jumping is heard: the take-off thump (and the landing below).
 		_noise(balance.jump_noise, m.pos, true, &"jump", m)
@@ -540,17 +541,20 @@ func walk_body(m: MoverState, dt: float) -> float:
 		m.vel.y += balance.gravity * dt
 		var ny: float = m.pos.y + m.vel.y * dt
 		if m.vel.y >= 0.0:
-			# Falling bodies land on a flight only at its depth (the back of the
-			# room), also when the jump met the slope from just below (jumping up
-			# the stairs); in front of the stairs they fall past them.
-			var stairs_from: float = m.pos.y - 1.0 - balance.stairs_catch if _on_stair_band(m) else INF
-			var s: WalkSurfaces.Hit = surfaces.surface_at(m.pos.x, m.pos.y - 1.0 - (balance.stairs_catch if _on_stair_band(m) else 0.0), stairs_from, m.lane)
+			# Falling bodies land on a flight only where the flight really is (its
+			# depth; standing in front of the stairs a jump comes down on the floor,
+			# never pulled onto them). A jump that took off from the flight also
+			# lands on it when it met the slope from just below (jumping up it).
+			var flight: bool = m.id < 0 or m.depth >= HouseLayout.STAIR_BAND + 0.2
+			var catch: float = balance.stairs_catch if flight and (m.id < 0 or m.from_stairs) else 0.0
+			var s: WalkSurfaces.Hit = surfaces.surface_at(m.pos.x, m.pos.y - 1.0 - catch, m.pos.y - 1.0 - catch if flight else INF, m.lane)
 			if s != null and ny >= s.y:
 				var impact: float = m.vel.y
 				m.pos.y = s.y
 				m.vel.y = 0.0
 				m.grounded = true
 				m.on_stairs = s.stairs
+				m.from_stairs = false
 				return impact
 		m.pos.y = ny
 		if m.pos.y > fall_limit_y:

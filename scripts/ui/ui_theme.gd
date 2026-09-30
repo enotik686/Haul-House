@@ -54,7 +54,7 @@ static func build() -> Theme:
 	t.set_color(&"font_outline_color", &"Label", INK)
 
 	# Buttons (and everything that looks like one).
-	for type: StringName in [&"Button", &"OptionButton", &"MenuButton", &"CheckButton"]:
+	for type: StringName in [&"Button", &"OptionButton", &"MenuButton"]:
 		t.set_font(&"font", type, font(800))
 		t.set_stylebox(&"normal", type, box(BUTTER))
 		t.set_stylebox(&"hover", type, box(BUTTER.lightened(0.25)))
@@ -111,7 +111,9 @@ static func build() -> Theme:
 
 	# Scroll bars: a slim butter thumb.
 	for sb_type: StringName in [&"VScrollBar", &"HScrollBar"]:
-		t.set_stylebox(&"scroll", sb_type, box(Color(CARD_DEEP, 0.6), Color(0, 0, 0, 0), 0, 6, 0))
+		var lane := box(Color(CARD_DEEP, 0.6), Color(0, 0, 0, 0), 0, 6, 0)
+		lane.set_content_margin_all(4)
+		t.set_stylebox(&"scroll", sb_type, lane)
 		for g: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
 			var thumb := box(BUTTER if g != &"grabber" else Color(BUTTER, 0.7), INK, 2, 6, 0)
 			thumb.set_content_margin_all(3)
@@ -122,12 +124,46 @@ static func build() -> Theme:
 	t.set_stylebox(&"normal", &"LineEdit", field)
 	t.set_stylebox(&"focus", &"LineEdit", box(CARD_DEEP, BUTTER, 2, 10, 0))
 	t.set_color(&"font_color", &"LineEdit", CREAM)
+	# Switches: a pill with a knob, drawn here (no image files).
+	for st: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled", &"focus"]:
+		t.set_stylebox(st, &"CheckButton", StyleBoxEmpty.new())
+	for s: Array in [[&"checked", true, false], [&"checked_mirrored", true, false], [&"unchecked", false, false], [&"unchecked_mirrored", false, false], [&"checked_disabled", true, true], [&"unchecked_disabled", false, true]]:
+		t.set_icon(s[0], &"CheckButton", switch_icon(s[1], s[2]))
 	t.set_color(&"font_color", &"CheckBox", CREAM)
 	t.set_color(&"font_hover_color", &"CheckBox", BUTTER)
 	t.set_color(&"font_pressed_color", &"CheckBox", CREAM)
 	t.set_color(&"font_focus_color", &"CheckBox", BUTTER)
 	return t
 
+
+
+## A switch picture: a rounded pill (mint when on) with a cream knob.
+static func switch_icon(on: bool, disabled: bool) -> ImageTexture:
+	var w: int = 64
+	var h: int = 34
+	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	var r: float = h * 0.5 - 1.0
+	var pill: Color = (MINT if on else Color("3a4270"))
+	if disabled:
+		pill = Color(pill, 0.4)
+	var knob_x: float = (w - h * 0.5) if on else h * 0.5
+	for y: int in h:
+		for x: int in w:
+			var p := Vector2(x + 0.5, y + 0.5)
+			# Distance to the pill (a capsule between the two end centres).
+			var cx: float = clampf(p.x, h * 0.5, w - h * 0.5)
+			var d: float = p.distance_to(Vector2(cx, h * 0.5)) - r
+			var c := Color(0, 0, 0, 0)
+			if d < 0.5:
+				c = INK
+				c.a = clampf(0.5 - d, 0.0, 1.0)
+			if d < -2.5:
+				c = INK.lerp(pill, clampf(-2.5 - d, 0.0, 1.0))
+			var kd: float = p.distance_to(Vector2(knob_x, h * 0.5)) - (r - 5.0)
+			if kd < 0.5:
+				c = c.lerp(CREAM if not disabled else Color("8f96bb"), clampf(0.5 - kd, 0.0, 1.0))
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
 
 ## A section heading: small caps in the muted colour.
 static func heading(text: String) -> Label:

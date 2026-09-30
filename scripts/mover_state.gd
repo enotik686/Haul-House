@@ -27,6 +27,8 @@ var times_caught: int = 0
 var hauled_value: int = 0
 ## True while walking on a staircase (see WalkSurfaces for the 2.5D rule).
 var on_stairs: bool = false
+## Took off from a flight (the last jump): it may land on the slope from below.
+var from_stairs: bool = false
 ## Depth lane (0 = the front row of rooms; see WalkSurfaces). lane_stamp is the
 ## CarrySim tick of the last lane change: of two holders in different lanes
 ## the one who stepped through a door last leads the other.

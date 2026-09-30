@@ -336,6 +336,21 @@ func test_jumping_in_front_of_the_stairs_stays_off_them() -> void:
 	assert_near(m.pos.y, 0.0, 0.01)
 
 
+## Owner: standing deep in the room next to a stair foot, a jump pulled you
+## onto the flight. Only a jump where the flight is lands on it.
+func test_jumping_beside_a_stair_foot_comes_down_on_the_floor() -> void:
+	for depth: float in [0.45, 0.6]:
+		var sim := _make()
+		var m: MoverState = sim.add_mover(Vector2(330, 0))
+		m.depth = depth
+		m.jump = true
+		sim.step(DT)
+		m.jump = false
+		_run(sim, 1.5)
+		assert_true(not m.on_stairs, "depth %.2f: not pulled onto the stairs" % depth)
+		assert_near(m.pos.y, 0.0, 0.01)
+		assert_near(m.pos.x, 330.0, 0.5)
+
 func test_jumping_up_a_flight_lands_on_it() -> void:
 	var sim := _make()
 	var m: MoverState = sim.add_mover(Vector2(280, 0))
