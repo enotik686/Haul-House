@@ -2,18 +2,29 @@ class_name Replay
 extends RefCounted
 ## The last seconds of a shift, for the auto replay ("what just happened?!").
 ## Records CarrySim + monster state at RATE frames per second into a rolling
-## window of LENGTH seconds, plus effects (noise rings, sounds) with their
+## window of `length` seconds, plus effects (noise rings, sounds) with their
 ## times. A clip is a plain Dictionary (JSON-safe): it can be watched again,
-## saved to user://replays and rendered to a video. Pure: no scene nodes.
+## saved to user://clips (F8 in a shift, or from the replay screen) and
+## rendered to a video. Pure: no scene nodes.
 
 const RATE: float = 30.0
+## Default window (House sets GameBalance.replay_seconds).
 const LENGTH: float = 15.0
+## How interesting a moment is (the best one of a shift becomes its replay):
+## a catch beats a wake beats a slipped grip beats a corner drop; a damaged
+## item scores the money it lost.
+const INTEREST: Dictionary[StringName, float] = {
+	&"caught": 100.0, &"woke": 50.0, &"grip_broken": 35.0, &"corner_drop": 30.0,
+}
+const CLIP_DIR: String = "user://clips"
 ## Floats per mover / item in a frame.
 const MOVER_F: int = 9
 const ITEM_F: int = 7
 ## Floats per monster: active, x, y, face, mood, lane.
 const MONSTER_F: int = 6
 
+## Seconds kept in the rolling window.
+var length: float = LENGTH
 var frames: Array[Dictionary] = []
 var _t: float = 0.0
 var _acc: float = 0.0
@@ -36,8 +47,28 @@ func record(dt: float, sim: CarrySim, monsters: Array[MonsterSim], noise: float,
 	f["fx"] = _fx
 	_fx = []
 	frames.append(f)
-	while not frames.is_empty() and frames[0]["t"] < _t - LENGTH:
+	while not frames.is_empty() and frames[0]["t"] < _t - length:
 		frames.remove_at(0)
+
+
+## Interest of a moment: `kind` from INTEREST, or &"damage" with the money lost.
+static func interest(kind: StringName, money_lost: float = 0.0) -> float:
+	if kind == &"damage":
+		return money_lost
+	return INTEREST.get(kind, 10.0)
+
+
+## Saves a clip as JSON in user://clips; returns the file path ("" on failure).
+static func save(clip_data: Dictionary, prefix: String = "clip") -> String:
+	DirAccess.make_dir_recursive_absolute(CLIP_DIR)
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
+	var path: String = ProjectSettings.globalize_path("%s/%s_%s.json" % [CLIP_DIR, prefix, stamp])
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return ""
+	f.store_string(JSON.stringify(clip_data))
+	f.close()
+	return path
 
 
 ## A copy of the current window, ready to watch or save.

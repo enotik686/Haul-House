@@ -3,13 +3,18 @@ extends Node
 ## saves it: the clip goes to user://replays as JSON and a second copy of the
 ## game renders it to a video with Godot's Movie Maker (--write-movie).
 ##
-## Render mode (started by "Save clip"): ... replay.tscn -- replay=<json> render=1
-## plays the clip once without UI and quits.
+## Render mode (started by the save buttons): ... replay.tscn -- replay=<json>
+## render=1 [vertical=1] plays the clip once without UI and quits; vertical
+## frames the highlight for 9:16 (TikTok, Shorts). When ffmpeg is on PATH the
+## AVI is then converted to an mp4 (ffmpeg is not shipped with the game).
 
-const REPLAY_DIR: String = "user://replays"
+const REPLAY_DIR: String = "user://clips"
 
 var _clip: Dictionary = {}
 var _render: bool = false
+var _vertical: bool = false
+var _pid: int = -1
+var _video: String = ""
 var _status: Label
 
 
@@ -22,6 +27,8 @@ func _ready() -> void:
 				_clip = parsed
 		elif arg == "render=1":
 			_render = true
+		elif arg == "vertical=1":
+			_vertical = true
 	if _clip.is_empty():
 		_clip = GameManager.last_replay
 	var data: HouseData = GameManager.catalog.house_by_id(StringName(_clip.get("house", "")))
@@ -31,6 +38,7 @@ func _ready() -> void:
 	GameManager.current_house = data
 	var house: House = data.scene.instantiate() as House
 	house.replay_clip = _clip
+	house.vertical_frame = _vertical
 	add_child(house)
 	if _render:
 		# One pass and out: the movie writer finalizes the file on quit.
@@ -49,10 +57,22 @@ func _build_ui() -> void:
 	box.add_theme_constant_override("separation", 12)
 	layer.add_child(box)
 	var save := Button.new()
-	save.text = tr("Сохранить ролик")
-	save.custom_minimum_size = Vector2(200, 44)
-	save.pressed.connect(_save_clip)
+	save.text = tr("Видео 16:9")
+	save.custom_minimum_size = Vector2(170, 44)
+	save.pressed.connect(_save_clip.bind(false))
 	box.add_child(save)
+	var tall := Button.new()
+	tall.text = tr("Видео 9:16 (TikTok)")
+	tall.custom_minimum_size = Vector2(200, 44)
+	tall.pressed.connect(_save_clip.bind(true))
+	box.add_child(tall)
+	var folder := Button.new()
+	folder.text = tr("Открыть папку")
+	folder.custom_minimum_size = Vector2(160, 44)
+	folder.pressed.connect(func() -> void:
+		DirAccess.make_dir_recursive_absolute(REPLAY_DIR)
+		OS.shell_open(ProjectSettings.globalize_path(REPLAY_DIR)))
+	box.add_child(folder)
 	var back := Button.new()
 	back.text = tr("Назад к итогам")
 	back.custom_minimum_size = Vector2(200, 44)
@@ -66,22 +86,49 @@ func _build_ui() -> void:
 	save.grab_focus()
 
 
-## Saves the clip as JSON and renders it to an AVI in the background.
-func _save_clip() -> void:
-	DirAccess.make_dir_recursive_absolute(REPLAY_DIR)
-	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
-	var json_path: String = ProjectSettings.globalize_path("%s/replay_%s.json" % [REPLAY_DIR, stamp])
-	var video_path: String = ProjectSettings.globalize_path("%s/replay_%s.avi" % [REPLAY_DIR, stamp])
-	var f: FileAccess = FileAccess.open(json_path, FileAccess.WRITE)
-	if f == null:
+## Saves the clip as JSON and renders it to an AVI (16:9 or 9:16) in the
+## background; converts it to mp4 afterwards when ffmpeg is installed.
+func _save_clip(vertical: bool) -> void:
+	if _pid > 0 and OS.is_process_running(_pid):
+		_status.text = tr("Предыдущий ролик ещё записывается…")
+		return
+	var json_path: String = Replay.save(_clip, "replay")
+	if json_path.is_empty():
 		_status.text = tr("Не удалось сохранить повтор")
 		return
-	f.store_string(JSON.stringify(_clip))
-	f.close()
+	var video_path: String = json_path.get_basename() + ("_9x16" if vertical else "") + ".avi"
 	var args: PackedStringArray = []
 	if OS.has_feature("editor"):
 		args.append_array(["--path", ProjectSettings.globalize_path("res://")])
-	args.append_array(["--write-movie", video_path, "--fixed-fps", "30", "--resolution", "1280x720",
+	args.append_array(["--write-movie", video_path, "--fixed-fps", "30", "--resolution", "1080x1920" if vertical else "1280x720",
 		"res://scenes/replay/replay.tscn", "--", "replay=" + json_path, "render=1"])
-	var pid: int = OS.create_process(OS.get_executable_path(), args)
-	_status.text = (tr("Ролик сохраняется: %s") % video_path) if pid > 0 else tr("Не удалось запустить запись ролика")
+	if vertical:
+		args.append("vertical=1")
+	_pid = OS.create_process(OS.get_executable_path(), args)
+	_video = video_path
+	_status.text = (tr("Ролик записывается: %s") % video_path) if _pid > 0 else tr("Не удалось запустить запись ролика")
+
+
+func _process(_delta: float) -> void:
+	if _pid <= 0 or OS.is_process_running(_pid):
+		return
+	_pid = -1
+	if not _has_ffmpeg():
+		_status.text = tr("Готово: %s (для mp4 поставьте ffmpeg)") % _video
+		return
+	if _video.ends_with(".mp4"):
+		var ok: bool = FileAccess.file_exists(_video)
+		_status.text = (tr("Готово: %s") % _video) if ok else tr("mp4 не получился, остался AVI")
+		return
+	# Second step in the background too: AVI -> mp4 (H.264 + AAC).
+	var mp4: String = _video.get_basename() + ".mp4"
+	_pid = OS.create_process("ffmpeg", ["-y", "-loglevel", "error", "-i", _video, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+		"-crf", "20", "-c:a", "aac", "-b:a", "128k", mp4])
+	_video = mp4
+	_status.text = tr("Перевожу в mp4…") if _pid > 0 else (tr("Готово: %s") % _video.get_basename() + ".avi")
+
+
+## ffmpeg on PATH (the player's own; the game does not ship it).
+static func _has_ffmpeg() -> bool:
+	var out: Array = []
+	return OS.execute("where" if OS.get_name() == "Windows" else "which", ["ffmpeg"], out) == 0

@@ -36,6 +36,8 @@ var seats: PackedInt32Array = PackedInt32Array()
 var shift_monsters: int = 1
 ## True when a client joins a running shift: no intro for it (House reads it once).
 var skip_intro: bool = false
+## The last clip saved with the clip key (a JSON path), for the results screen.
+var last_clip_path: String = ""
 
 
 func _ready() -> void:

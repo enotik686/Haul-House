@@ -158,3 +158,5 @@ extends Resource
 @export var heartbeat_distance: float = 150.0
 ## How long the camera cuts to the monster when it catches the local player.
 @export var catch_closeup_seconds: float = 0.6
+## The replay window: the last seconds kept for the auto replay and the clip key.
+@export var replay_seconds: float = 30.0

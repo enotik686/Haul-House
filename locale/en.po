@@ -443,8 +443,8 @@ msgstr "PACE"
 msgid "колесо мыши"
 msgstr "mouse wheel"
 
-msgid "Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      Esc — пауза"
-msgstr "Player 1: A/D W Space E, wheel or R/F — pace      Player 2: ←/→ ↑ right Ctrl Enter, PgUp/PgDn — pace      Esc — pause"
+msgid "Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      F8 — клип   Esc — пауза"
+msgstr "Player 1: A/D W Space E, wheel or R/F — pace      Player 2: ←/→ ↑ right Ctrl Enter, PgUp/PgDn — pace      F8 — clip   Esc — pause"
 
 msgid "Соло с Бобом"
 msgstr "Solo with Bob"
@@ -686,11 +686,11 @@ msgstr "Textures"
 msgid "Персонажи, монстры, обои, небо, звуки"
 msgstr "Characters, monsters, wallpaper, sky, sounds"
 
-msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   Esc — пауза"
-msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   Q — call Bob   Esc — pause"
+msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   F8 — клип   Esc — пауза"
+msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   Q — call Bob   F8 — clip   Esc — pause"
 
-msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Esc — пауза"
-msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   Esc — pause"
+msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   F8 — клип   Esc — пауза"
+msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   F8 — clip   Esc — pause"
 
 msgid "W — вглубь дома"
 msgstr "W — deeper into the house"
@@ -907,3 +907,39 @@ msgstr "▼ here"
 
 msgid "ПОВТОР"
 msgstr "REPLAY"
+
+msgid "Не удалось сохранить клип"
+msgstr "Could not save the clip"
+
+msgid "Клип сохранён: последние %d с"
+msgstr "Clip saved: the last %d s"
+
+msgid "Видео 16:9"
+msgstr "Video 16:9"
+
+msgid "Видео 9:16 (TikTok)"
+msgstr "Video 9:16 (TikTok)"
+
+msgid "Открыть папку"
+msgstr "Open folder"
+
+msgid "Предыдущий ролик ещё записывается…"
+msgstr "The previous video is still recording…"
+
+msgid "Ролик записывается: %s"
+msgstr "Recording the video: %s"
+
+msgid "Готово: %s (для mp4 поставьте ffmpeg)"
+msgstr "Done: %s (install ffmpeg for mp4)"
+
+msgid "Готово: %s"
+msgstr "Done: %s"
+
+msgid "mp4 не получился, остался AVI"
+msgstr "mp4 failed, the AVI is kept"
+
+msgid "Перевожу в mp4…"
+msgstr "Converting to mp4…"
+
+msgid "Мой клип (F8)"
+msgstr "My clip (F8)"

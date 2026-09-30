@@ -64,10 +64,17 @@ var _voices: Dictionary[int, VoiceSpeaker] = {}
 var recorder := Replay.new()
 ## When set before _ready, the house plays this clip instead of a live shift.
 var replay_clip: Dictionary = {}
+## A 9:16 video render: frame the highlight spot tightly instead of the player.
+var vertical_frame: bool = false
 var _highlight: Dictionary = {}
 var _highlight_at: float = -1.0
 ## Who is to blame for the highlight (see _mark_highlight), kept in the clip.
 var _hl_blame: Dictionary = {}
+## Interest of the kept highlight and of the one being captured.
+var _highlight_score: float = -1.0
+var _pending_score: float = 0.0
+## Clips saved with the clip key this shift.
+var _clips_saved: int = 0
 ## Replay titles: the arrow over where it happened.
 var _replay_arrow: Label3D
 var _elapsed: float = 0.0
@@ -119,6 +126,7 @@ func _ready() -> void:
 	diorama.build(layout)
 	diorama.plaque(tr(house.display_name), house.accent)
 	director = CameraDirector.new(diorama, layout)
+	recorder.length = balance.replay_seconds
 	_actors = Node3D.new()
 	_actors.name = "Actors"
 	add_child(_actors)
@@ -190,6 +198,8 @@ func _ready() -> void:
 
 	_hud.resume_pressed.connect(func() -> void: _hud.show_pause(false))
 	_hud.menu_pressed.connect(_on_menu)
+	if not replaying:
+		GameManager.last_clip_path = ""
 	time_left = house.shift_duration
 	_refresh_hud()
 	_update_view(0.0)
@@ -198,11 +208,11 @@ func _ready() -> void:
 		_replay_titles()
 		return
 	if local_players.size() > 1:
-		_hud.set_status(tr("Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      Esc — пауза"))
+		_hud.set_status(tr("Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      F8 — клип   Esc — пауза"))
 	elif bob != null:
-		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   Esc — пауза"))
+		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   F8 — клип   Esc — пауза"))
 	else:
-		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Esc — пауза"))
+		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   F8 — клип   Esc — пауза"))
 	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
 	if not house.rule_text.is_empty():
 		_hud.toast(tr(house.rule_text), Hud.COL_LAMP)
@@ -237,6 +247,10 @@ func _start_intro() -> void:
 ## Mouse wheel) (or -/=, d-pad): the walking pace. Carrying with someone means
 ## walking in step, so the pace is the thing to agree on.
 func _unhandled_input(event: InputEvent) -> void:
+	if replay_clip.is_empty() and event.is_action_pressed(&"clip"):
+		_save_clip()
+		get_viewport().set_input_as_handled()
+		return
 	var press: bool = event.is_pressed() and not event.is_echo() \
 			and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton)
 	if director != null and director.intro_active() and press:
@@ -315,7 +329,9 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	recorder.record(delta, sim, monsters, NoiseManager.level, time_left)
 	if _highlight_at >= 0.0 and _elapsed >= _highlight_at:
-		_highlight = _replay_clip_now()
+		if _pending_score >= _highlight_score:
+			_highlight = _replay_clip_now()
+			_highlight_score = _pending_score
 		_highlight_at = -1.0
 	if not authority:
 		# Clients get the clock and the end of the shift from the host.
@@ -378,6 +394,10 @@ func _update_view(delta: float) -> void:
 	if not replay_clip.is_empty():
 		# The replay leans in slowly, like a TV replay.
 		zoom *= 1.0 + 0.3 * clampf(_replay_t / maxf(Replay.duration(replay_clip), 0.1), 0.0, 1.0)
+		var where: Array = replay_clip.get("where", [])
+		if vertical_frame and where.size() == 3:
+			focus_p = focus_p.lerp(Vector2(where[0], where[1]), 0.6)
+			zoom *= 1.35
 	_zoom = lerpf(_zoom, zoom, minf(1.0, delta * 3.0)) if delta > 0.0 else zoom
 	var dawn: float = 0.0
 	if house.shift_duration > 0.0:
@@ -547,6 +567,18 @@ func _play_replay(delta: float) -> void:
 	NoiseManager.set_level(info["noise"])
 
 
+## The clip key: the last seconds go to user://clips (watch and render them
+## from the results' replay screen).
+func _save_clip() -> void:
+	var path: String = Replay.save(_replay_clip_now())
+	if path.is_empty():
+		_hud.toast(tr("Не удалось сохранить клип"), Hud.COL_DANGER)
+		return
+	_clips_saved += 1
+	GameManager.last_clip_path = path
+	_hud.toast(tr("Клип сохранён: последние %d с") % roundi(recorder.length), Hud.COL_OK)
+
+
 ## The mover who made the most noise this shift (who woke the house).
 func _loudest() -> int:
 	var best: int = -1
@@ -583,9 +615,11 @@ func _replay_titles() -> void:
 
 
 ## A fail worth replaying just happened: keep the clip a moment later, so the
-## aftermath is in it too.
-func _mark_highlight(who: int = -1, what: String = "", at: Vector2 = Vector2.INF, lane: int = 0) -> void:
+## aftermath is in it too. The shift's replay is its most interesting moment
+## (Replay.interest), not just the last one.
+func _mark_highlight(score: float, who: int = -1, what: String = "", at: Vector2 = Vector2.INF, lane: int = 0) -> void:
 	if _highlight_at < 0.0:
+		_pending_score = score
 		# The replay's titles: who did it, what, where.
 		_hl_blame = {"culprit": who, "what": what, "where": [at.x, at.y, lane]} if at != Vector2.INF else {}
 		_highlight_at = _elapsed + HIGHLIGHT_AFTER
@@ -656,14 +690,14 @@ func dispatch(events: Array[Dictionary]) -> void:
 				EventBus.item_damaged.emit(e["item"], e["amount"], e["integrity"])
 				if e["amount"] >= BIG_DAMAGE:
 					var dm: MoverState = sim._blame(it)
-					_mark_highlight(dm.id if dm != null else -1, tr("уронил: %s") % tr(it.data.display_name), it.center, it.lane)
+					_mark_highlight(Replay.interest(&"damage", it.data.price * e["amount"] / 100.0), dm.id if dm != null else -1, tr("уронил: %s") % tr(it.data.display_name), it.center, it.lane)
 				Fx3D.popup(_actors, View3D.world(it.center, it.lane), "-%d%%" % roundi(e["amount"]), Hud.COL_DANGER)
 				_debris(e["item"], e["amount"])
 				if it.data.price * e["amount"] / 100.0 >= GameManager.balance.moment_money:
 					_moment(View3D.world(it.center, it.lane))
 			&"corner_drop":
 				_sfx(&"thud", e["position"], Sfx.volume_for_noise(GameManager.balance.corner_drop_noise), sim.movers[e["mover"]].lane)
-				_mark_highlight(e["mover"], tr("шёл не в ногу — угол упал"), e["position"], sim.movers[e["mover"]].lane)
+				_mark_highlight(Replay.interest(&"corner_drop"), e["mover"], tr("шёл не в ногу — угол упал"), e["position"], sim.movers[e["mover"]].lane)
 				var who: String = seat_names()[e["mover"]]
 				_hud.toast(tr("Не в ногу! Угол упал у: %s") % who, Hud.COL_DANGER)
 			&"gear":
@@ -675,7 +709,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 				EventBus.grip_broken.emit(e["item"])
 				var gi: ItemState = sim.items[e["item"]]
 				var gb: MoverState = sim._blame(gi)
-				_mark_highlight(gb.id if gb != null else -1, tr("не удержал: %s") % tr(gi.data.display_name), gi.center, gi.lane)
+				_mark_highlight(Replay.interest(&"grip_broken"), gb.id if gb != null else -1, tr("не удержал: %s") % tr(gi.data.display_name), gi.center, gi.lane)
 				_hud.toast(tr("Хватка сорвалась!"), Hud.COL_DANGER)
 			&"delivered":
 				var it: ItemState = sim.items[e["item"]]
@@ -690,7 +724,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 			&"woke":
 				var ms: MonsterSim = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)]
 				EventBus.monster_woke.emit(e["position"])
-				_mark_highlight(_loudest(), tr("разбудил дом"), e["position"], ms.body.lane)
+				_mark_highlight(Replay.interest(&"woke"), _loudest(), tr("разбудил дом"), e["position"], ms.body.lane)
 				_sfx(&"wake", e["position"], 0.0, ms.body.lane)
 				_hud.toast(tr("Проснулся: %s!") % tr(ms.data.display_name), Hud.COL_DANGER)
 				if not ms.data.trick_text.is_empty():
@@ -713,7 +747,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 					if SettingsManager.camera_flashes:
 						_flash = 1.0
 				EventBus.mover_caught.emit(e["mover"], e["position"])
-				_mark_highlight(e["mover"], tr("попался"), e["position"], cm.lane)
+				_mark_highlight(Replay.interest(&"caught"), e["mover"], tr("попался"), e["position"], cm.lane)
 				_sfx(&"catch", e["position"], Sfx.volume_for_noise(10.0), cm.lane)
 				EventBus.money_changed.emit(sim.money)
 				if e["fine"] > 0:

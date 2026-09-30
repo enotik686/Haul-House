@@ -80,6 +80,10 @@ push_to_talk={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":86), Object(InputEventJoypadButton,"device":-1,"button_index":7)]
 }
+clip={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194339), Object(InputEventJoypadButton,"device":-1,"button_index":4)]
+}
 back={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventKey,"physical_keycode":4194322), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0), Object(InputEventJoypadButton,"device":-1,"button_index":12)]

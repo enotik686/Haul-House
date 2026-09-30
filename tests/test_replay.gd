@@ -55,3 +55,21 @@ func test_playback_matches_recording_and_survives_json() -> void:
 	var fx: Array = Replay.fx_between(clip, 0, clip["frames"].size() - 1)
 	assert_eq(fx.size(), 1, "the effect is in the clip")
 	assert_eq(fx[0][0], "ring")
+
+
+func test_window_length_is_settable() -> void:
+	var w: Array = _world()
+	var rec := Replay.new()
+	rec.length = 5.0
+	for i: int in roundi(9.0 / DT):
+		(w[0] as CarrySim).step(DT)
+		rec.record(DT, w[0], w[2], 0.0, 100.0)
+	var d: float = Replay.duration(rec.clip(&"x"))
+	assert_true(d > 4.8 and d <= 5.05, "about 5 s kept, got %f" % d)
+
+
+func test_interest_ranks_moments() -> void:
+	assert_true(Replay.interest(&"caught") > Replay.interest(&"woke"), "a catch beats a wake")
+	assert_true(Replay.interest(&"woke") > Replay.interest(&"corner_drop"), "a wake beats a corner drop")
+	assert_near(Replay.interest(&"damage", 160.0), 160.0, 0.001, "a smashed piano scores the money lost")
+	assert_true(Replay.interest(&"damage", 160.0) > Replay.interest(&"caught"), "a smashed piano beats a catch")

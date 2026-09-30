@@ -98,6 +98,13 @@ func _build(r: ShiftResult) -> void:
 	if Replay.duration(GameManager.last_replay) > 0.0:
 		var replay := _button(tr("Повтор"))
 		replay.pressed.connect(GameManager.show_replay)
+	if not GameManager.last_clip_path.is_empty() and FileAccess.file_exists(GameManager.last_clip_path):
+		var mine := _button(tr("Мой клип (F8)"))
+		mine.pressed.connect(func() -> void:
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(GameManager.last_clip_path))
+			if parsed is Dictionary:
+				GameManager.last_replay = parsed
+				GameManager.show_replay())
 	# Online the host takes the whole crew back to the hub.
 	if not NetService.is_online() or NetService.is_host():
 		var garage := _button(tr("В гараж"))
