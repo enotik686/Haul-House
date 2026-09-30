@@ -2,7 +2,7 @@
 
 Working title. Russian name: "Грузчики".
 2.5D cooperative Steam game, 1-4 players (solo with a bot): a crew of movers carries furniture out of haunted houses before dawn. Noise wakes a monster.
-A run ("shift") ends at dawn. Money from delivered furniture feeds permanent progression (garage, van, tools).
+A run ("shift") ends at dawn, when all cargo is loaded, or when the crew votes to leave with secured cargo. Money from delivered furniture feeds permanent progression (garage, van, tools).
 
 Full design doc (source of truth, owner edits it): https://claude.ai/code/artifact/8c962d3c-3cad-4223-b290-c8733ba4031c
 Browser prototype (owner considers it bad: do NOT copy its code, layout or look; the concept doc wins on any conflict; only its numbers match the doc): https://claude.ai/artifact/DiC6tBLF3ycg1zZpfsrcz7 (sources: haulhouse/sim.js, render.js, app.js)
@@ -147,9 +147,16 @@ Phases 11-17 in detail (what to build, how, assets, checks, style bible): `docs/
 
 ## Progress (keep this up to date!)
 
-**Current phase: 15 (Demo prep; Phase 16 demo code is complete, publication pending).** No Git release tags exist in this repository as of 2026-09-30. Main contains the demo implementation and export presets; Steam demo/store publication is still an owner task. Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests. Phase 3 done 2026-09-29: NoiseModel (decay, creaks, peak), NavGraph, MonsterSim (wake, chase across floors, catch, leave), fog of war shader by room, monster body/eyes, noise rings, HUD monster state, 32 headless tests. Phase 4 done 2026-09-29: BotData + BotBrain (Bob takes the free end, keeps spacing up and down stairs, trips, follows, Q summon, lets go after the player), speech bubbles, results scene with per-item damage list and record, 40 headless tests.
+**Current phase: 15A (co-op shift gameplay; 15A.1 complete, 15A.2 implemented with live online validation pending).** No Git release tags exist in this repository as of 2026-09-30. Main contains the demo implementation and export presets; Steam demo/store publication is still an owner task. Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests. Phase 3 done 2026-09-29: NoiseModel (decay, creaks, peak), NavGraph, MonsterSim (wake, chase across floors, catch, leave), fog of war shader by room, monster body/eyes, noise rings, HUD monster state, 32 headless tests. Phase 4 done 2026-09-29: BotData + BotBrain (Bob takes the free end, keeps spacing up and down stairs, trips, follows, Q summon, lets go after the player), speech bubbles, results scene with per-item damage list and record, 40 headless tests.
 
 Status: `[ ]` not started, `[~]` in progress, `[x]` done.
+
+Phase 15A is in progress (see `docs/roadmap.md`): 15A.1 visual readability is
+complete. 15A.2 adds a deliberate hold/vote at the van after the first delivery,
+secured versus remaining value and time in the HUD, host-authoritative end
+state, receipt/replay outcome, and final network tally. Solo and couch
+integration checks pass; live online latency/drop-in validation is outstanding.
+Next: 15A.3, the warned power outage and a player-controlled fuse reset.
 
 - [x] Phase 0: Prototype (browser)
 - [x] Phase 1: Godot skeleton

@@ -17,6 +17,7 @@ const VOICE_MODES: PackedStringArray = ["open", "ptt", "off"]
 const PANEL_WIDTH: float = 760.0
 ## The keys tab: [name, action].
 const CONTROLS: Array = [
+	["Отъезд (удерживать)", "depart"],
 	["Идти", "move_left|move_right|climb|back"], ["Прыжок", "jump"], ["Взять / отпустить", "grab"],
 	["Позвать Боба", "call_bot"], ["Темп шага", "pace_down|pace_up"], ["Эмоции", "emote"],
 	["Рация (держать)", "radio_talk"], ["Говорить (держать)", "push_to_talk"], ["Клип", "clip"], ["Пауза", "pause"],

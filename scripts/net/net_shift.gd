@@ -146,7 +146,7 @@ func post_step(delta: float) -> void:
 
 
 ## Host: tells clients the shift is over (with stats only the host knows).
-func send_end(won: bool) -> void:
+func send_end(won: bool, left_early: bool = false) -> void:
 	if is_host:
 		var awards: Array = Awards.compute(sim.movers, house.seat_names())
 		var wakes: int = 0
@@ -154,7 +154,19 @@ func send_end(won: bool) -> void:
 		for ms: MonsterSim in house.monsters:
 			wakes += ms.wakes
 			stuns += ms.catches
-		NetService.send(0, &"end", {"won": won, "wakes": wakes, "stuns": stuns, "awards": awards}, true)
+		var delivered := PackedByteArray()
+		var integrity := PackedFloat32Array()
+		for it: ItemState in sim.items:
+			delivered.append(1 if it.delivered else 0)
+			integrity.append(it.integrity)
+		NetService.send(0, &"end", {"won": won, "left_early": left_early, "wakes": wakes,
+			"stuns": stuns, "awards": awards, "money": sim.money, "time_left": house.time_left,
+			"peak_noise": house._peak_noise, "delivered": delivered, "integrity": integrity}, true)
+
+
+func request_depart_vote() -> void:
+	if not is_host:
+		NetService.send(1, &"depart_vote", {}, true)
 
 
 func _queue_event(e: Dictionary) -> void:
@@ -182,6 +194,9 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 		&"gear":
 			if is_host and mover_of.has(from):
 				sim.request_gear(sim.movers[mover_of[from]], data["hook"], data["hold"])
+		&"depart_vote":
+			if is_host and mover_of.has(from):
+				house.request_depart_vote(mover_of[from])
 		&"snap":
 			if not is_host:
 				_snaps.push(data["t"], NetService.now(), data)
@@ -190,13 +205,24 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 				_on_events(data)
 		&"end":
 			if not is_host:
+				# The reliable end can arrive before the last unreliable snapshot.
+				# Apply the host's final tally before results, orders and save use it.
+				sim.money = int(data.get("money", sim.money))
+				house.time_left = float(data.get("time_left", house.time_left))
+				house._peak_noise = float(data.get("peak_noise", house._peak_noise))
+				var delivered: PackedByteArray = data.get("delivered", PackedByteArray())
+				var integrity: PackedFloat32Array = data.get("integrity", PackedFloat32Array())
+				for i: int in mini(sim.items.size(), delivered.size()):
+					sim.items[i].delivered = delivered[i] != 0
+					if i < integrity.size():
+						sim.items[i].integrity = integrity[i]
 				# Totals land on the first monster; results only sum them.
 				for ms: MonsterSim in house.monsters:
 					ms.wakes = 0
 					ms.catches = 0
 				house.monsters[0].wakes = data["wakes"]
 				house.monsters[0].catches = data["stuns"]
-				house.finish_from_host(data["won"], data.get("awards", []))
+				house.finish_from_host(data["won"], data.get("awards", []), data.get("left_early", false))
 
 
 func _on_events(list: Array) -> void:
@@ -246,7 +272,9 @@ func _snapshot() -> Dictionary:
 	return {
 		"t": NetService.now(), "seats": seats, "m": mf, "mh": mh, "i": itf, "ih": ith,
 		"mo": mo,
-		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left, "rack": sim.rack.holders if sim.rack != null else PackedInt32Array(), "outfits": outfit_list,
+		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left,
+		"depart_ready": PackedInt32Array(house._departure_ready.keys()),
+		"rack": sim.rack.holders if sim.rack != null else PackedInt32Array(), "outfits": outfit_list,
 	}
 
 
@@ -279,6 +307,9 @@ func _apply_snapshot(t: float) -> void:
 	var b: Dictionary = s["b"]
 	var k: float = s["k"]
 	var latest: Dictionary = _snaps.latest()
+	house._departure_ready.clear()
+	for mover_id: int in latest.get("depart_ready", PackedInt32Array()):
+		house._departure_ready[mover_id] = true
 
 	# Drop-ins: the host seated someone new.
 	var all_seats: PackedInt32Array = latest["seats"]

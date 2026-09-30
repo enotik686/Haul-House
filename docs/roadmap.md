@@ -572,6 +572,59 @@ Every trick needs a fair tell and a test in `test_monsters`.
   - Sizes: main 616x353, header 460x215, small 231x87, vertical 374x448,
     library 600x900 and 3840x1240.
 
+## Phase 15A: Make every shift a co-op story
+
+The vertical slice is the family house with 1-4 movers. Keep the cheerful
+mid-century toy suburb, but make the interior readable and the haunt dangerous.
+Every new gameplay event must be telegraphed, have at least one counterplay,
+and be replayable through the host-authoritative simulation.
+
+### 15A.1 Readability first
+- [x] Compact the money, dawn and noise HUD. Item progress must wrap rather
+  than widen its panel; show short event messages away from the house plaque.
+- [x] Keep the house plaque inside its frame even for long Russian names. Put
+  the van's clock on the van, not above it. Reduce loot bloom enough to see
+  the shape of the item, and distinguish movers when they overlap.
+- [x] Check solo and local screenshots at 1280x720 and 1280x800 in the family
+  house and mansion. Players, route, loot and threat must read at a glance.
+
+### 15A.2 A decision at the van
+- [x] With some cargo loaded, let the crew leave before dawn. Show secured
+  value, uncollected value and the time left at the van; require a deliberate
+  hold or crew vote so grabbing gear cannot depart by accident.
+- [~] The host decides and broadcasts departure; results, orders, save,
+  replay, daily score and drop-in clients agree on the outcome. Leaving early
+  keeps secured cargo, while staying offers the remaining reward at a risk.
+  Host/client final tally and vote state are synced; solo/local play checks
+  pass. A live online latency and drop-in session remains to validate.
+
+### 15A.3 The house fights back
+- [ ] A visible escalation occurs after a valuable delivery or at a noise
+  milestone. Start with one house event: a warned power outage that changes
+  the route or visibility until a player restores the fuse.
+- [ ] Add a small seeded event deck per house (blocked door, moving furniture,
+  false loot) only after the first event works. Never close every route or
+  trigger an event without an audio/visual warning and a countermeasure.
+- [ ] Record event state in net snapshots and clips; test solo, local, online
+  latency and old replays.
+
+### 15A.4 Roles, rescue and cargo stories
+- [ ] Give spare movers useful jobs while two carry: hold a door, light the
+  stairs, distract the monster, prepare the van. Show the benefit immediately.
+- [ ] Replace a simple catch penalty with a short rescue window. Teammates can
+  save a caught mover or cargo by taking a noisy risk; no one waits as a
+  spectator. Scale the rescue for solo with Bob.
+- [ ] Give a few high-value items legible handling rules (chiming on tilt,
+  attracting one monster, requiring a route setup). Teach the rule at the
+  object before the crew commits to lifting it.
+
+### 15A.5 Playtest gate
+- [ ] In 3-4 player sessions, note whether the crew changes its plan after
+  the event, whether all players have a job, and whether they debate leaving
+  versus taking one more item. Record repeated dead time and unfair surprises.
+- [ ] Keep the features that produce understandable stories. Tune the horror
+  peaks and comic recovery from observed play, not from feature count.
+
 ## Phase 16: Demo and store page
 - The demo has one house (the family house), all modes and the clip button.
   Progress carries over to the full game.

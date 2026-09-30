@@ -25,6 +25,7 @@ const STAIR_DEPTH: float = 0.8
 ## roof_shown), faded away while playing: the 3/4 camera looks down through it.
 var roof_shown: bool = false
 var _roof_node: MeshInstance3D
+var _plaque_node: Node3D
 var roof_fade: float = 1.0
 
 ## Play camera angles (degrees): yaw > 0 turns the view left, < 0 right;
@@ -159,6 +160,8 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 		roof_fade = move_toward(roof_fade, 0.0 if roof_shown else 1.0, delta * 2.5)
 		_roof_node.transparency = roof_fade
 		_roof_node.visible = roof_fade < 0.99
+	if _plaque_node != null:
+		_plaque_node.visible = roof_shown
 	# Camera: a 3/4 view from above (like a top-down action game), so walking
 	# into the room (W / S) reads on screen as well as walking along it.
 	_cam_target = _cam_target.lerp(focus, minf(1.0, delta * 5.0)) if _cam_target != Vector3.ZERO else focus
@@ -170,7 +173,9 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 	var mid: Vector3 = _cam_target + Vector3(0.0, 0.0, -0.55)
 	# Orbit: cam_yaw degrees to the left (the camera stands to the right of the
 	# target), cam_pitch degrees looking down; eased.
-	var look_at_p: Vector3 = mid + Vector3(0.0, 0.45, z_shift)
+	# Keep the play space above the plinth; the old aim spent the lower quarter
+	# of a 720p frame on the stage instead of the next room or stair.
+	var look_at_p: Vector3 = mid + Vector3(0.0, 0.82, z_shift)
 	_cam_yaw_now = lerpf(_cam_yaw_now, cam_yaw, minf(1.0, delta * 12.0))
 	_cam_pitch_now = lerpf(_cam_pitch_now, cam_pitch, minf(1.0, delta * 12.0))
 	var yaw: float = deg_to_rad(_cam_yaw_now)
@@ -713,18 +718,22 @@ func watch(points: PackedVector3Array) -> void:
 func plaque(text: String, accent: Color) -> void:
 	var y: float = -View3D.m(layout.floor_y[0])
 	var cx: float = (View3D.m(layout.house_x0()) + View3D.m(layout.house_x1())) * 0.5
+	_plaque_node = Node3D.new()
+	_plaque_node.name = "HousePlaque"
+	add_child(_plaque_node)
 	var brass := View3D.mat(Color(0.72, 0.56, 0.26), 0.3)
 	brass.metallic = 0.8
-	View3D.box(self, Vector3(cx - 0.9, y - 0.42, 0.42), Vector3(cx + 0.9, y - 0.12, 0.445), brass)
-	View3D.box(self, Vector3(cx - 0.86, y - 0.39, 0.445), Vector3(cx + 0.86, y - 0.15, 0.448), View3D.mat(accent.darkened(0.35), 0.5))
+	View3D.box(_plaque_node, Vector3(cx - 0.9, y - 0.42, 0.42), Vector3(cx + 0.9, y - 0.12, 0.445), brass)
+	View3D.box(_plaque_node, Vector3(cx - 0.86, y - 0.39, 0.445), Vector3(cx + 0.86, y - 0.15, 0.448), View3D.mat(accent.darkened(0.35), 0.5))
 	var label := Label3D.new()
 	label.text = text
-	label.font_size = 64
-	label.pixel_size = 0.0035
+	label.font_size = 48
+	# Fit the full translated title inside the brass plate at 720p.
+	label.pixel_size = minf(0.0035, 1.64 / maxf(1.0, text.length() * 48.0 * 0.56))
 	label.modulate = Color(1.0, 0.86, 0.55)
 	label.outline_size = 0
 	label.position = Vector3(cx, y - 0.27, 0.452)
-	add_child(label)
+	_plaque_node.add_child(label)
 
 
 ## Instances a furniture (or any) model at a floor point for room decor.
@@ -931,6 +940,12 @@ static func model_box(root: Node3D) -> AABB:
 ## middle while it is on the stairs (they stand along the back wall, so a
 ## climber moves back onto them instead of floating in front).
 func walk_z(feet: Vector2, lane: int, depth: float = 0.0) -> float:
+	# In the yard, walk along the camera-facing side of the van. The vehicle
+	# fills the normal walking depth and otherwise hides movers up to the head.
+	if lane == 0 and absf(feet.y - layout.floor_y[0]) < 50.0:
+		var van_distance: float = absf(feet.x - layout.van_x())
+		if van_distance < 300.0:
+			return View3D.depth_z(lane, depth) + 1.0 * (1.0 - smoothstep(150.0, 300.0, van_distance))
 	for st: StairData in layout.stairs:
 		if st.lane != lane:
 			continue

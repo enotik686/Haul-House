@@ -103,6 +103,12 @@ var music: MusicDirector
 var _emote_left: float = 0.0
 ## The loudest the house got this shift (for the client's review).
 var _peak_noise: float = 0.0
+## The host keeps one vote per human mover at the van. Local hold progress is
+## presentation/input only; a remote peer cannot choose another mover's vote.
+var _departure_ready: Dictionary[int, bool] = {}
+var _departure_hold: Dictionary[int, float] = {}
+var _departure_sent: Dictionary[int, float] = {}
+var _controls_status: String = ""
 
 @onready var _hud: Hud = $Hud
 
@@ -211,7 +217,7 @@ func _ready() -> void:
 	_refresh_hud()
 	_update_view(0.0)
 	if replaying:
-		_hud.set_status(tr("ПОВТОР — последние секунды перед провалом"))
+		_hud.set_status(tr("ПОВТОР — досрочный отъезд") if replay_clip.get("outcome", "") == "early" else tr("ПОВТОР — последние секунды перед провалом"))
 		_replay_titles()
 		return
 	if local_players.size() > 1:
@@ -220,6 +226,7 @@ func _ready() -> void:
 		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   T — эмоции   F8 — клип   Esc — пауза"))
 	else:
 		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   T — эмоции   F8 — клип   Esc — пауза"))
+	_controls_status = _hud.status_text()
 	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
 	if GameManager.selected_order != null:
 		_hud.toast(tr("Заказ клиента: %s (+$%d)") % [tr(GameManager.selected_order.text), GameManager.selected_order.bonus], Hud.COL_OK)
@@ -356,6 +363,8 @@ func _physics_process(delta: float) -> void:
 			_highlight = _replay_clip_now()
 			_highlight_score = _pending_score
 		_highlight_at = -1.0
+	if _step_departure(delta):
+		return
 	if not authority:
 		# Clients get the clock and the end of the shift from the host.
 		return
@@ -666,6 +675,8 @@ func _replay_titles() -> void:
 	var line: String = ""
 	if who >= 0 and who < names.size():
 		line = tr("Виновник: %s — %s") % [names[who], String(replay_clip.get("what", ""))]
+	elif replay_clip.get("outcome", "") == "early":
+		line = tr("Уехали с добычей")
 	_hud.show_replay_banner(line)
 	var where: Array = replay_clip.get("where", [])
 	if where.size() == 3:
@@ -961,19 +972,95 @@ func _lane_near(at: Vector2) -> int:
 
 
 ## Client side: the host ended the shift.
-func finish_from_host(won: bool, awards: Array = []) -> void:
+func finish_from_host(won: bool, awards: Array = [], left_early: bool = false) -> void:
 	if not over:
 		_host_awards.assign(awards)
-		_finish(won)
+		_finish(won, left_early)
 
 
-func _finish(won: bool) -> void:
+func _can_depart(m: MoverState) -> bool:
+	return sim.money > 0 and m.present and m.item == null and m.stun <= 0.0 \
+			and m.grounded and not m.on_stairs and m.lane == 0 \
+			and absf(m.pos.x - layout.van_x()) <= GameManager.balance.departure_radius \
+			and absf(m.pos.y - layout.floor_y[0]) < GameManager.balance.departure_height_tolerance
+
+
+## A deliberate hold at the van is a vote. The host validates every mover's
+## position and cargo before banking the shift; Bob is not a voter.
+func _step_departure(delta: float) -> bool:
+	if director.intro_active() or sim.money <= 0:
+		return false
+	var nearby: bool = false
+	var progress: float = 0.0
+	for i: int in local_players.size():
+		var m: MoverState = local_players[i]
+		if not _can_depart(m):
+			_departure_hold.erase(m.id)
+			_departure_sent.erase(m.id)
+			continue
+		nearby = true
+		if Input.is_action_pressed(StringName(_prefixes[i] + "depart")):
+			var hold: float = minf(GameManager.balance.departure_hold_seconds, float(_departure_hold.get(m.id, 0.0)) + delta)
+			_departure_hold[m.id] = hold
+			if hold >= GameManager.balance.departure_hold_seconds and not _departure_ready.has(m.id) \
+					and _elapsed - float(_departure_sent.get(m.id, -100.0)) >= 1.0:
+				_departure_sent[m.id] = _elapsed
+				if net != null and not net.is_host:
+					net.request_depart_vote()
+				else:
+					request_depart_vote(m.id)
+		elif not _departure_ready.has(m.id):
+			_departure_hold.erase(m.id)
+		progress = maxf(progress, float(_departure_hold.get(m.id, 0.0)))
+	if nearby:
+		var remaining: int = 0
+		for it: ItemState in sim.items:
+			if not it.delivered:
+				remaining += it.data.delivered_value(it.integrity)
+		var pct: int = roundi(100.0 * progress / GameManager.balance.departure_hold_seconds)
+		var ready: int = _departure_ready.size()
+		var needed: int = _departure_voters()
+		_hud.set_status(tr("Фургон $%d · ещё до $%d · %ds · G/L/RB %d%% · готовы %d/%d") % [sim.money, remaining, ceili(time_left), pct, ready, needed])
+	else:
+		_hud.set_status(_controls_status)
+	if net != null and not net.is_host:
+		return false
+	for m: MoverState in sim.movers:
+		if _departure_ready.has(m.id) and not _can_depart(m):
+			_departure_ready.erase(m.id)
+	if _departure_voters() > 0 and _departure_ready.size() >= _departure_voters() and time_left > 0.0:
+		_finish(false, true)
+		return true
+	return false
+
+
+func _departure_voters() -> int:
+	var seats: int = net.seats.size() if net != null else local_players.size()
+	var count: int = 0
+	for i: int in mini(seats, sim.movers.size()):
+		if sim.movers[i].present:
+			count += 1
+	return count
+
+
+## Also called by NetShift with the sender's seat, never a client-supplied id.
+func request_depart_vote(mover_id: int) -> void:
+	if net != null and not net.is_host:
+		return
+	if mover_id < 0 or mover_id >= sim.movers.size():
+		return
+	if _can_depart(sim.movers[mover_id]):
+		_departure_ready[mover_id] = true
+
+
+func _finish(won: bool, left_early: bool = false) -> void:
 	over = true
 	if net != null:
-		net.send_end(won)
+		net.send_end(won, left_early)
 	var r := ShiftResult.new()
 	r.house_id = house.id
 	r.won = won
+	r.left_early = left_early
 	r.money = sim.money
 	r.max_money = house.max_money()
 	r.delivered_count = sim.delivered_count()
@@ -982,6 +1069,7 @@ func _finish(won: bool) -> void:
 	r.playtest = _playtest.duplicate(true)
 	r.playtest["mode"] = GameManager.mode
 	r.playtest["crew"] = sim.movers.size()
+	r.playtest["left_early"] = left_early
 	for ms: MonsterSim in monsters:
 		r.stuns += ms.catches
 		r.wakes += ms.wakes
@@ -1004,9 +1092,13 @@ func _finish(won: bool) -> void:
 		r.awards = Awards.compute(sim.movers, seat_names())
 	else:
 		r.awards = _host_awards
-	GameManager.last_replay = _highlight if not _highlight.is_empty() else _replay_clip_now()
+	# A planned escape should replay the decision at the van, not an unrelated
+	# earlier mishap that happened to score higher as a highlight.
+	GameManager.last_replay = _replay_clip_now() if left_early or _highlight.is_empty() else _highlight
+	GameManager.last_replay["outcome"] = "early" if left_early else ("clear" if won else "dawn")
+	GameManager.last_replay["money"] = r.money
 	EventBus.shift_ended.emit(r)
-	_hud.toast(tr("Всё в фургоне") if won else tr("Рассвет застал вас"), Hud.COL_LAMP)
+	_hud.toast(tr("Уехали с добычей") if left_early else (tr("Всё в фургоне") if won else tr("Рассвет застал вас")), Hud.COL_LAMP)
 	# The dawn outro, then the results screen.
 	_start_outro(won, r)
 	get_tree().create_timer(GameManager.balance.outro_seconds).timeout.connect(GameManager.show_results)
@@ -1158,12 +1250,12 @@ func _build_hints() -> void:
 	_van_label.visible = false
 	_actors.add_child(_van_label)
 	_van_clock = Label3D.new()
-	_van_clock.pixel_size = 0.003
-	_van_clock.font_size = 48
+	_van_clock.pixel_size = 0.0024
+	_van_clock.font_size = 36
 	_van_clock.modulate = Color(1.0, 0.25, 0.18)
 	_van_clock.outline_size = 12
 	_van_clock.outline_modulate = Color(0.05, 0.01, 0.01, 0.95)
-	_van_clock.position = View3D.world(Vector2(layout.van_x(), layout.floor_y[0] - 175.0), 0) + Vector3(0, 0, 0.55)
+	_van_clock.position = View3D.world(Vector2(layout.van_x(), layout.floor_y[0] - 90.0), 0) + Vector3(0, 0, 0.55)
 	_actors.add_child(_van_clock)
 
 
@@ -1180,6 +1272,15 @@ func _update_hints() -> void:
 				var roped: bool = m.tool != null and m.tool.rope
 				l.text = tr("E — спустить на верёвке") if roped else tr("E — в окно!")
 				l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.1, 0)
+			continue
+		if _can_depart(m):
+			# Shared-screen players use the single HUD vote line. Two 3D prompts
+			# over the van overlap when the crew gathers there.
+			if local_players.size() > 1:
+				continue
+			l.text = tr("L / RB — уехать (удерживать)") if _prefixes[i] == "p2_" else tr("G / RB — уехать (удерживать)")
+			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.16,
+				diorama.walk_z(m.pos, m.lane, m.depth) - View3D.lane_z(m.lane))
 			continue
 		var found: Vector2i = sim.nearest_free_grip(m, GameManager.balance.grip_hint_radius)
 		if found.x >= 0:

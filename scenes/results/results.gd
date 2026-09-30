@@ -28,7 +28,7 @@ func _build(r: ShiftResult) -> void:
 	var house_name: String = tr(GameManager.current_house.display_name) if GameManager.current_house != null else ""
 	_add(_label(tr("КВИТАНЦИЯ № %04d") % (hash(Time.get_ticks_msec()) % 10000), 13, COL_MUTE))
 	_add(_label(tr("Грузоперевозки «Грузчики»") + ("  ·  " + house_name if not house_name.is_empty() else ""), 15, COL_INK))
-	_add(_label(tr("Всё в фургоне") if r.won else tr("Рассвет застал вас"), 14, COL_LAMP))
+	_add(_label(tr("Уехали с добычей") if r.left_early else (tr("Всё в фургоне") if r.won else tr("Рассвет застал вас")), 14, COL_LAMP))
 	_add(_label("$%d" % r.money, 56, COL_INK))
 	# The stars as a red rubber stamp, slapped on a little crooked.
 	var stamp := _label("★".repeat(r.stars) + "☆".repeat(3 - r.stars), 40, STAMP)

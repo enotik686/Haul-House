@@ -11,7 +11,7 @@ extends Node3D
 const HOLD_LIFT: float = 0.16
 ## Loot shimmer color and strength (pulsing while nobody holds the item).
 const SHIMMER := Color(1.0, 0.72, 0.3)
-const SHIMMER_MAX: float = 0.22
+const SHIMMER_MAX: float = 0.12
 
 var item: ItemState
 var _model: Node3D
@@ -284,7 +284,7 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 	# Loot reads at a glance: a yellow outline, gone while the row fades.
 	if _outlined.is_empty():
 		_outlined = View3D.outline_targets(self, 0.03)
-	View3D.set_outline(_outlined, View3D.outline(View3D.LOOT, 0.014, 1.4) if f <= 0.0 else null)
+	View3D.set_outline(_outlined, View3D.outline(View3D.LOOT, 0.008, 0.7) if f <= 0.0 else null)
 	for g: GeometryInstance3D in _geo:
 		if is_instance_valid(g):
 			g.transparency = f

@@ -8,6 +8,24 @@ msgstr ""
 msgid "Грузчики"
 msgstr "Haul House"
 
+msgid "Отъезд (удерживать)"
+msgstr "Leave (hold)"
+
+msgid "G / RB — уехать (удерживать)"
+msgstr "G / RB — leave (hold)"
+
+msgid "L / RB — уехать (удерживать)"
+msgstr "L / RB — leave (hold)"
+
+msgid "ПОВТОР — досрочный отъезд"
+msgstr "REPLAY — early departure"
+
+msgid "Фургон $%d · ещё до $%d · %ds · G/L/RB %d%% · готовы %d/%d"
+msgstr "Van $%d · up to $%d left · %ds · G/L/RB %d%% · ready %d/%d"
+
+msgid "Уехали с добычей"
+msgstr "Escaped with the haul"
+
 msgid "Вывезите всё до рассвета. Тихо!"
 msgstr "Haul everything out before dawn. Quietly!"
 

@@ -125,6 +125,20 @@ func set_outfit(ids: Dictionary[StringName, StringName]) -> void:
 func _build() -> void:
 	_body = Node3D.new()
 	add_child(_body)
+	# A small crew-coloured footprint stays legible when two movers overlap.
+	# It also marks the real floor contact point in the 3/4 camera.
+	var marker := MeshInstance3D.new()
+	marker.mesh = _torus(0.23, 0.29)
+	var marker_mat := StandardMaterial3D.new()
+	marker_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	marker_mat.albedo_color = Color(color, 0.75)
+	marker_mat.emission_enabled = true
+	marker_mat.emission = color
+	marker_mat.emission_energy_multiplier = 0.3
+	marker.material_override = marker_mat
+	marker.position.y = 0.025
+	add_child(marker)
 	# Floating labels.
 	_name_label = _label(0.0024, 26)
 	_name_label.position = Vector3(0, 1.04, 0)

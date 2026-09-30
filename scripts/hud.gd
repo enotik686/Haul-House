@@ -26,7 +26,7 @@ var _noise: VuMeter
 var _noise_state: Label
 var _monster_state: Label
 var _monster_active: bool = false
-var _chips: HBoxContainer
+var _chips: GridContainer
 var _status: Label
 var _pace: Label
 var _gear: Label
@@ -99,7 +99,7 @@ func set_items(colors: Array[Color], delivered: Array[bool]) -> void:
 		c.queue_free()
 	for i: int in colors.size():
 		var chip := ColorRect.new()
-		chip.custom_minimum_size = Vector2(26, 18)
+		chip.custom_minimum_size = Vector2(14, 9)
 		chip.color = COL_OK if delivered[i] else colors[i]
 		_chips.add_child(chip)
 
@@ -115,7 +115,7 @@ func set_gear(names: PackedStringArray, most: int) -> void:
 ## Walking pace (mouse wheel) as pips: slow ... full.
 func set_pace(pace: float) -> void:
 	var pips: int = pace_pips(pace)
-	_pace.text = tr("ТЕМП") + "  " + "▮".repeat(pips) + "▯".repeat(PACE_PIPS - pips) + "   " + tr("колесо мыши")
+	_pace.text = tr("ТЕМП") + "  " + "▮".repeat(pips) + "▯".repeat(PACE_PIPS - pips)
 
 
 ## 1..PACE_PIPS filled pips for a pace in pace_min..1.
@@ -128,16 +128,33 @@ func set_status(text: String) -> void:
 	_status.text = text
 
 
+func status_text() -> String:
+	return _status.text
+
+
 func toast(text: String, color: Color = COL_INK) -> void:
-	var l := _label(text, 16, color)
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025, 0.035, 0.085, 0.92)
+	style.border_color = color.darkened(0.35)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.set_content_margin_all(7)
+	panel.add_theme_stylebox_override(&"panel", style)
+	var l := _label(text, 15, color)
+	l.custom_minimum_size.x = 480
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toasts.add_child(l)
-	if _toasts.get_child_count() > 3:
+	panel.add_child(l)
+	_toasts.add_child(panel)
+	if _toasts.get_child_count() > 2:
 		_toasts.get_child(0).queue_free()
-	var tw: Tween = l.create_tween()
+	var tw: Tween = panel.create_tween()
 	tw.tween_interval(TOAST_TIME)
-	tw.tween_property(l, ^"modulate:a", 0.0, 0.4)
-	tw.tween_callback(l.queue_free)
+	tw.tween_property(panel, ^"modulate:a", 0.0, 0.4)
+	tw.tween_callback(panel.queue_free)
 
 
 ## The players talking right now, each with a mic mark.
@@ -241,7 +258,7 @@ func _build() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 18)
+		margin.add_theme_constant_override("margin_" + side, 12)
 	root.add_child(margin)
 
 	var col := VBoxContainer.new()
@@ -250,11 +267,11 @@ func _build() -> void:
 
 	var top := HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_theme_constant_override("separation", 24)
+	top.add_theme_constant_override("separation", 10)
 	col.add_child(top)
 
 	# Money + item chips
-	var money_box := _panel(top, 240)
+	var money_box := _panel(top, 205)
 	var money_col := VBoxContainer.new()
 	money_box.add_child(money_col)
 	var row := HBoxContainer.new()
@@ -264,13 +281,16 @@ func _build() -> void:
 	_money_max.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_money_max.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(_money_max)
-	_money = _label("$0", 28, COL_LAMP)
+	_money = _label("$0", 24, COL_LAMP)
 	money_col.add_child(_money)
-	_chips = HBoxContainer.new()
+	_chips = GridContainer.new()
+	_chips.columns = 10
+	_chips.add_theme_constant_override("h_separation", 3)
+	_chips.add_theme_constant_override("v_separation", 3)
 	money_col.add_child(_chips)
 	_gear = _label("", 12, COL_MUTE)
 	_gear.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_gear.custom_minimum_size.x = 220
+	_gear.custom_minimum_size.x = 180
 	money_col.add_child(_gear)
 
 	# Dawn
@@ -278,7 +298,7 @@ func _build() -> void:
 	spacer_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(spacer_l)
-	var dawn_box := _panel(top, 340)
+	var dawn_box := _panel(top, 170)
 	var dawn_col := VBoxContainer.new()
 	dawn_box.add_child(dawn_col)
 	_dawn = _bar(1.0, Color(0.94, 0.64, 0.37))
@@ -286,7 +306,7 @@ func _build() -> void:
 	var dawn_label := _label(tr("ДО РАССВЕТА"), 11, COL_MUTE)
 	dawn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dawn_col.add_child(dawn_label)
-	_time = _label("0:00", 26, COL_INK)
+	_time = _label("0:00", 23, COL_INK)
 	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dawn_col.add_child(_time)
 	var spacer_r := Control.new()
@@ -295,7 +315,7 @@ func _build() -> void:
 	top.add_child(spacer_r)
 
 	# Noise
-	var noise_box := _panel(top, 260)
+	var noise_box := _panel(top, 216)
 	var noise_col := VBoxContainer.new()
 	noise_box.add_child(noise_col)
 	var nrow := HBoxContainer.new()
@@ -306,21 +326,22 @@ func _build() -> void:
 	_noise_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	nrow.add_child(_noise_state)
 	_noise = VuMeter.new()
+	_noise.custom_minimum_size = Vector2(180, 62)
 	noise_col.add_child(_noise)
 	_monster_state = _label(tr("порог 100"), 11, COL_MUTE)
 	noise_col.add_child(_monster_state)
 	_pace = _label("", 13, COL_INK)
 	noise_col.add_child(_pace)
 
+	_toasts = VBoxContainer.new()
+	_toasts.alignment = BoxContainer.ALIGNMENT_CENTER
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_toasts)
+
 	var fill := Control.new()
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(fill)
-
-	_toasts = VBoxContainer.new()
-	_toasts.alignment = BoxContainer.ALIGNMENT_END
-	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_toasts)
 
 	_status = _label("", 13, COL_MUTE)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

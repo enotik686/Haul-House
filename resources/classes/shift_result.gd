@@ -4,6 +4,8 @@ extends Resource
 
 @export var house_id: StringName = &""
 @export var won: bool = false
+## The crew chose to bank its cargo before dawn, without clearing the house.
+@export var left_early: bool = false
 @export var money: int = 0
 @export var max_money: int = 0
 @export var delivered_count: int = 0
