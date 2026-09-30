@@ -15,6 +15,31 @@ func _init(p_save: SaveData, p_catalog: Catalog) -> void:
 	economy = p_catalog.economy
 
 
+## The company rating: the average stars of the kept client reviews.
+func rating() -> float:
+	if save.reviews.is_empty():
+		return economy.starting_rating
+	var sum: float = 0.0
+	for r: Dictionary in save.reviews:
+		sum += float(r.get("stars", 0))
+	return sum / save.reviews.size()
+
+
+## 0 .. rating_steps.size(): how many steps the rating has reached.
+func rating_tier() -> int:
+	var t: int = 0
+	for s: float in economy.rating_steps:
+		if rating() >= s:
+			t += 1
+	return t
+
+
+## What a met order pays at this rating.
+func order_bonus_mul() -> float:
+	var muls: PackedFloat32Array = economy.rating_bonus_mul
+	return muls[mini(rating_tier(), muls.size() - 1)] if not muls.is_empty() else 1.0
+
+
 func rent_due() -> int:
 	return economy.rent_for_week(save.week)
 

@@ -9,3 +9,4 @@ text = "Срочно: вынести всё за две минуты."
 condition = &"fast"
 threshold = 120.0
 bonus = 180
+min_tier = 1

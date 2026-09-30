@@ -949,7 +949,7 @@ func _finish(won: bool) -> void:
 	if order != null:
 		r.order_text = order.text
 		r.order_done = Orders.done(order, r)
-		r.order_bonus = order.bonus if r.order_done else 0
+		r.order_bonus = roundi(order.bonus * GameManager.order_mul) if r.order_done else 0
 	if net == null or net.is_host:
 		r.awards = Awards.compute(sim.movers, seat_names())
 	else:

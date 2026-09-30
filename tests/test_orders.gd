@@ -61,3 +61,19 @@ func test_order_bonus_is_paid() -> void:
 	r.order_bonus = 150
 	c.record_shift(r)
 	assert_eq(c.save.money, 250, "shift money + order bonus")
+
+
+func test_company_rating_opens_better_clients() -> void:
+	var save := SaveData.new()
+	var company := Company.new(save, catalog)
+	assert_near(company.rating(), catalog.economy.starting_rating, 0.001, "a new company")
+	save.reviews = [{"stars": 1}, {"stars": 2}]
+	assert_near(company.rating(), 1.5, 0.001)
+	assert_eq(company.rating_tier(), 0)
+	assert_near(company.order_bonus_mul(), 1.0, 0.001)
+	for o: OrderData in Orders.for_house(catalog.orders, attic, 0):
+		assert_eq(o.min_tier, 0, "a bad rating: only simple orders (%s)" % o.id)
+	save.reviews = [{"stars": 5}, {"stars": 5}]
+	assert_eq(company.rating_tier(), catalog.economy.rating_steps.size(), "top rating")
+	assert_true(company.order_bonus_mul() > 1.0, "bigger bonuses")
+	assert_true(Orders.for_house(catalog.orders, attic, company.rating_tier()).size() > Orders.for_house(catalog.orders, attic, 0).size(), "more clients call")

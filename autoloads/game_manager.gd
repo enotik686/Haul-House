@@ -25,6 +25,8 @@ var van_tool_ids: PackedStringArray = PackedStringArray()
 var selected_house: HouseData
 ## The client order taken on the job board for the next shift (null = none).
 var selected_order: OrderData = null
+## The host's company rating multiplier on the order bonus (sent in "start").
+var order_mul: float = 1.0
 var state: State = State.MENU
 var mode: Mode = Mode.SOLO
 var current_house: HouseData
@@ -79,7 +81,7 @@ func start_net_shift(house: HouseData) -> void:
 	van_tool_ids = PackedStringArray()
 	for t: ToolData in SaveManager.company().van_tools():
 		van_tool_ids.append(String(t.id))
-	NetService.send(0, &"start", {"house": HouseGenerator.ref(house), "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size(), "order": String(selected_order.id) if selected_order != null else ""}, true)
+	NetService.send(0, &"start", {"house": HouseGenerator.ref(house), "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size(), "order": String(selected_order.id) if selected_order != null else "", "order_mul": order_mul}, true)
 	start_shift(house)
 
 
@@ -143,6 +145,7 @@ func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
 		shift_monsters = data.get("monsters", 1)
 		skip_intro = data.get("dropin", false)
 		selected_order = catalog.order_by_id(StringName(data.get("order", "")))
+		order_mul = data.get("order_mul", 1.0)
 		var h: HouseData = HouseGenerator.from_ref(data["house"])
 		if h != null:
 			start_shift(h)

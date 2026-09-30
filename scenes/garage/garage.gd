@@ -175,7 +175,11 @@ func _do(ok: bool) -> void:
 func _job_board(save: SaveData) -> void:
 	var house: HouseData = GameManager.selected_house
 	var seed: int = save.week * 100 + save.shift_in_week * 10 + absi(hash(house.id)) % 10
-	var offers: Array[OrderData] = Orders.board(GameManager.catalog.orders, house, seed)
+	var offers: Array[OrderData] = Orders.board(GameManager.catalog.orders, house, seed, 3, _company.rating_tier())
+	if not _is_guest():
+		GameManager.order_mul = _company.order_bonus_mul()
+	# The company rating: better reviews, better clients and bigger bonuses.
+	_col.add_child(_label(tr("Рейтинг компании: %.1f★  ·  бонусы за заказы ×%.2f") % [_company.rating(), GameManager.order_mul], 13, COL_INK, false))
 	if GameManager.selected_order != null and not offers.has(GameManager.selected_order):
 		GameManager.selected_order = null
 	_col.add_child(_label(tr("Заказы клиента (бонус, если выполнить)"), 13, COL_MUTE, false))
@@ -185,7 +189,7 @@ func _job_board(save: SaveData) -> void:
 	for o: Variant in choices:
 		var order: OrderData = o
 		var b := Button.new()
-		b.text = (tr(order.text) + "  +$%d" % order.bonus) if order != null else tr("Без заказа")
+		b.text = (tr(order.text) + "  +$%d" % roundi(order.bonus * GameManager.order_mul)) if order != null else tr("Без заказа")
 		b.toggle_mode = true
 		b.button_pressed = GameManager.selected_order == order
 		b.disabled = _is_guest()

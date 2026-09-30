@@ -8,3 +8,4 @@ id = &"no_wakes"
 text = "Чтобы в доме никто не проснулся."
 condition = &"no_wakes"
 bonus = 170
+min_tier = 1

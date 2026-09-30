@@ -5,9 +5,12 @@ extends RefCounted
 
 
 ## Orders that make sense for this house (an item order needs that item).
-static func for_house(pool: Array[OrderData], house: HouseData) -> Array[OrderData]:
+static func for_house(pool: Array[OrderData], house: HouseData, tier: int = 99) -> Array[OrderData]:
 	var out: Array[OrderData] = []
 	for o: OrderData in pool:
+		# Better clients call a company with a better rating.
+		if o.min_tier > tier:
+			continue
 		if o.condition == &"item":
 			var has: bool = false
 			for d: ItemData in house.items:
@@ -21,8 +24,8 @@ static func for_house(pool: Array[OrderData], house: HouseData) -> Array[OrderDa
 
 ## Up to `count` different orders for the board, the same for the same `seed`
 ## (the week and shift), so the host and a reloaded game agree.
-static func board(pool: Array[OrderData], house: HouseData, seed: int, count: int = 3) -> Array[OrderData]:
-	var list: Array[OrderData] = for_house(pool, house)
+static func board(pool: Array[OrderData], house: HouseData, seed: int, count: int = 3, tier: int = 99) -> Array[OrderData]:
+	var list: Array[OrderData] = for_house(pool, house, tier)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	for i: int in range(list.size() - 1, 0, -1):

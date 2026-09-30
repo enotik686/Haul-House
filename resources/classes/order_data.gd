@@ -13,3 +13,5 @@ extends Resource
 @export var item: StringName = &""
 @export var threshold: float = 0.0
 @export var bonus: int = 100
+## Company rating tier (EconomyData.rating_steps) this client wants first.
+@export var min_tier: int = 0

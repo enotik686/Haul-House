@@ -10,3 +10,4 @@ condition = &"item"
 item = &"grand_piano"
 threshold = 85.0
 bonus = 250
+min_tier = 2
