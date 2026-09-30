@@ -1675,3 +1675,12 @@ msgstr "Heads up!"
 
 msgid "Лёгкое: отпусти на бегу — полетит (пас); медленно — поставишь"
 msgstr "Light: let go at a run and it flies (a pass); slowly and you set it down"
+
+msgid "А-а-а, бросаю!"
+msgstr "Aaah, I'm dropping it!"
+
+msgid "Гудок! Всё, что слышит, идёт к фургону"
+msgstr "Honk! Everything that hears it heads for the van"
+
+msgid "T → «Сюда!» — гудок-приманка"
+msgstr "T → «Over here!» — honk as a decoy"

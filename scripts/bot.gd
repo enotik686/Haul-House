@@ -121,6 +121,12 @@ func _think_carrying(dt: float) -> void:
 		return
 	_lonely = 0.0
 
+	# Panic: a monster right there and Bob lets go of his end.
+	if body.fear >= data.panic_fear and _rng.randf() < data.panic_chance * dt:
+		_say("А-а-а, бросаю!", 1.4)
+		body.grab = true
+		_lonely = 0.0
+		return
 	_trip_timer -= dt
 	if _trip_timer <= 0.0:
 		_trip_timer = _next_trip()

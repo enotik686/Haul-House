@@ -25,6 +25,10 @@ extends Resource
 @export var trip_interval_max: float = 20.0
 @export var trip_pause: float = 0.55
 @export var trip_noise: float = 9.0
+## Panic: badly scared (fear over panic_fear) with a load, Bob may drop his
+## end (chance per second), yelling.
+@export var panic_fear: float = 0.8
+@export var panic_chance: float = 0.35
 
 @export_group("Follow")
 ## "Bob, come here" keeps him coming for this long.

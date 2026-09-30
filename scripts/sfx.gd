@@ -88,6 +88,9 @@ static func stream(name: StringName) -> AudioStreamWAV:
 		&"stomp":
 			# A heavy, soft footfall.
 			s = _mix([_tone(60.0, 35.0, 0.18, 0.8, &"sine"), _noise(0.08, 0.3, 0.05)])
+		&"horn":
+			# A cheerful two-tone van horn, too loud for a sleeping house.
+			s = _concat(_mix([_tone(415.0, 415.0, 0.35, 0.5, &"square"), _tone(523.0, 523.0, 0.35, 0.3, &"square")]), _mix([_tone(415.0, 415.0, 0.5, 0.5, &"square"), _tone(523.0, 523.0, 0.5, 0.3, &"square")]))
 		&"heartbeat":
 			s = _concat(_tone(58.0, 44.0, 0.12, 0.9, &"sine"), _tone(52.0, 40.0, 0.16, 0.7, &"sine"))
 		_:

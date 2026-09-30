@@ -735,12 +735,29 @@ const TOSS_LINES: PackedStringArray = ["Лови!", "Пас!", "Держи-и!"]
 ## What a mover blurts when a monster locks on to them (Russian message ids).
 const PANIC: PackedStringArray = ["А-А-А!", "Оно меня видит!", "Мама!", "Я просто грузчик!", "Бежим!!"]
 var _last_emote: Dictionary[int, int] = {}
+var _horn_ready: float = 0.0
+
+func _at_van(m: MoverState) -> bool:
+	return m.lane == 0 and not m.on_stairs and absf(m.pos.x - layout.van_x()) <= GameManager.balance.departure_radius \
+			and absf(m.pos.y - layout.floor_y[0]) < 40.0
+
 
 func _shouts() -> void:
 	for m: MoverState in sim.movers:
 		var was: int = _last_emote.get(m.id, -1)
 		_last_emote[m.id] = m.emote
-		if m.emote == SHOUT_EMOTE and was != SHOUT_EMOTE and m.present and not m.down:
+		if m.emote == SHOUT_EMOTE and was != SHOUT_EMOTE and m.present and not m.down and _at_van(m) and _elapsed >= _horn_ready:
+			# At the van the shout is the horn: much louder, from the yard (a
+			# decoy: the blind hunter goes out there while the others carry).
+			_horn_ready = _elapsed + GameManager.balance.horn_cooldown
+			var at: Vector2 = Vector2(layout.van_x(), layout.floor_y[0])
+			m.noise_made += GameManager.balance.horn_noise
+			var he: Dictionary = {"type": &"horn", "position": at, "mover": m.id}
+			dispatch([he])
+			if net != null:
+				net.forward_event(he)
+			_noise({"amount": GameManager.balance.horn_noise, "position": at, "loud": true, "kind": &"impact", "lane": 0})
+		elif m.emote == SHOUT_EMOTE and was != SHOUT_EMOTE and m.present and not m.down:
 			m.noise_made += GameManager.balance.shout_noise
 			_noise({"amount": GameManager.balance.shout_noise, "position": m.pos, "loud": true, "kind": &"voice", "lane": m.lane, "mover": m.id})
 
@@ -1084,6 +1101,9 @@ func dispatch(events: Array[Dictionary]) -> void:
 						_flash = maxf(_flash, 0.45)
 			&"creep":
 				_sfx(&"creak", e["position"], -12.0, _monster_lane(e))
+			&"horn":
+				_sfx(&"horn", e["position"], 0.0, 0)
+				_hud.toast(tr("Гудок! Всё, что слышит, идёт к фургону"), Hud.COL_LAMP)
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
@@ -1528,7 +1548,7 @@ func _update_hints() -> void:
 			# over the van overlap when the crew gathers there.
 			if local_players.size() > 1:
 				continue
-			l.text = tr("L / RB — уехать (удерживать)") if _prefixes[i] == "p2_" else tr("G / RB — уехать (удерживать)")
+			l.text = (tr("L / RB — уехать (удерживать)") if _prefixes[i] == "p2_" else tr("G / RB — уехать (удерживать)")) + "\n" + tr("T → «Сюда!» — гудок-приманка")
 			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.16,
 				diorama.walk_z(m.pos, m.lane, m.depth) - View3D.lane_z(m.lane))
 			continue

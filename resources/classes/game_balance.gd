@@ -90,6 +90,10 @@ extends Resource
 @export var shout_noise: float = 7.0
 ## Bob shouts to draw a monster off the player's hiding spot at most this often.
 @export var bob_shout_cooldown: float = 12.0
+## The same shout at the van is the horn: this loud, from the van, at most
+## once per horn_cooldown seconds (a decoy for the blind hunter).
+@export var horn_noise: float = 16.0
+@export var horn_cooldown: float = 20.0
 
 @export_group("Spare-mover jobs")
 ## Lighting the way: a free mate with a flashlight within this distance (px)

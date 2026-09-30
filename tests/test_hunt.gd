@@ -235,3 +235,30 @@ func test_a_seeing_hunter_notices_before_it_catches() -> void:
 			break
 	assert_true(noticed_at <= fiddler.sense_radius + 1.0 and noticed_at > fiddler.catch_reach.x, "noticed first, at a distance (%.0f)" % noticed_at)
 	assert_true(caught, "then caught")
+
+
+## Bob panics: very scared with a load, he lets go of his end.
+func test_bob_panics_next_to_a_monster() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var sim := CarrySim.new(GameManager.balance, house.layout.build_surfaces())
+	var sofa: ItemData = load("res://resources/items/sofa.tres")
+	var it: ItemState = sim.add_item(sofa, Vector2(620.0, 0.0))
+	var player: MoverState = sim.add_mover(sim.grip_pos(it, 0) + Vector2(0.0, 32.0))
+	player.grounded = true
+	var bob_body: MoverState = sim.add_mover(sim.grip_pos(it, 1) + Vector2(0.0, 32.0))
+	bob_body.grounded = true
+	sim.try_grab(player)
+	sim.try_grab(bob_body)
+	var data: BotData = GameManager.balance.bot.duplicate()
+	data.panic_chance = 50.0
+	var bob := BotBrain.new(data, sim, NavGraph.new(sim.surfaces), bob_body, player, 3)
+	bob_body.fear = 1.0
+	for i: int in 10:
+		bob.think(DT)
+		sim.step(DT)
+		bob_body.fear = 1.0
+		if bob_body.item == null:
+			break
+	assert_true(bob_body.item == null, "Bob dropped his end")
+	assert_true(player.item != null, "the player still holds theirs")
