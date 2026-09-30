@@ -19,6 +19,8 @@ const DOOR_H: float = 1.3
 const DOOR_OPEN: float = 1.75
 ## How dark an empty room's veil is, and how fast rooms light up / go dark.
 ## Unlit rooms: dimmed, but the cartoon night still reads (was 0.9).
+## How far the stairs reach out from the back wall (m).
+const STAIR_DEPTH: float = 0.8
 const VEIL: float = 0.72
 const LIGHT_RATE: float = 3.0
 ## Cutaway: front rows fade to this.
@@ -698,7 +700,7 @@ func _staircase(st: StairData) -> void:
 	var b := Vector2(View3D.m(st.x_top), -View3D.m(layout.floor_y[st.storey + 1]))
 	var steps: int = maxi(4, roundi((b.y - a.y) / 0.12))
 	var zb: float = View3D.lane_back(st.lane) + WALL_T
-	var zf: float = zb + 0.8
+	var zf: float = zb + STAIR_DEPTH
 	var wood := _flat("stairs", Color(0.5, 0.34, 0.22))
 	var dark := _flat("stairs_side", Color(0.3, 0.2, 0.14))
 	for k: int in steps:
@@ -846,6 +848,25 @@ static func model_box(root: Node3D) -> AABB:
 
 
 ## How faded things in `lane` are right now (the cutaway), 0 = solid.
+## Depth a body at `feet` walks at: the row's walking line, or the staircase's
+## middle while it is on the stairs (they stand along the back wall, so a
+## climber moves back onto them instead of floating in front).
+func walk_z(feet: Vector2, lane: int) -> float:
+	for st: StairData in layout.stairs:
+		if st.lane != lane:
+			continue
+		var x0: float = minf(st.x_bottom, st.x_top)
+		var x1: float = maxf(st.x_bottom, st.x_top)
+		if feet.x < x0 or feet.x > x1:
+			continue
+		var t: float = (feet.x - st.x_bottom) / (st.x_top - st.x_bottom)
+		var y: float = lerpf(layout.floor_y[st.storey], layout.floor_y[st.storey + 1], t)
+		# On the flight (not on the floor under it or the floor above).
+		if absf(feet.y - y) < 14.0 and feet.y < layout.floor_y[st.storey] - 3.0 and feet.y > layout.floor_y[st.storey + 1] + 3.0:
+			return View3D.lane_back(lane) + WALL_T + STAIR_DEPTH * 0.5
+	return View3D.lane_z(lane)
+
+
 func cut_fade(lane: int) -> float:
 	return clampf(_cam_lane - lane, 0.0, 1.0) * CUT_FADE
 

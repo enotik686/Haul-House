@@ -93,6 +93,11 @@ func next_step(from: Vector2, from_stairs: bool, to: Vector2, to_stairs: bool, f
 	var k: int = 0
 	if nodes.size() > 1 and nodes[0] >= 0 and absf(_verts[nodes[0]].x - from.x) < ARRIVE and _vlanes[nodes[0]] == from_lane:
 		k = 1
+	# Still on a flight at its foot (or top) with a floor edge next: step off
+	# the stairs first, a bit past the vertex, or walking on would climb back.
+	var stepping_off: bool = from_stairs and nodes.size() > 1 and nodes[0] >= 0 and _edge_kind(nodes[0], nodes[1]) != Edge.STAIRS
+	if stepping_off:
+		k = 0
 	# Standing in a doorway whose edge is next: step through it.
 	if k == 1 and _edge_kind(nodes[0], nodes[1]) == Edge.DOOR:
 		return {"dir": 0, "climb": false, "depth": signi(_vlanes[nodes[1]] - _vlanes[nodes[0]]), "distance": path["cost"]}
@@ -104,6 +109,8 @@ func next_step(from: Vector2, from_stairs: bool, to: Vector2, to_stairs: bool, f
 	elif nodes.size() > 1:
 		climb = _edge_kind(nodes[0], nodes[1]) == Edge.STAIRS and _verts[nodes[0]].distance_to(from) < 48.0
 	var d: float = wp.x - from.x
+	if stepping_off and k == 0:
+		d += signf(d) * 8.0 if absf(d) > 0.01 else 0.0
 	var dir: int = 0 if absf(d) < 0.5 else (1 if d > 0.0 else -1)
 	return {"dir": dir, "climb": climb, "depth": 0, "distance": path["cost"]}
 

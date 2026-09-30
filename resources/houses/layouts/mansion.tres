@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_ndnbw"]
 script = ExtResource("1_ndnbw")
-x = 500.0
+x = 620.0
 
 [sub_resource type="Resource" id="Resource_mge31"]
 script = ExtResource("1_ndnbw")
@@ -24,7 +24,7 @@ x = 1800.0
 [sub_resource type="Resource" id="Resource_tgvxq"]
 script = ExtResource("1_ndnbw")
 storey = 1
-x = 520.0
+x = 620.0
 
 [sub_resource type="Resource" id="Resource_vmesl"]
 script = ExtResource("1_ndnbw")
@@ -34,12 +34,12 @@ x = 1000.0
 [sub_resource type="Resource" id="Resource_8r5wc"]
 script = ExtResource("1_ndnbw")
 storey = 1
-x = 1500.0
+x = 1400.0
 
 [sub_resource type="Resource" id="Resource_flyho"]
 script = ExtResource("2_mge31")
 name = "Холл"
-x1 = 420.0
+x1 = 540.0
 wallpaper = &"damask"
 wall_color = Color(0.5, 0.2, 0.2, 1)
 accent = Color(0.4, 0.15, 0.16, 1)
@@ -49,7 +49,7 @@ props = PackedStringArray("coatRackStanding@30", "rugRectangle@160", "pottedPlan
 [sub_resource type="Resource" id="Resource_lh060"]
 script = ExtResource("2_mge31")
 name = "Гостиная"
-x0 = 420.0
+x0 = 540.0
 x1 = 1100.0
 wall_color = Color(0.36, 0.45, 0.36, 1)
 accent = Color(0.29, 0.37, 0.3, 1)
@@ -205,14 +205,14 @@ props = PackedStringArray("bench@100", "bench@350", "lampSquareFloor@700")
 
 [sub_resource type="Resource" id="Resource_p5hc5"]
 script = ExtResource("4_lkp43")
-x_bottom = 40.0
-x_top = 380.0
+x_bottom = 140.0
+x_top = 480.0
 
 [sub_resource type="Resource" id="Resource_vdpvi"]
 script = ExtResource("4_lkp43")
 storey = 1
-x_bottom = 1960.0
-x_top = 1640.0
+x_bottom = 1860.0
+x_top = 1540.0
 
 [resource]
 script = ExtResource("3_mjghw")

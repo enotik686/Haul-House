@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_xv2vv"]
 script = ExtResource("1_xv2vv")
-x = 450.0
+x = 520.0
 
 [sub_resource type="Resource" id="Resource_xn1qc"]
 script = ExtResource("1_xv2vv")
@@ -16,12 +16,12 @@ x = 850.0
 [sub_resource type="Resource" id="Resource_05ss3"]
 script = ExtResource("1_xv2vv")
 storey = 1
-x = 400.0
+x = 500.0
 
 [sub_resource type="Resource" id="Resource_twma3"]
 script = ExtResource("1_xv2vv")
 storey = 1
-x = 700.0
+x = 640.0
 
 [sub_resource type="Resource" id="Resource_76gt6"]
 script = ExtResource("1_xv2vv")
@@ -132,14 +132,14 @@ props = PackedStringArray("cardboardBoxOpen@200", "bear@500", "cardboardBoxClose
 
 [sub_resource type="Resource" id="Resource_d6ets"]
 script = ExtResource("4_twma3")
-x_bottom = 60.0
-x_top = 290.0
+x_bottom = 150.0
+x_top = 380.0
 
 [sub_resource type="Resource" id="Resource_v17tq"]
 script = ExtResource("4_twma3")
 storey = 1
-x_bottom = 1020.0
-x_top = 820.0
+x_bottom = 960.0
+x_top = 760.0
 
 [resource]
 script = ExtResource("3_05ss3")

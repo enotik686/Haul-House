@@ -114,9 +114,11 @@ func floor_spans(storey: int, lane: int) -> Array[Vector2]:
 				continue
 			# A piece the stairs arrive on always stays.
 			var top_left: bool = st.x_top < st.x_bottom
-			if a - s.x >= MIN_FLOOR or top_left:
+			# The piece beside the stair foot, cut off at the outer wall, could only
+			# be reached by a jump: it becomes part of the stairwell.
+			if (a - s.x >= MIN_FLOOR and (top_left or s.x > r.x)) or top_left:
 				next.append(Vector2(s.x, a))
-			if s.y - b >= MIN_FLOOR or not top_left:
+			if (s.y - b >= MIN_FLOOR and (not top_left or s.y < r.y)) or not top_left:
 				next.append(Vector2(b, s.y))
 		out = next
 	return out

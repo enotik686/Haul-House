@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var b: MoverState = monster.body
 	_alpha = minf(1.0, _alpha + delta * 1.2) if monster.active else maxf(0.0, _alpha - delta * 2.0)
-	var target_z: float = View3D.lane_z(b.lane) - 0.05
+	var target_z: float = (diorama.walk_z(b.pos, b.lane) if diorama != null else View3D.lane_z(b.lane)) - 0.05
 	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 5.0))
 	var p: Vector3 = View3D.world(b.pos, b.lane)
 	position = Vector3(p.x, p.y, _lane_z)

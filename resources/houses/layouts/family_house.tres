@@ -16,12 +16,12 @@ x = 1180.0
 [sub_resource type="Resource" id="Resource_ynk3y"]
 script = ExtResource("1_b8cme")
 storey = 1
-x = 490.0
+x = 620.0
 
 [sub_resource type="Resource" id="Resource_fkjro"]
 script = ExtResource("1_b8cme")
 storey = 1
-x = 760.0
+x = 900.0
 
 [sub_resource type="Resource" id="Resource_16o2v"]
 script = ExtResource("1_b8cme")
@@ -31,7 +31,7 @@ x = 1200.0
 [sub_resource type="Resource" id="Resource_rpska"]
 script = ExtResource("2_fin1l")
 name = "Прихожая"
-x1 = 320.0
+x1 = 540.0
 wall_color = Color(0.36, 0.45, 0.36, 1)
 accent = Color(0.29, 0.37, 0.3, 1)
 props = PackedStringArray("coatRackStanding@40", "rugDoormat@150")
@@ -39,14 +39,14 @@ props = PackedStringArray("coatRackStanding@40", "rugDoormat@150")
 [sub_resource type="Resource" id="Resource_bj6u1"]
 script = ExtResource("2_fin1l")
 name = "Гостиная"
-x0 = 320.0
+x0 = 540.0
 x1 = 880.0
 wallpaper = &"damask"
 wall_color = Color(0.55, 0.36, 0.38, 1)
 accent = Color(0.45, 0.28, 0.31, 1)
 floor_style = &"worn"
 window_at = 0.55
-props = PackedStringArray("bookcaseOpen@30", "lampRoundFloor@200", "rugRectangle@260", "pottedPlant@520")
+props = PackedStringArray("bookcaseOpen@30", "lampRoundFloor@200", "rugRectangle@260", "pottedPlant@280")
 
 [sub_resource type="Resource" id="Resource_7ixm5"]
 script = ExtResource("2_fin1l")
@@ -99,19 +99,19 @@ props = PackedStringArray("bathtub@30", "toilet@300", "bathroomSink@380", "bathr
 script = ExtResource("2_fin1l")
 name = "Детская"
 storey = 1
-x1 = 460.0
+x1 = 720.0
 wallpaper = &"checks"
 wall_color = Color(0.33, 0.4, 0.55, 1)
 accent = Color(0.27, 0.33, 0.47, 1)
 window_at = 0.7
-props = PackedStringArray("bedBunk@300", "bear@120", "rugRounded@180")
+props = PackedStringArray("bedBunk@560", "bear@500", "rugRounded@600")
 
 [sub_resource type="Resource" id="Resource_jsutt"]
 script = ExtResource("2_fin1l")
 name = "Спальня"
 storey = 1
-x0 = 460.0
-x1 = 1000.0
+x0 = 720.0
+x1 = 1120.0
 wallpaper = &"damask"
 wall_color = Color(0.42, 0.3, 0.45, 1)
 accent = Color(0.34, 0.24, 0.37, 1)
@@ -123,18 +123,18 @@ props = PackedStringArray("bedSingle@40", "cabinetBed@200", "lampRoundTable@200"
 script = ExtResource("2_fin1l")
 name = "Кабинет"
 storey = 1
-x0 = 1000.0
+x0 = 1120.0
 x1 = 1400.0
 wall_color = Color(0.36, 0.45, 0.36, 1)
 accent = Color(0.29, 0.37, 0.3, 1)
-props = PackedStringArray("desk@60", "chairDesk@100", "computerScreen@80", "bookcaseClosedWide@260")
+props = PackedStringArray("desk@60", "chairDesk@100", "computerScreen@80")
 
 [sub_resource type="Resource" id="Resource_fbtri"]
 script = ExtResource("2_fin1l")
 name = "Гардеробная"
 lane = 1
 storey = 1
-x1 = 560.0
+x1 = 700.0
 wallpaper = &"plain"
 wall_color = Color(0.42, 0.42, 0.45, 1)
 accent = Color(0.34, 0.34, 0.37, 1)
@@ -145,7 +145,7 @@ script = ExtResource("2_fin1l")
 name = "Игровая"
 lane = 1
 storey = 1
-x0 = 560.0
+x0 = 700.0
 x1 = 1400.0
 wall_color = Color(0.62, 0.5, 0.3, 1)
 accent = Color(0.52, 0.41, 0.24, 1)
@@ -155,8 +155,8 @@ props = PackedStringArray("rugRounded@200", "bear@300", "speaker@600", "loungeCh
 
 [sub_resource type="Resource" id="Resource_4busl"]
 script = ExtResource("4_fkjro")
-x_bottom = 40.0
-x_top = 380.0
+x_bottom = 140.0
+x_top = 480.0
 
 [resource]
 script = ExtResource("3_ynk3y")

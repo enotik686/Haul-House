@@ -10,6 +10,7 @@ extends RefCounted
 
 const TRIES: int = 30
 const STAIR_RUN: float = 340.0
+const STAIR_MARGIN: float = 140.0
 const MIN_ROOM: float = 300.0
 const MAX_ROOM: float = 700.0
 
@@ -141,8 +142,9 @@ static func _build(seed: int, theme: ThemeData) -> Dictionary:
 		var st := StairData.new()
 		st.lane = 0
 		st.storey = s
-		st.x_bottom = 40.0 if s % 2 == 0 else width - 40.0
-		st.x_top = 40.0 + STAIR_RUN if s % 2 == 0 else width - 40.0 - STAIR_RUN
+		# Room to walk up to the foot (and press W) between it and the outer wall.
+		st.x_bottom = STAIR_MARGIN if s % 2 == 0 else width - STAIR_MARGIN
+		st.x_top = STAIR_MARGIN + STAIR_RUN if s % 2 == 0 else width - STAIR_MARGIN - STAIR_RUN
 		l.stairs.append(st)
 		stair_spans.append(Vector2(minf(st.x_bottom, st.x_top), maxf(st.x_bottom, st.x_top)))
 	# Rooms: each row split into rooms 300-700 wide. The front room a staircase
@@ -152,6 +154,22 @@ static func _build(seed: int, theme: ThemeData) -> Dictionary:
 		for lane: int in 2:
 			# Back rows get bigger rooms (fewer doors to fit, 8-15 rooms in all).
 			var cuts: Array[float] = _split(rng, width, MAX_ROOM if lane == 0 else MAX_ROOM + 400.0)
+			# No room wall across a flight (a climber would vanish behind it), and
+			# the front room over a stairwell (open from the outer wall to the
+			# stair top) keeps some floor: no cut inside the stairs + 120.
+			var flights: Array[int] = []
+			if lane == 0 and s > 0:
+				flights.append(s - 1)
+			if lane == 0 and s < storeys - 1:
+				flights.append(s)
+			var well: float = STAIR_MARGIN + STAIR_RUN + 120.0
+			for f: int in flights:
+				if f % 2 == 0:
+					while cuts.size() > 2 and cuts[1] < well:
+						cuts.remove_at(1)
+				else:
+					while cuts.size() > 2 and cuts[cuts.size() - 2] > width - well:
+						cuts.remove_at(cuts.size() - 2)
 			for k: int in cuts.size() - 1:
 				var r := RoomData.new()
 				r.lane = lane
@@ -272,7 +290,7 @@ static func _door_x(rng: RandomNumberGenerator, r: RoomData, stair_spans: Array[
 			if s != storey and s != storey - 1:
 				continue
 			var span: Vector2 = stair_spans[s]
-			if x > span.x - 80.0 and x < span.y + 80.0:
+			if x >= span.x - 80.0 and x <= span.y + 80.0:
 				clear = false
 		if clear:
 			return x
@@ -281,7 +299,7 @@ static func _door_x(rng: RandomNumberGenerator, r: RoomData, stair_spans: Array[
 	while sx <= r.x1 - 70.0:
 		var ok: bool = true
 		for s: int in stair_spans.size():
-			if (s == storey or s == storey - 1) and sx > stair_spans[s].x - 80.0 and sx < stair_spans[s].y + 80.0:
+			if (s == storey or s == storey - 1) and sx >= stair_spans[s].x - 80.0 and sx <= stair_spans[s].y + 80.0:
 				ok = false
 		if ok:
 			return sx

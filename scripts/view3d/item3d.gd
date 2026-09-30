@@ -63,7 +63,7 @@ func _update(delta: float) -> void:
 	visible = not item.delivered
 	if item.delivered:
 		return
-	var target_z: float = View3D.lane_z(item.lane)
+	var target_z: float = diorama.walk_z(item.base, item.lane) if diorama != null else View3D.lane_z(item.lane)
 	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 6.0))
 	var held: bool = item.is_held()
 	_lift = lerpf(_lift, HOLD_LIFT if held else 0.0, minf(1.0, delta * 8.0)) if delta > 0.0 else (HOLD_LIFT if held else 0.0)

@@ -201,7 +201,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	visible = mover.present
-	var target_z: float = View3D.lane_z(mover.lane)
+	var target_z: float = diorama.walk_z(mover.pos, mover.lane) if diorama != null else View3D.lane_z(mover.lane)
 	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 6.0))
 	var p: Vector3 = View3D.world(mover.pos, mover.lane)
 	position = Vector3(p.x, p.y, _lane_z)
