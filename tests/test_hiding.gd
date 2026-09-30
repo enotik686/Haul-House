@@ -124,3 +124,55 @@ func test_monsters_pass_a_hidden_mover_by() -> void:
 		sim.step(DT)
 		ms.step(DT, 60.0)
 	assert_true(m.stun <= 0.0 and m.hidden, "not seen, not caught")
+
+
+## The Shadow loses a mover who hid right where it last had them: it sniffs
+## the spot (a warning first) and, sure enough after more noise from inside,
+## pulls them out. A quiet hider far from where it lost them is left alone.
+func _hunter_at(house: HouseData, sim: CarrySim, at: Vector2, lane: int) -> MonsterSim:
+	var ms := MonsterSim.new(house.monster, sim, NavGraph.new(sim.surfaces))
+	ms.wake(PackedVector2Array([at]), PackedInt32Array([lane]))
+	return ms
+
+
+func test_noise_from_a_hiding_spot_gets_you_found() -> void:
+	var w: Array = _house()
+	var house: HouseData = w[0]
+	var sim: CarrySim = w[1]
+	var m: MoverState = _at_spot(sim, 0)
+	var h: Dictionary = sim.hides[0]
+	var ms: MonsterSim = _hunter_at(house, sim, Vector2(float(h["x"]) - 300.0, float(h["y"])), int(h["lane"]))
+	ms.hear(8.0, m.pos, m.lane, m.id)
+	assert_eq(ms.hunt_target, m.id, "it heard them")
+	sim.enter_hide(m, 0)
+	var sniffed: bool = false
+	var found: bool = false
+	for i: int in 60 * 12:
+		sim.step(DT)
+		ms.step(DT, 60.0)
+		for e: Dictionary in ms.events:
+			sniffed = sniffed or e["type"] == &"sniff"
+			found = found or e["type"] == &"found"
+		# A whimper from inside while it is there.
+		if ms.suspect == 0 and i % 30 == 0:
+			ms.hear(4.0, m.pos, m.lane, m.id)
+		if found:
+			break
+	assert_true(sniffed, "a warning first: it sniffs")
+	assert_true(found, "then it pulls them out")
+	assert_true(not m.hidden and m.stun > 0.0, "out and caught")
+
+
+func test_a_quiet_hider_far_from_it_is_left_alone() -> void:
+	var w: Array = _house()
+	var house: HouseData = w[0]
+	var sim: CarrySim = w[1]
+	var m: MoverState = _at_spot(sim, 0)
+	sim.enter_hide(m, 0)
+	var h: Dictionary = sim.hides[0]
+	var ms: MonsterSim = _hunter_at(house, sim, Vector2(float(h["x"]) - 500.0, float(h["y"])), int(h["lane"]))
+	for i: int in 60 * 8:
+		sim.step(DT)
+		ms.step(DT, 60.0)
+	assert_true(m.hidden and m.stun <= 0.0, "safe while quiet")
+	assert_eq(ms.suspect, -1, "nothing to suspect")

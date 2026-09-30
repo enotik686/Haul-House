@@ -22,9 +22,10 @@ const CLIP_DIR: String = "user://clips"
 const MOVER_F: int = 12
 ## (clips before chandeliers have 7; a clip says its own in "if")
 const ITEM_F: int = 8
-## Floats per monster: active, x, y, face, mood, lane, hunt target.
+## Floats per monster: active, x, y, face, mood, lane, hunt target, suspect
+## spot, suspicion.
 ## (clips before hunts have 6; a clip says its own in "mof")
-const MONSTER_F: int = 7
+const MONSTER_F: int = 9
 
 ## Seconds kept in the rolling window.
 var length: float = LENGTH
@@ -92,7 +93,7 @@ static func capture(sim: CarrySim, monsters: Array[MonsterSim], noise: float, ti
 		i.append_array([it.center.x, it.center.y, it.angle, float(it.delivered), it.integrity, it.tension, float(it.lane), it.attached])
 	var mo := PackedFloat32Array()
 	for ms: MonsterSim in monsters:
-		mo.append_array([float(ms.active), ms.body.pos.x, ms.body.pos.y, ms.body.face, float(ms.mood), float(ms.body.lane), float(ms.hunt_target)])
+		mo.append_array([float(ms.active), ms.body.pos.x, ms.body.pos.y, ms.body.face, float(ms.mood), float(ms.body.lane), float(ms.hunt_target), float(ms.suspect), ms.suspicion])
 	return {
 		"m": m, "i": i, "mo": mo,
 		"n": noise, "tl": time_left, "$": sim.money,
@@ -179,6 +180,8 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		ms.mood = int(mo[o + 4]) as MonsterSim.Mood
 		ms.body.lane = int(mo[o + 5])
 		ms.hunt_target = int(mo[o + 6]) if mstride > 6 else -1
+		ms.suspect = int(mo[o + 7]) if mstride > 8 else -1
+		ms.suspicion = mo[o + 8] if mstride > 8 else 0.0
 	sim.money = int(b["$"])
 	return {"noise": float(b["n"]), "time_left": float(b["tl"]), "frame": j, "house_events": PackedFloat32Array(b.get("ev", []))}
 

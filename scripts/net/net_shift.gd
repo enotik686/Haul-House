@@ -19,10 +19,10 @@ const INTERP_DELAY: float = 0.1
 ## Snapshot strides (floats / ints per mover or item).
 const MOVER_F: int = 14
 const ITEM_F: int = 13
-const MONSTER_F: int = 9
+const MONSTER_F: int = 11
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp", &"hide", &"unhide"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp", &"hide", &"unhide", &"sniff", &"found", &"gave_up"]
 
 var house: House
 var sim: CarrySim
@@ -288,7 +288,7 @@ func _snapshot() -> Dictionary:
 	var mo := PackedFloat32Array()
 	for ms: MonsterSim in house.monsters:
 		var b: MoverState = ms.body
-		mo.append_array([float(ms.active), b.pos.x, b.pos.y, b.face, float(b.on_stairs), float(ms.mood), float(ms.seen), float(b.lane), float(ms.hunt_target)])
+		mo.append_array([float(ms.active), b.pos.x, b.pos.y, b.face, float(b.on_stairs), float(ms.mood), float(ms.seen), float(b.lane), float(ms.hunt_target), float(ms.suspect), ms.suspicion])
 	return {
 		"t": NetService.now(), "seats": seats, "m": mf, "mh": mh, "i": itf, "ih": ith,
 		"mo": mo,
@@ -406,6 +406,8 @@ func _apply_snapshot(t: float) -> void:
 		ms.seen = mo_b[o + 6] > 0.5
 		ms.body.lane = int(mo_b[o + 7])
 		ms.hunt_target = int(mo_b[o + 8])
+		ms.suspect = int(mo_b[o + 9])
+		ms.suspicion = mo_b[o + 10]
 
 	if house.house_events != null:
 		house.house_events.set_state(latest.get("ev", PackedFloat32Array()), sim)

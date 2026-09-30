@@ -69,6 +69,11 @@ var _contact: float = 0.0
 var last_seen: Vector2 = Vector2.INF
 var last_lane: int = 0
 var _stomp: float = 0.0
+## Suspicion of a hiding spot (index into sim.hides, -1 = none), 0..1.5,
+## and the seconds left sniffing at it (0 = not sniffing yet).
+var suspect: int = -1
+var suspicion: float = 0.0
+var _sniff: float = 0.0
 
 
 func _init(p_data: MonsterData, p_sim: CarrySim, p_nav: NavGraph, p_index: int = 0) -> void:
@@ -131,6 +136,8 @@ func wake(spawns: PackedVector2Array, lanes: PackedInt32Array = PackedInt32Array
 ## Only the blind hunter cares where sounds come from.
 ## `who` = the mover who made it (-1 = the house, an item): a hunter locks on.
 func hear(amount: float, at: Vector2, lane: int = 0, who: int = -1) -> void:
+	if active and data.hunts:
+		_suspect_sound(amount, at, lane, who)
 	if active and data.hunts and who >= 0 and amount >= data.hunt_hear_min and at.distance_to(body.pos) <= data.hunt_hear_radius:
 		_hunt_contact(who, at, lane)
 	if not active or not data.blind or amount < data.hear_min:
@@ -177,7 +184,7 @@ func step(dt: float, noise: float) -> void:
 	elif mood == Mood.TUNE:
 		dir = 0
 	elif data.blind:
-		var go: Dictionary = _blind_goal(dt)
+		var go: Dictionary = _suspect_goal(dt) if suspect >= 0 and hunt_target < 0 and suspicion >= 0.25 else _blind_goal(dt)
 		dir = go["dir"]
 		climb = go["climb"]
 		depth = go.get("depth", 0)
@@ -541,6 +548,8 @@ func senses(m: MoverState) -> bool:
 func _step_hunt(dt: float) -> void:
 	if not data.hunts or recoil > 0.0:
 		return
+	if suspect < 0:
+		suspicion = maxf(0.0, suspicion - data.suspicion_decay * dt)
 	if hunt_target < 0:
 		for m: MoverState in sim.movers:
 			if senses(m):
@@ -557,7 +566,11 @@ func _step_hunt(dt: float) -> void:
 	if t == null or not t.present or _contact >= data.lose_time:
 		events.append({"type": &"lost", "position": body.pos, "monster": index, "mover": hunt_target})
 		hunt_target = -1
-		if data.blind and last_seen != Vector2.INF:
+		# Lost them right by a hiding spot: it smells a rat.
+		if t != null and t.hidden and t.hide < sim.hides.size() and last_seen != Vector2.INF \
+				and absf(float(sim.hides[t.hide]["x"]) - last_seen.x) < 150.0 and int(sim.hides[t.hide]["lane"]) == last_lane:
+			_suspect_spot(t.hide, data.lost_suspicion)
+		elif data.blind and last_seen != Vector2.INF:
 			# Sniff around where it last had them.
 			sound_at = last_seen
 			sound_lane = last_lane
@@ -573,3 +586,69 @@ func _step_hunt(dt: float) -> void:
 	if _stomp <= 0.0:
 		_stomp = data.stomp_interval
 		events.append({"type": &"stomp", "position": body.pos, "monster": index})
+
+
+## A sound while it hunts: from a hidden mover (their spot gets suspicious),
+## or near an occupied spot (a crash beside a wardrobe: half as much).
+func _suspect_sound(amount: float, at: Vector2, lane: int, who: int) -> void:
+	if who >= 0 and who < sim.movers.size() and sim.movers[who].hidden:
+		_suspect_spot(sim.movers[who].hide, amount * data.suspicion_per_noise)
+		return
+	for i: int in sim.hides.size():
+		var h: Dictionary = sim.hides[i]
+		if int(h["lane"]) != lane or absf(float(h["x"]) - at.x) > 150.0 or absf(float(h["y"]) - at.y) > 60.0:
+			continue
+		for m: MoverState in sim.movers:
+			if m.hide == i:
+				_suspect_spot(i, amount * data.suspicion_per_noise * 0.5)
+
+
+func _suspect_spot(i: int, add: float) -> void:
+	if i < 0 or i >= sim.hides.size() or hunt_target >= 0:
+		return
+	if suspect != i:
+		# A new spot starts from what it adds (the old one is forgotten).
+		suspect = i
+		suspicion = 0.0
+		_sniff = 0.0
+	suspicion = minf(1.5, suspicion + add)
+
+
+## Going to the suspicious spot, then sniffing at it: the warning (a snuffle,
+## "?") and a short chance to react; then it pulls out whoever hides there if
+## it is sure enough, or gives up.
+func _suspect_goal(dt: float) -> Dictionary:
+	var none: Dictionary = {"dir": 0, "climb": false}
+	var h: Dictionary = sim.hides[suspect]
+	var spot := Vector2(float(h["x"]), float(h["y"]))
+	var lane: int = int(h["lane"])
+	if absf(spot.x - body.pos.x) > 28.0 or absf(spot.y - body.pos.y) > 40.0 or body.lane != lane:
+		var step_info: Dictionary = nav.next_step(body.pos, body.on_stairs, spot, false, body.lane, lane)
+		return {"dir": step_info["dir"], "climb": step_info["climb"], "depth": step_info["depth"]}
+	mood = Mood.SEARCH
+	if _sniff <= 0.0:
+		_sniff = data.sniff_time
+		events.append({"type": &"sniff", "position": body.pos, "monster": index, "spot": suspect})
+		return none
+	_sniff -= dt
+	if _sniff > 0.0:
+		return none
+	var inside: MoverState = null
+	for m: MoverState in sim.movers:
+		if m.hide == suspect:
+			inside = m
+	var spot_i: int = suspect
+	suspect = -1
+	_sniff = 0.0
+	sound_at = Vector2.INF
+	mood = Mood.HUNT
+	if inside != null and suspicion >= data.suspicion_found:
+		suspicion = 0.0
+		sim.leave_hide(inside)
+		hunt_target = inside.id
+		events.append({"type": &"found", "position": body.pos, "monster": index, "mover": inside.id, "spot": spot_i})
+		_catch(inside)
+	else:
+		suspicion *= 0.3
+		events.append({"type": &"gave_up", "position": body.pos, "monster": index, "spot": spot_i})
+	return none

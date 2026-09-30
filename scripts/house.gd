@@ -956,6 +956,18 @@ func dispatch(events: Array[Dictionary]) -> void:
 				if e.get("burst", false):
 					_say(e["mover"], tr("Не могу больше тут сидеть!"), 1.8)
 					_sfx(&"trip", e["position"], Sfx.volume_for_noise(GameManager.balance.hide_burst_noise), sim.movers[e["mover"]].lane)
+			&"sniff":
+				_sfx(&"sniff", e["position"], -2.0, _monster_lane(e))
+				for lm2: MoverState in local_players:
+					if lm2.hide == int(e.get("spot", -2)):
+						_hud.toast(tr("Оно обнюхивает твоё укрытие… Не дыши — или беги!"), Hud.COL_DANGER)
+			&"found":
+				_playtest["found"] = int(_playtest.get("found", 0)) + 1
+				_sfx(&"growl", e["position"], 2.0, _monster_lane(e))
+				_hud.toast(tr("Нашли в укрытии: %s!") % seat_names()[e["mover"]] if int(e["mover"]) < seat_names().size() else tr("Нашли в укрытии!"), Hud.COL_DANGER)
+			&"gave_up":
+				_playtest["sniffed_out"] = int(_playtest.get("sniffed_out", 0)) + 1
+				_sfx(&"leave", e["position"], -8.0, _monster_lane(e))
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
@@ -1342,6 +1354,12 @@ func _update_hints() -> void:
 		if m.hidden:
 			var left: int = ceili(GameManager.balance.hide_max_seconds - m.hide_time)
 			l.text = tr("В укрытии: тихо! E — выйти") + (" · %d" % left if left <= 8 else "")
+			var sus: float = 0.0
+			for ms: MonsterSim in monsters:
+				if ms.active and ms.suspect == m.hide:
+					sus = maxf(sus, ms.suspicion / maxf(0.01, ms.data.suspicion_found))
+			if sus > 0.0:
+				l.text += "\n" + tr("Подозрение: %d%%") % mini(100, roundi(100.0 * sus))
 			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.3, 0.2)
 			continue
 		var spot: int = sim.hide_near(m)

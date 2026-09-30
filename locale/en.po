@@ -1501,3 +1501,15 @@ msgstr "Put the load down first (E)"
 
 msgid "Не могу больше тут сидеть!"
 msgstr "I can't stay in here any longer!"
+
+msgid "Подозрение: %d%%"
+msgstr "Suspicion: %d%%"
+
+msgid "Оно обнюхивает твоё укрытие… Не дыши — или беги!"
+msgstr "It is sniffing at your hiding spot… Hold your breath — or run!"
+
+msgid "Нашли в укрытии: %s!"
+msgstr "Found in hiding: %s!"
+
+msgid "Нашли в укрытии!"
+msgstr "Found in hiding!"

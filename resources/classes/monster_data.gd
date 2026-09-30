@@ -59,6 +59,17 @@ extends Resource
 @export var lose_time: float = 3.0
 ## While hunting it stomps this often (s): heard as it approaches.
 @export var stomp_interval: float = 0.7
+## Hiding spots break sight, not noise: a sound from a hidden mover adds
+## amount x suspicion_per_noise to its spot (half for a sound near an occupied
+## spot), losing the hunted mover right by a spot adds lost_suspicion. It goes
+## there and sniffs for sniff_time (the warning: a snuffle, "?"); at
+## suspicion_found or more it pulls whoever hides there out.
+@export var suspicion_per_noise: float = 0.1
+@export var lost_suspicion: float = 0.6
+@export var sniff_time: float = 2.5
+@export var suspicion_found: float = 1.0
+## Suspicion fades by this much per second while it is not sniffing.
+@export var suspicion_decay: float = 0.05
 
 @export_group("Trick: blind hunter")
 ## Blind: never sees players, walks to the last sound it heard (at least

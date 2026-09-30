@@ -82,6 +82,9 @@ static func stream(name: StringName) -> AudioStreamWAV:
 		&"growl":
 			# A low snarl rising: it noticed you.
 			s = _mix([_tone(70.0, 110.0, 0.9, 0.7, &"saw"), _noise(0.9, 0.35, 0.1)])
+		&"sniff":
+			# A wet snuffling: it is checking your hiding spot.
+			s = _concat(_concat(_noise(0.18, 0.4, 0.35), _noise(0.14, 0.3, 0.4)), _concat(_noise(0.2, 0.45, 0.3), _noise(0.3, 0.3, 0.35)))
 		&"stomp":
 			# A heavy, soft footfall.
 			s = _mix([_tone(60.0, 35.0, 0.18, 0.8, &"sine"), _noise(0.08, 0.3, 0.05)])
