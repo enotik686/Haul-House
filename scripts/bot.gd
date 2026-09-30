@@ -88,7 +88,8 @@ func think(dt: float) -> void:
 
 	var far: float = nav.distance(body.pos, body.on_stairs, partner.pos, partner.on_stairs, body.lane, partner.lane)
 	if _call > 0.0 or far > data.follow_far:
-		if far > data.follow_near:
+		# Near but behind a wall (another row of rooms) is not near.
+		if far > data.follow_near or body.lane != partner.lane:
 			_walk_to(partner.pos, partner.on_stairs, partner.lane)
 
 

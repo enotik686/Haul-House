@@ -1225,3 +1225,12 @@ msgstr "Full game: more houses, monsters and random addresses"
 
 msgid "(в полной версии)"
 msgstr "(full game)"
+
+msgid "Рендер (после перезапуска)"
+msgstr "Renderer (after restart)"
+
+msgid "Полный (Forward+)"
+msgstr "Full (Forward+)"
+
+msgid "Лёгкий (Mobile, ноутбук и Deck)"
+msgstr "Light (Mobile, laptop and Deck)"

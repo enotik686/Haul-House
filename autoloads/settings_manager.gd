@@ -20,6 +20,11 @@ var fullscreen: bool = false
 ## Graphics preset: "low" (no volumetric fog, SSAO, dust; small shadows),
 ## "medium" or "high". Read by Diorama and the views when a house is built.
 var quality: String = "medium"
+## Renderer for the next start: "forward_plus" (full look) or "mobile" (weak
+## laptops, Steam Deck: no volumetric fog). Written to user://override.cfg,
+## which project.godot names as its settings override.
+var renderer: String = "forward_plus"
+const OVERRIDE_PATH: String = "user://override.cfg"
 ## Screen comfort switches (docs/roadmap.md: every screen effect can be
 ## turned off). Tilt-shift = miniature blur at the frame edges.
 var tilt_shift: bool = true
@@ -50,6 +55,7 @@ func load_settings() -> void:
 	player_volumes = cfg.get_value("audio", "player_volumes", player_volumes)
 	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
 	quality = cfg.get_value("video", "quality", quality)
+	renderer = cfg.get_value("video", "renderer", renderer)
 	tilt_shift = cfg.get_value("video", "tilt_shift", tilt_shift)
 	film_grain = cfg.get_value("video", "film_grain", film_grain)
 	camera_shake = cfg.get_value("video", "camera_shake", camera_shake)
@@ -69,6 +75,8 @@ func save_settings() -> void:
 	cfg.set_value("audio", "player_volumes", player_volumes)
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "quality", quality)
+	cfg.set_value("video", "renderer", renderer)
+	_write_renderer()
 	cfg.set_value("video", "tilt_shift", tilt_shift)
 	cfg.set_value("video", "film_grain", film_grain)
 	cfg.set_value("video", "camera_shake", camera_shake)
@@ -102,3 +110,15 @@ func apply() -> void:
 		vp.positional_shadow_atlas_size = shadow_size * 2
 		vp.msaa_3d = Viewport.MSAA_DISABLED if quality == "low" else Viewport.MSAA_2X
 	EventBus.settings_changed.emit()
+
+
+## The renderer takes effect on the next start (Godot reads it before any scene).
+func _write_renderer() -> void:
+	var o := ConfigFile.new()
+	o.set_value("rendering", "renderer/rendering_method", renderer)
+	o.save(OVERRIDE_PATH)
+
+
+## The renderer this run started with.
+func current_renderer() -> String:
+	return RenderingServer.get_current_rendering_method()

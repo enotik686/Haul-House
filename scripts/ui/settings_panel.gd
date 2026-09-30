@@ -8,6 +8,7 @@ extends ColorRect
 signal closed
 
 const LOCALES: PackedStringArray = ["", "ru", "en"]
+const RENDERERS: PackedStringArray = ["forward_plus", "mobile"]
 const QUALITIES: PackedStringArray = ["low", "medium", "high"]
 const VOICE_MODES: PackedStringArray = ["open", "ptt", "off"]
 
@@ -78,6 +79,8 @@ func _ready() -> void:
 	grid.add_child(mic_row)
 	_choice(grid, tr("Качество графики"), [tr("Низкое"), tr("Среднее"), tr("Высокое")],
 		QUALITIES.find(s.quality), func(i: int) -> void: s.quality = QUALITIES[i])
+	_choice(grid, tr("Рендер (после перезапуска)"), [tr("Полный (Forward+)"), tr("Лёгкий (Mobile, ноутбук и Deck)")],
+		RENDERERS.find(s.renderer), func(i: int) -> void: s.renderer = RENDERERS[i])
 	_choice(grid, tr("Язык"), [tr("Как в системе"), "Русский", "English"],
 		LOCALES.find(s.locale), func(i: int) -> void: s.locale = LOCALES[i])
 	# Per-player voice volume (0 = muted), filled on open() in a session.
