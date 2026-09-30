@@ -26,6 +26,7 @@ var owned_cosmetics: Array[StringName] = []
 var outfit: Dictionary[StringName, StringName] = Outfit.DEFAULT.duplicate()
 var outfit_p2: Dictionary[StringName, StringName] = {
 	&"hat": &"cap_orange", &"glasses": &"glasses_none", &"top": &"top_tee", &"bottom": &"bottom_jeans",
+	&"look": &"look_female_a",
 }
 ## house id -> best money
 var best_scores: Dictionary[StringName, int] = {}

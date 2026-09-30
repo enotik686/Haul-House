@@ -1,16 +1,42 @@
 class_name Character3D
 extends Node3D
-## A mover as a little toy figure: big head, round body, stubby limbs, built
-## from primitives so every outfit piece (CosmeticData) is its own mesh.
-## Follows a MoverState; animates walking, carrying, jumping, landing,
-## tripping over (stun) and breathing. Name, pace pips, talk marks and speech
-## bubbles float above. No gameplay logic here.
+## A mover as a little toy figure: a Kenney Mini Character (CC0, rigged and
+## animated; the outfit's "look" picks which one: face and hair) recoloured by
+## character.gdshader for the outfit's top and bottom, with hats and glasses
+## on the head bone and hood / tie / kilt on the torso bone. Follows a
+## MoverState: idle, walk, sprint, jump, fall, carry (arms from the kit's
+## holding pose over the walk), stun; landing squash. Name, pace pips, talk
+## marks and speech bubbles float above. No gameplay logic here.
 
-const SKIN := Color(0.96, 0.78, 0.62)
-const SHOE := Color(0.1, 0.1, 0.13)
-const HAIR := Color(0.32, 0.2, 0.13)
 ## Turn towards the walking direction, but keep the face a bit to the camera.
 const FACE_ANGLE: float = 36.0
+## The kit's figures are ~0.67 m tall; movers stand ~0.87 m.
+const MODEL_SCALE: float = 1.3
+const DEFAULT_LOOK: String = "male-a"
+## Ground speed (m/s) at which walk and sprint play at normal speed, and the
+## speed from which the figure sprints.
+const WALK_REF: float = 0.55
+const SPRINT_REF: float = 1.05
+const SPRINT_FROM: float = 0.95
+## The skull of every figure (rest pose, model units): the outfit pieces were
+## designed around a head sphere of radius 0.145 centred 0.13 above the neck
+## pivot, and around a torso centred 0.15 above the hips with half size
+## (0.13, 0.17, 0.104); "head space" and "torso space" map those onto the kit.
+const HEAD_CENTER := Vector3(0.0, 0.507, -0.002)
+const HEAD_HALF := Vector3(0.21, 0.164, 0.17)
+const OLD_HEAD_CENTER := Vector3(0.0, 0.13, 0.0)
+const OLD_HEAD_R: float = 0.145
+const TORSO_CENTER := Vector3(0.0, 0.26, -0.029)
+const TORSO_HALF := Vector3(0.15, 0.084, 0.12)
+const OLD_TORSO_CENTER := Vector3(0.0, 0.15, 0.0)
+const OLD_TORSO_HALF := Vector3(0.13, 0.17, 0.104)
+## Eye height in head space (glasses).
+const EYE_Y: float = 0.11
+## Loops in the kit are exported without a loop flag.
+const LOOPED: PackedStringArray = ["idle", "walk", "sprint", "fall", "holding-both"]
+## Top styles the shader draws (others are plain + pieces on the torso).
+const TOP_STYLES: Dictionary[StringName, int] = {&"stripes": 1, &"overalls": 2, &"vest": 3}
+const BOTTOM_STYLES: Dictionary[StringName, int] = {&"plaid": 1, &"track": 2, &"cargo": 3}
 
 var mover: MoverState
 var color: Color = Color(0.31, 0.63, 1.0)
@@ -24,27 +50,29 @@ var pieces: Dictionary[StringName, CosmeticData] = {}
 var outfit_ids: Dictionary[StringName, StringName] = {}
 ## Flashlight strength this frame (1 = full; the Mistress dims it, set by House).
 var torch_scale: float = 1.0
+## Set by House: the cutaway fades views in rows in front of the camera's.
+var diorama: Diorama
 
 var _body: Node3D
-var _hips: Node3D
-var _torso: Node3D
-var _head: Node3D
-var _leg_l: Node3D
-var _leg_r: Node3D
-var _arm_l: Node3D
-var _arm_r: Node3D
-var _outfit_root: Node3D
+var _model: Node3D
+var _look: String = ""
+var _skel: Skeleton3D
+var _anim: AnimationPlayer
+var _mat: ShaderMaterial
+var _head_space: Node3D
+var _torso_space: Node3D
+var _arm_bones: PackedInt32Array = PackedInt32Array()
+var _torso_bone: int = -1
+var _hold_pose: Array[Quaternion] = []
+var _carry: float = 0.0
 var _name_label: Label3D
 var _pace_label: Label3D
 var _bubble_label: Label3D
-var _walk: float = 0.0
 var _turn: float = FACE_ANGLE
 var _was_grounded: bool = true
 var _squash: float = 0.0
 var _t: float = 0.0
 var _lane_z: float = INF
-## Set by House: the cutaway fades views in rows in front of the camera's.
-var diorama: Diorama
 var _geo: Array[GeometryInstance3D] = []
 var _faded: float = -1.0
 var _torch: SpotLight3D
@@ -69,57 +97,18 @@ func set_outfit(ids: Dictionary[StringName, StringName]) -> void:
 		_dress()
 
 
-## Toy body parts. Pivots: hips at 0.26, legs hang from the hips, arms from
-## the shoulders, head on the neck.
 func _build() -> void:
 	_body = Node3D.new()
 	add_child(_body)
-	_hips = Node3D.new()
-	_hips.position = Vector3(0, 0.25, 0)
-	_body.add_child(_hips)
-	_leg_l = _limb(_hips, Vector3(-0.055, 0, 0), 0.052, 0.22)
-	_leg_r = _limb(_hips, Vector3(0.055, 0, 0), 0.052, 0.22)
-	for leg: Node3D in [_leg_l, _leg_r]:
-		var shoe := _mesh(leg, _box(Vector3(0.09, 0.05, 0.14)), Vector3(0, -0.225, 0.025), SHOE)
-		shoe.name = "Shoe"
-	_torso = Node3D.new()
-	_torso.position = Vector3(0, 0.02, 0)
-	_hips.add_child(_torso)
-	var chest := _mesh(_torso, _capsule(0.13, 0.34), Vector3(0, 0.15, 0), color)
-	chest.name = "Chest"
-	chest.scale = Vector3(1.0, 1.0, 0.8)
-	_arm_l = _limb(_torso, Vector3(-0.15, 0.26, 0), 0.042, 0.2)
-	_arm_r = _limb(_torso, Vector3(0.15, 0.26, 0), 0.042, 0.2)
-	for arm: Node3D in [_arm_l, _arm_r]:
-		_mesh(arm, _sphere(0.045), Vector3(0, -0.22, 0), SKIN).name = "Hand"
-	_head = Node3D.new()
-	_head.position = Vector3(0, 0.31, 0)
-	_torso.add_child(_head)
-	_mesh(_head, _sphere(0.145), Vector3(0, 0.13, 0), SKIN).name = "Skull"
-	# Hair on the back and top of the head (hats sit over it).
-	var hair := _mesh(_head, _sphere(0.152), Vector3(0, 0.145, -0.018), HAIR)
-	hair.name = "Hair"
-	hair.scale = Vector3(1.0, 0.95, 0.92)
-	# Face on the +z side: eyes, nose, cheeks, a small smile.
-	for side: float in [-1.0, 1.0]:
-		_mesh(_head, _sphere(0.022), Vector3(side * 0.05, 0.15, 0.13), Color(0.08, 0.06, 0.1))
-		_mesh(_head, _sphere(0.008), Vector3(side * 0.05 + 0.007, 0.158, 0.148), Color(1, 1, 1))
-		var cheek := _mesh(_head, _sphere(0.025), Vector3(side * 0.085, 0.1, 0.11), Color(0.98, 0.55, 0.52))
-		cheek.scale = Vector3(1, 0.6, 0.4)
-	_mesh(_head, _sphere(0.02), Vector3(0, 0.12, 0.148), SKIN.darkened(0.08))
-	var smile := _mesh(_head, _box(Vector3(0.05, 0.008, 0.01)), Vector3(0, 0.075, 0.135), Color(0.4, 0.2, 0.18))
-	smile.name = "Smile"
-	_outfit_root = Node3D.new()
-	add_child(_outfit_root)
 	# Floating labels.
 	_name_label = _label(0.0024, 26)
-	_name_label.position = Vector3(0, 0.98, 0)
+	_name_label.position = Vector3(0, 1.02, 0)
 	_name_label.text = display_name
 	_pace_label = _label(0.0022, 24)
-	_pace_label.position = Vector3(0, 0.88, 0)
+	_pace_label.position = Vector3(0, 0.92, 0)
 	_pace_label.modulate = Color(1.0, 0.72, 0.28)
 	_bubble_label = _label(0.003, 30)
-	_bubble_label.position = Vector3(0, 1.12, 0)
+	_bubble_label.position = Vector3(0, 1.16, 0)
 	# Flashlight (a tool with light_radius_mul > 1): a beam in the walking
 	# direction, visible in the volumetric haze.
 	_torch = SpotLight3D.new()
@@ -134,8 +123,78 @@ func _build() -> void:
 	add_child(_torch)
 
 
+## Loads the figure for a look ("male-a" ... "female-f"): shared baked meshes,
+## an own material, the animation player driven by hand (so the carry pose can
+## go on top of the walk), and the head / torso spaces for outfit pieces.
+func _load_look(look: String) -> void:
+	var data: Dictionary = CharacterModel.prepared(look)
+	if data.is_empty():
+		look = DEFAULT_LOOK
+		data = CharacterModel.prepared(look)
+	if data.is_empty() or look == _look:
+		return
+	_look = look
+	if _model != null:
+		_model.queue_free()
+	_model = (load(CharacterModel.DIR + "character-%s.glb" % look) as PackedScene).instantiate()
+	_model.scale = Vector3.ONE * MODEL_SCALE
+	_body.add_child(_model)
+	_mat = ShaderMaterial.new()
+	_mat.shader = preload("res://assets/shaders/character.gdshader")
+	_mat.set_shader_parameter(&"colormap", data["colormap"])
+	_mat.set_shader_parameter(&"skin_color", data["skin"])
+	var meshes: Dictionary = data["meshes"]
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if meshes.has(String(mi.name)):
+			mi.mesh = meshes[String(mi.name)]
+		mi.material_override = _mat
+	_skel = _model.find_children("*", "Skeleton3D", true, false)[0]
+	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
+	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for a: String in LOOPED:
+		if _anim.has_animation(a):
+			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	_anim.play(&"idle")
+	_arm_bones = PackedInt32Array([_skel.find_bone(CharacterModel.ARMS[0]), _skel.find_bone(CharacterModel.ARMS[1])])
+	_torso_bone = _skel.find_bone(CharacterModel.TORSO)
+	_hold_pose = _pose_of(&"holding-both", _arm_bones)
+	# Outfit spaces on the bones.
+	var head := BoneAttachment3D.new()
+	head.bone_name = CharacterModel.HEAD
+	_skel.add_child(head)
+	_head_space = Node3D.new()
+	var hs: Vector3 = HEAD_HALF / OLD_HEAD_R
+	_head_space.scale = hs
+	_head_space.position = HEAD_CENTER - (data["head_origin"] as Vector3) - OLD_HEAD_CENTER * hs
+	head.add_child(_head_space)
+	var torso := BoneAttachment3D.new()
+	torso.bone_name = CharacterModel.TORSO
+	_skel.add_child(torso)
+	_torso_space = Node3D.new()
+	var ts: Vector3 = TORSO_HALF / OLD_TORSO_HALF
+	_torso_space.scale = ts
+	_torso_space.position = TORSO_CENTER - (data["torso_origin"] as Vector3) - OLD_TORSO_CENTER * ts
+	torso.add_child(_torso_space)
+
+
+## The rotations one animation holds for the given bones (at its start).
+func _pose_of(anim_name: StringName, bones: PackedInt32Array) -> Array[Quaternion]:
+	var out: Array[Quaternion] = []
+	var anim: Animation = _anim.get_animation(anim_name) if _anim.has_animation(anim_name) else null
+	for b: int in bones:
+		var q: Quaternion = _skel.get_bone_rest(b).basis.get_rotation_quaternion()
+		if anim != null:
+			for t: int in anim.get_track_count():
+				if anim.track_get_type(t) == Animation.TYPE_ROTATION_3D \
+						and String(anim.track_get_path(t)).ends_with(":" + _skel.get_bone_name(b)):
+					q = anim.rotation_track_interpolate(t, 0.0)
+		out.append(q)
+	return out
+
+
 func _process(delta: float) -> void:
-	if mover == null:
+	if mover == null or _anim == null:
 		return
 	_t += delta
 	visible = mover.present
@@ -144,45 +203,43 @@ func _process(delta: float) -> void:
 	var p: Vector3 = View3D.world(mover.pos, mover.lane)
 	position = Vector3(p.x, p.y, _lane_z)
 	_apply_fade(mover.lane)
-	var speed: float = absf(mover.vel.x)
-	_walk += speed * delta * 0.07
-	var moving: float = minf(1.0, speed / 50.0)
+	var speed: float = View3D.m(absf(mover.vel.x))
 	# Facing, eased.
 	var want: float = FACE_ANGLE * float(mover.face)
 	_turn = lerpf(_turn, want, minf(1.0, delta * 10.0))
 	_body.rotation_degrees.y = _turn
-	_outfit_root.rotation_degrees.y = _turn
 	# Landing squash.
 	if mover.grounded and not _was_grounded:
 		_squash = 1.0
 	_was_grounded = mover.grounded
 	_squash = maxf(0.0, _squash - delta * 5.0)
-	var breathe: float = sin(_t * 2.2) * 0.012
 	var sq: float = _squash * 0.18
-	_body.scale = Vector3(1.0 + sq * 0.6, 1.0 - sq + breathe, 1.0 + sq * 0.6)
-	_outfit_root.scale = _body.scale
-	# Legs and arms swing; carrying lifts both arms forward.
-	var swing: float = sin(_walk * 2.0) * 0.7 * moving
-	_leg_l.rotation.x = swing
-	_leg_r.rotation.x = -swing
-	var carrying: bool = mover.item != null
-	if carrying:
-		var lift: float = -1.25 - 0.1 * sin(_walk * 2.0) * moving
-		_arm_l.rotation.x = lift
-		_arm_r.rotation.x = lift
-	else:
-		_arm_l.rotation.x = -swing * 0.8
-		_arm_r.rotation.x = swing * 0.8
-	if not mover.grounded:
-		_leg_l.rotation.x = -0.5
-		_leg_r.rotation.x = 0.3
-	_hips.position.y = 0.25 + absf(sin(_walk * 2.0)) * 0.025 * moving
-	# Heavy load: lean forward a little.
-	_torso.rotation.x = (1.0 - mover.speed_mul) * 0.35 if carrying else 0.0
-	# Stunned: tipped over, dizzy.
-	var tip: float = deg_to_rad(80.0) * float(mover.face) if mover.stun > 0.0 else 0.0
-	rotation.z = lerp_angle(rotation.z, -tip, minf(1.0, delta * 12.0))
-	_head.rotation.z = sin(_t * 12.0) * 0.3 if mover.stun > 0.0 else 0.0
+	_body.scale = Vector3(1.0 + sq * 0.6, 1.0 - sq, 1.0 + sq * 0.6)
+	# Animation by state.
+	var anim: StringName = &"idle"
+	var rate: float = 1.0
+	if mover.stun > 0.0:
+		anim = &"die"
+	elif not mover.grounded:
+		anim = &"jump" if mover.vel.y < 0.0 else &"fall"
+	elif speed > 0.05:
+		anim = &"sprint" if speed > SPRINT_FROM else &"walk"
+		rate = clampf(speed / (SPRINT_REF if anim == &"sprint" else WALK_REF), 0.5, 2.2)
+	if _anim.current_animation != anim and _anim.has_animation(anim):
+		_anim.play(anim, 0.12)
+	_anim.speed_scale = rate
+	_anim.advance(delta)
+	# Carrying: the arms hold the kit's carry pose over whatever the legs do;
+	# a heavy load bends the back a little.
+	var carrying: bool = mover.item != null and mover.stun <= 0.0
+	_carry = move_toward(_carry, 1.0 if carrying else 0.0, delta * 6.0)
+	if _carry > 0.0:
+		for i: int in _arm_bones.size():
+			var b: int = _arm_bones[i]
+			_skel.set_bone_pose_rotation(b, _skel.get_bone_pose_rotation(b).slerp(_hold_pose[i], _carry))
+		if carrying and _torso_bone >= 0:
+			var lean: float = (1.0 - mover.speed_mul) * 0.35 * _carry
+			_skel.set_bone_pose_rotation(_torso_bone, _skel.get_bone_pose_rotation(_torso_bone) * Quaternion(Vector3.RIGHT, lean))
 	_update_torch(delta)
 	_update_labels()
 
@@ -217,45 +274,44 @@ func _update_labels() -> void:
 # --- outfit ------------------------------------------------------------------
 
 
-## Rebuilds the outfit meshes; clothes follow the body parts they cover.
+## Applies the outfit: the look (which figure), the shader's colours and
+## patterns, and the pieces on the head and torso.
 func _dress() -> void:
+	var look: CosmeticData = pieces.get(&"look")
+	_load_look(String(look.style) if look != null else DEFAULT_LOOK)
+	if _mat == null:
+		return
 	_geo.clear()
 	_outlined.clear()
 	_faded = -1.0
-	for n: Node in _outfit_root.get_children():
-		n.queue_free()
-	for part: Node3D in [_torso, _leg_l, _leg_r, _arm_l, _arm_r, _head]:
-		for c: Node in part.get_children():
-			if c.has_meta(&"cloth"):
-				c.queue_free()
+	for space: Node3D in [_head_space, _torso_space]:
+		for c: Node in space.get_children():
+			c.queue_free()
 	var top: CosmeticData = pieces.get(&"top")
 	var bottom: CosmeticData = pieces.get(&"bottom")
 	var hat: CosmeticData = pieces.get(&"hat")
 	var glasses: CosmeticData = pieces.get(&"glasses")
 	var top_col: Color = _cloth(top)
-	# Top: chest and sleeves.
-	(_torso.get_node(^"Chest") as MeshInstance3D).material_override = _toy(top_col)
-	for arm: Node3D in [_arm_l, _arm_r]:
-		_cloth_mesh(arm, _capsule(0.047, 0.16), Vector3(0, -0.07, 0), top_col if top == null or top.style != &"vest" else color)
-	if top != null:
-		_top_details(top, top_col)
-	# Bottom: trousers (or skirt / shorts over bare legs).
-	var bot_col: Color = _cloth(bottom) if bottom != null else Color(0.2, 0.3, 0.55)
-	var style: StringName = bottom.style if bottom != null else &"jeans"
-	for leg: Node3D in [_leg_l, _leg_r]:
-		var long_legs: bool = style != &"shorts" and style != &"kilt"
-		_cloth_mesh(leg, _capsule(0.055, 0.2 if long_legs else 0.1), Vector3(0, -0.1 if long_legs else -0.045, 0), bot_col if long_legs or style == &"shorts" else SKIN)
-		if not long_legs:
-			_cloth_mesh(leg, _capsule(0.045, 0.14), Vector3(0, -0.15, 0), SKIN)
-		if style == &"track":
-			_cloth_mesh(leg, _box(Vector3(0.012, 0.19, 0.012)), Vector3(0.055 if leg == _leg_r else -0.055, -0.1, 0), bottom.color2)
-		elif style == &"cargo":
-			_cloth_mesh(leg, _box(Vector3(0.02, 0.06, 0.07)), Vector3(0.056 if leg == _leg_r else -0.056, -0.09, 0), bottom.color2)
-		elif style == &"plaid":
-			for y: float in [-0.05, -0.12]:
-				_cloth_mesh(leg, _box(Vector3(0.115, 0.01, 0.115)), Vector3(0, y, 0), bottom.color2)
-	if style == &"kilt":
-		var skirt := _cloth_mesh(_hips, _cone(0.13, 0.2, 0.16), Vector3(0, -0.02, 0), bot_col)
+	var top_style: StringName = top.style if top != null else &"tee"
+	_mat.set_shader_parameter(&"top_color", top_col)
+	_mat.set_shader_parameter(&"top_color2", top.color2 if top != null else top_col.darkened(0.3))
+	_mat.set_shader_parameter(&"sleeve_color", color)
+	_mat.set_shader_parameter(&"top_style", TOP_STYLES.get(top_style, 0))
+	_mat.set_shader_parameter(&"sleeve_len", 0.4 if top_style == &"tee" else 0.72)
+	var bot_style: StringName = bottom.style if bottom != null else &"jeans"
+	_mat.set_shader_parameter(&"bottom_color", _cloth(bottom) if bottom != null else Color(0.2, 0.3, 0.55))
+	_mat.set_shader_parameter(&"bottom_color2", bottom.color2 if bottom != null else Color(0.1, 0.1, 0.12))
+	_mat.set_shader_parameter(&"bottom_style", BOTTOM_STYLES.get(bot_style, 0))
+	_mat.set_shader_parameter(&"pant_len", 0.55 if bot_style == &"shorts" else (0.8 if bot_style == &"kilt" else 0.0))
+	match top_style:
+		&"hoodie":
+			_cloth_mesh(_torso_space, _sphere(0.11), Vector3(0, 0.33, -0.08), top_col.darkened(0.15)).scale = Vector3(1.2, 0.8, 0.8)
+			_cloth_mesh(_torso_space, _box(Vector3(0.16, 0.06, 0.02)), Vector3(0, 0.08, 0.11), top_col.darkened(0.12))
+		&"suit":
+			_cloth_mesh(_torso_space, _box(Vector3(0.07, 0.16, 0.02)), Vector3(0, 0.2, 0.105), top.color2)
+			_cloth_mesh(_torso_space, _box(Vector3(0.022, 0.12, 0.01)), Vector3(0, 0.18, 0.118), Color(0.75, 0.15, 0.2))
+	if bot_style == &"kilt":
+		var skirt := _cloth_mesh(_torso_space, _cone(0.13, 0.2, 0.16), Vector3(0, -0.04, 0), _cloth(bottom))
 		skirt.scale = Vector3(1, 1, 0.85)
 	if hat != null:
 		_hat(hat)
@@ -263,81 +319,54 @@ func _dress() -> void:
 		_glasses(glasses)
 
 
-func _top_details(top: CosmeticData, col: Color) -> void:
-	match top.style:
-		&"hoodie":
-			_cloth_mesh(_torso, _sphere(0.11), Vector3(0, 0.33, -0.08), col.darkened(0.15)).scale = Vector3(1.2, 0.8, 0.8)
-			_cloth_mesh(_torso, _box(Vector3(0.16, 0.06, 0.02)), Vector3(0, 0.08, 0.11), col.darkened(0.12))
-		&"overalls":
-			(_torso.get_node(^"Chest") as MeshInstance3D).material_override = _toy(top.color2)
-			for arm: Node3D in [_arm_l, _arm_r]:
-				for c: Node in arm.get_children():
-					if c.has_meta(&"cloth"):
-						(c as MeshInstance3D).material_override = _toy(top.color2)
-			_cloth_mesh(_torso, _box(Vector3(0.2, 0.18, 0.2)), Vector3(0, 0.07, 0.01), col)
-			for side: float in [-1.0, 1.0]:
-				_cloth_mesh(_torso, _box(Vector3(0.03, 0.14, 0.2)), Vector3(side * 0.07, 0.22, 0.01), col)
-		&"stripes":
-			for y: float in [0.06, 0.14, 0.22]:
-				var ring := _cloth_mesh(_torso, _cylinder(0.133, 0.025), Vector3(0, y, 0), top.color2)
-				ring.scale = Vector3(1, 1, 0.8)
-		&"vest":
-			_cloth_mesh(_torso, _box(Vector3(0.25, 0.26, 0.2)), Vector3(0, 0.12, 0.005), col)
-			for y: float in [0.06, 0.14]:
-				_cloth_mesh(_torso, _box(Vector3(0.255, 0.02, 0.205)), Vector3(0, y, 0.005), top.color2)
-		&"suit":
-			_cloth_mesh(_torso, _box(Vector3(0.07, 0.16, 0.02)), Vector3(0, 0.2, 0.105), top.color2)
-			_cloth_mesh(_torso, _box(Vector3(0.022, 0.12, 0.01)), Vector3(0, 0.18, 0.118), Color(0.75, 0.15, 0.2))
-
-
 func _hat(h: CosmeticData) -> void:
 	var col: Color = _cloth(h)
 	var top := Vector3(0, 0.23, 0)
 	match h.style:
 		&"cap":
-			_cloth_mesh(_head, _hemisphere(0.15), top + Vector3(0, -0.02, 0), col)
-			_cloth_mesh(_head, _box(Vector3(0.16, 0.018, 0.12)), top + Vector3(0, -0.02, 0.15), col.darkened(0.2))
+			_cloth_mesh(_head_space, _hemisphere(0.15), top + Vector3(0, -0.02, 0), col)
+			_cloth_mesh(_head_space, _box(Vector3(0.16, 0.018, 0.12)), top + Vector3(0, -0.02, 0.15), col.darkened(0.2))
 		&"beanie":
-			_cloth_mesh(_head, _hemisphere(0.155), top + Vector3(0, -0.03, 0), col).scale = Vector3(1, 1.25, 1)
-			_cloth_mesh(_head, _cylinder(0.156, 0.05), top + Vector3(0, -0.03, 0), col.darkened(0.15))
-			_cloth_mesh(_head, _sphere(0.045), top + Vector3(0, 0.17, 0), h.color2)
+			_cloth_mesh(_head_space, _hemisphere(0.155), top + Vector3(0, -0.03, 0), col).scale = Vector3(1, 1.25, 1)
+			_cloth_mesh(_head_space, _cylinder(0.156, 0.05), top + Vector3(0, -0.03, 0), col.darkened(0.15))
+			_cloth_mesh(_head_space, _sphere(0.045), top + Vector3(0, 0.17, 0), h.color2)
 		&"hardhat":
-			_cloth_mesh(_head, _hemisphere(0.16), top + Vector3(0, -0.02, 0), col)
-			_cloth_mesh(_head, _cylinder(0.2, 0.02), top + Vector3(0, -0.02, 0.01), col.darkened(0.1))
-			_cloth_mesh(_head, _box(Vector3(0.025, 0.02, 0.3)), top + Vector3(0, 0.13, 0), col.lightened(0.2))
+			_cloth_mesh(_head_space, _hemisphere(0.16), top + Vector3(0, -0.02, 0), col)
+			_cloth_mesh(_head_space, _cylinder(0.2, 0.02), top + Vector3(0, -0.02, 0.01), col.darkened(0.1))
+			_cloth_mesh(_head_space, _box(Vector3(0.025, 0.02, 0.3)), top + Vector3(0, 0.13, 0), col.lightened(0.2))
 		&"cowboy":
-			_cloth_mesh(_head, _cylinder(0.3, 0.02), top + Vector3(0, 0.0, 0), col.darkened(0.12))
-			_cloth_mesh(_head, _cone(0.11, 0.13, 0.13), top + Vector3(0, 0.07, 0), col)
-			_cloth_mesh(_head, _cylinder(0.132, 0.025), top + Vector3(0, 0.02, 0), h.color2)
+			_cloth_mesh(_head_space, _cylinder(0.3, 0.02), top + Vector3(0, 0.0, 0), col.darkened(0.12))
+			_cloth_mesh(_head_space, _cone(0.11, 0.13, 0.13), top + Vector3(0, 0.07, 0), col)
+			_cloth_mesh(_head_space, _cylinder(0.132, 0.025), top + Vector3(0, 0.02, 0), h.color2)
 		&"tophat":
-			_cloth_mesh(_head, _cylinder(0.21, 0.02), top + Vector3(0, 0.0, 0), col)
-			_cloth_mesh(_head, _cylinder(0.12, 0.26), top + Vector3(0, 0.13, 0), col)
-			_cloth_mesh(_head, _cylinder(0.123, 0.04), top + Vector3(0, 0.04, 0), h.color2)
+			_cloth_mesh(_head_space, _cylinder(0.21, 0.02), top + Vector3(0, 0.0, 0), col)
+			_cloth_mesh(_head_space, _cylinder(0.12, 0.26), top + Vector3(0, 0.13, 0), col)
+			_cloth_mesh(_head_space, _cylinder(0.123, 0.04), top + Vector3(0, 0.04, 0), h.color2)
 		&"bucket":
-			_cloth_mesh(_head, _cone(0.12, 0.17, 0.12), top + Vector3(0, 0.03, 0), col)
-			_cloth_mesh(_head, _cone(0.17, 0.22, 0.03), top + Vector3(0, -0.035, 0), h.color2)
+			_cloth_mesh(_head_space, _cone(0.12, 0.17, 0.12), top + Vector3(0, 0.03, 0), col)
+			_cloth_mesh(_head_space, _cone(0.17, 0.22, 0.03), top + Vector3(0, -0.035, 0), h.color2)
 
 
 func _glasses(g: CosmeticData) -> void:
-	var eye_y: float = 0.15
+	var eye_y: float = EYE_Y
 	match g.style:
 		&"round", &"monocle":
 			var sides: Array[float] = [-1.0, 1.0]
 			if g.style == &"monocle":
 				sides = [1.0]
 			for side: float in sides:
-				var ring := _cloth_mesh(_head, _torus(0.028, 0.036), Vector3(side * 0.05, eye_y, 0.14), g.color)
+				var ring := _cloth_mesh(_head_space, _torus(0.028, 0.036), Vector3(side * 0.05, eye_y, 0.14), g.color)
 				ring.rotation.x = PI * 0.5
 			if g.style == &"round":
-				_cloth_mesh(_head, _box(Vector3(0.03, 0.006, 0.006)), Vector3(0, eye_y, 0.145), g.color)
+				_cloth_mesh(_head_space, _box(Vector3(0.03, 0.006, 0.006)), Vector3(0, eye_y, 0.145), g.color)
 		&"shades":
-			_cloth_mesh(_head, _box(Vector3(0.19, 0.05, 0.02)), Vector3(0, eye_y, 0.14), g.color)
+			_cloth_mesh(_head_space, _box(Vector3(0.19, 0.05, 0.02)), Vector3(0, eye_y, 0.14), g.color)
 		&"ski":
-			_cloth_mesh(_head, _cylinder(0.152, 0.035), Vector3(0, eye_y, 0), g.color)
-			_cloth_mesh(_head, _box(Vector3(0.2, 0.07, 0.03)), Vector3(0, eye_y, 0.14), g.color2)
+			_cloth_mesh(_head_space, _cylinder(0.152, 0.035), Vector3(0, eye_y, 0), g.color)
+			_cloth_mesh(_head_space, _box(Vector3(0.2, 0.07, 0.03)), Vector3(0, eye_y, 0.14), g.color2)
 		&"heart":
 			for side: float in [-1.0, 1.0]:
-				_cloth_mesh(_head, _sphere(0.032), Vector3(side * 0.05, eye_y, 0.145), g.color).scale = Vector3(1, 0.9, 0.4)
+				_cloth_mesh(_head_space, _sphere(0.032), Vector3(side * 0.05, eye_y, 0.145), g.color).scale = Vector3(1, 0.9, 0.4)
 
 
 # --- helpers -------------------------------------------------------------------
@@ -353,14 +382,6 @@ func _cloth_mesh(parent: Node3D, mesh: Mesh, at: Vector3, c: Color) -> MeshInsta
 	var mi := _mesh(parent, mesh, at, c)
 	mi.set_meta(&"cloth", true)
 	return mi
-
-
-func _limb(parent: Node3D, at: Vector3, radius: float, length: float) -> Node3D:
-	var pivot := Node3D.new()
-	pivot.position = at
-	parent.add_child(pivot)
-	_mesh(pivot, _capsule(radius, length), Vector3(0, -length * 0.5, 0), SKIN)
-	return pivot
 
 
 func _mesh(parent: Node3D, mesh: Mesh, at: Vector3, c: Color) -> MeshInstance3D:

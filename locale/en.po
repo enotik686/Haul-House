@@ -832,3 +832,42 @@ msgstr "Miniature effect (blurred edges)"
 
 msgid "Язык"
 msgstr "Language"
+
+msgid "Внешность"
+msgstr "Look"
+
+msgid "Образ 1"
+msgstr "Look 1"
+
+msgid "Образ 2"
+msgstr "Look 2"
+
+msgid "Образ 3"
+msgstr "Look 3"
+
+msgid "Образ 4"
+msgstr "Look 4"
+
+msgid "Образ 5"
+msgstr "Look 5"
+
+msgid "Образ 6"
+msgstr "Look 6"
+
+msgid "Образ 7"
+msgstr "Look 7"
+
+msgid "Образ 8"
+msgstr "Look 8"
+
+msgid "Образ 9"
+msgstr "Look 9"
+
+msgid "Образ 10"
+msgstr "Look 10"
+
+msgid "Образ 11"
+msgstr "Look 11"
+
+msgid "Образ 12"
+msgstr "Look 12"

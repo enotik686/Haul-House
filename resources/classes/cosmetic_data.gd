@@ -3,12 +3,13 @@ extends Resource
 ## One piece of an outfit. No effect on play: just so friends are recognizable
 ## in clips and proud of their company. An outfit is one piece per slot.
 
-const SLOTS: Array[StringName] = [&"hat", &"glasses", &"top", &"bottom"]
+const SLOTS: Array[StringName] = [&"hat", &"glasses", &"top", &"bottom", &"look"]
 
 @export var id: StringName = &""
 ## Russian message id.
 @export var display_name: String = ""
-## Slot: &"hat", &"glasses", &"top" or &"bottom".
+## Slot: &"hat", &"glasses", &"top", &"bottom" or &"look" (which figure:
+## face and hair; style = the Kenney Mini Characters model, e.g. "male-a").
 @export var kind: StringName = &"hat"
 ## Shape built by Character3D (e.g. cap, beanie, shades, hoodie, kilt).
 @export var style: StringName = &"cap"

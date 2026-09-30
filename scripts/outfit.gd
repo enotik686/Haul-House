@@ -2,10 +2,12 @@ class_name Outfit
 extends RefCounted
 ## An outfit: one cosmetic id per slot (CosmeticData.SLOTS). Plain data so it
 ## goes into the save and over the network as a short string
-## "hat_beanie,glasses_none,top_tee,bottom_jeans" (slot order).
+## "hat_beanie,glasses_none,top_tee,bottom_jeans,look_male_a" (slot order;
+## older 4-part strings get the default look).
 
 const DEFAULT: Dictionary[StringName, StringName] = {
 	&"hat": &"hat_beanie", &"glasses": &"glasses_none", &"top": &"top_tee", &"bottom": &"bottom_jeans",
+	&"look": &"look_male_a",
 }
 
 

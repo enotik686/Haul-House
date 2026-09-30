@@ -96,7 +96,7 @@ func test_outfit_roundtrip() -> void:
 	o[&"bottom"] = &"bottom_kilt"
 	var back: Dictionary[StringName, StringName] = Outfit.decode(Outfit.encode(o))
 	assert_eq(back[&"bottom"], &"bottom_kilt")
-	assert_eq(Outfit.pieces(Outfit.decode("nonsense,,,"), catalog).size(), 4, "junk falls back to defaults")
+	assert_eq(Outfit.pieces(Outfit.decode("nonsense,,,"), catalog).size(), CosmeticData.SLOTS.size(), "junk falls back to defaults")
 
 
 func test_save_v2_cap_becomes_hat() -> void:

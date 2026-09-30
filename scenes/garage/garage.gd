@@ -221,7 +221,7 @@ func _build_wardrobe() -> void:
 	slots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(slots)
 	var names: Dictionary[StringName, String] = {
-		&"hat": tr("Головной убор"), &"glasses": tr("Очки"), &"top": tr("Верх"), &"bottom": tr("Низ"),
+		&"hat": tr("Головной убор"), &"glasses": tr("Очки"), &"top": tr("Верх"), &"bottom": tr("Низ"), &"look": tr("Внешность"),
 	}
 	for slot: StringName in CosmeticData.SLOTS:
 		slots.add_child(_label(names[slot], 12, COL_MUTE, false))
