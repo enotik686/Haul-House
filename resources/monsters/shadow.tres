@@ -12,4 +12,5 @@ dash_trigger = 6.0
 dash_speed = 330.0
 search_time = 1.6
 color = Color(0.08, 0.09, 0.16, 1)
+glow_color = Color(0.541, 0.361, 1, 1)
 trick_text = "Тень слепа: идёт на звук и бросается на громкий. Замри — и она пройдёт мимо."

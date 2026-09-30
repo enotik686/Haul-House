@@ -56,6 +56,7 @@ var _last_done: Array[bool] = []
 ## Character view per mover (index = mover id).
 var _views: Array[Character3D] = []
 var _monster_views: Array[Monster3D] = []
+var _room_centers: PackedVector2Array = PackedVector2Array()
 ## Remote players' voices by peer id (network shifts only).
 var _voices: Dictionary[int, VoiceSpeaker] = {}
 ## Rolling record of the shift for the auto replay.
@@ -319,9 +320,27 @@ func _update_view(delta: float) -> void:
 	var dawn: float = 0.0
 	if house.shift_duration > 0.0:
 		dawn = clampf((1.0 - time_left / house.shift_duration - 0.55) / 0.45, 0.0, 1.0)
+	_dim_lights()
 	var focus: Vector3 = View3D.world(focus_p, focus_lane)
 	diorama.update(delta if delta > 0.0 else 10.0, lit, focus, focus_lane, dawn, _zoom)
 	_van_label.visible = player.item != null
+
+
+## The Mistress (MonsterData.light_kill_radius) dims the lamps of rooms near
+## her and the flashlights of movers near her.
+func _dim_lights() -> void:
+	if _room_centers.is_empty():
+		_room_centers = layout.room_centers()
+	for i: int in _views.size():
+		_views[i].torch_scale = 1.0
+	for ms: MonsterSim in monsters:
+		if not ms.active or ms.data.light_kill_radius <= 0.0:
+			continue
+		for r: int in _room_centers.size():
+			diorama.dim_room(r, ms.light_scale(_room_centers[r], layout.rooms[r].lane))
+		for v: Character3D in _views:
+			if v.mover != null:
+				v.torch_scale = minf(v.torch_scale, ms.light_scale(v.mover.pos, v.mover.lane))
 
 
 ## Adds a mover for one more player (start of a shift or a drop-in) with its view.

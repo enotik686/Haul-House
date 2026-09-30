@@ -13,6 +13,16 @@ const LANE_DEPTH: float = 1.5
 ## behind them along the back wall).
 const WALK_Z: float = 0.15
 
+## The style palette ("haunted dollhouse", see docs/roadmap.md): warm lamps
+## against a cold blue night; loot yellow; red only for danger.
+const NIGHT := Color("1b2340")
+const MOON := Color("8fa8ff")
+const LAMP := Color("ffb866")
+const DAWN := Color("ff9e6b")
+const DAWN_LIGHT := Color("ffe2b0")
+const LOOT := Color("ffe27a")
+const DANGER := Color("ff4a4a")
+
 
 ## Front face of a lane (z of its open side / the wall towards the camera).
 static func lane_front(lane: int) -> float:

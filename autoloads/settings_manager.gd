@@ -11,6 +11,9 @@ var voice_mode: String = "open"
 ## Mic level (RMS) that opens the voice gate in open mode.
 var mic_gate: float = 0.02
 var fullscreen: bool = false
+## Graphics preset: "low" (no volumetric fog, SSAO, dust; small shadows),
+## "medium" or "high". Read by Diorama and the views when a house is built.
+var quality: String = "medium"
 ## Empty = follow the OS locale.
 var locale: String = ""
 
@@ -30,6 +33,7 @@ func load_settings() -> void:
 	voice_mode = cfg.get_value("audio", "voice_mode", voice_mode)
 	mic_gate = cfg.get_value("audio", "mic_gate", mic_gate)
 	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
+	quality = cfg.get_value("video", "quality", quality)
 	locale = cfg.get_value("general", "locale", locale)
 
 
@@ -41,6 +45,7 @@ func save_settings() -> void:
 	cfg.set_value("audio", "voice_mode", voice_mode)
 	cfg.set_value("audio", "mic_gate", mic_gate)
 	cfg.set_value("video", "fullscreen", fullscreen)
+	cfg.set_value("video", "quality", quality)
 	cfg.set_value("general", "locale", locale)
 	var err: Error = cfg.save(SETTINGS_PATH)
 	if err != OK:
@@ -56,4 +61,9 @@ func apply() -> void:
 	if DisplayServer.get_name() != "headless":
 		var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		DisplayServer.window_set_mode(mode)
+		var shadow_size: int = 1024 if quality == "low" else (4096 if quality == "high" else 2048)
+		RenderingServer.directional_shadow_atlas_set_size(shadow_size, quality != "low")
+		var vp: Viewport = get_viewport()
+		vp.positional_shadow_atlas_size = shadow_size * 2
+		vp.msaa_3d = Viewport.MSAA_DISABLED if quality == "low" else Viewport.MSAA_2X
 	EventBus.settings_changed.emit()

@@ -69,6 +69,9 @@ extends Resource
 
 @export_group("Look")
 @export var color: Color = Color(0.1, 0.1, 0.14)
+## Eyes, trick marks and the danger vignette: one colour per monster, so a
+## player knows who is near by the glow alone.
+@export var glow_color: Color = Color(1.0, 0.85, 0.35)
 ## Russian message id: a one-line hint on the monster, shown when it wakes.
 @export var trick_text: String = ""
 

@@ -74,10 +74,15 @@ func _process(delta: float) -> bool:
 
 func _save() -> void:
 	await process_frame
-	var img: Image = root.get_viewport().get_texture().get_image()
-	var path: String = ProjectSettings.globalize_path(_out)
-	img.save_png(path)
-	print("screenshot: ", path)
+	# Headless (no renderer) the tool still runs the scripted scenario: a
+	# window-free smoke test of a scene, just without the picture.
+	if DisplayServer.get_name() == "headless":
+		print("screenshot: headless, scenario ran, no image")
+	else:
+		var img: Image = root.get_viewport().get_texture().get_image()
+		var path: String = ProjectSettings.globalize_path(_out)
+		img.save_png(path)
+		print("screenshot: ", path)
 	if not _clip_out.is_empty() and current_scene != null and current_scene.has_method(&"finish_from_host"):
 		var clip: Dictionary = current_scene.call(&"_replay_clip_now")
 		var f: FileAccess = FileAccess.open(_clip_out, FileAccess.WRITE)

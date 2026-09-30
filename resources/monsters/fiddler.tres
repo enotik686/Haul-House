@@ -22,4 +22,5 @@ charm_resist = 0.35
 charm_play_time = 3.5
 charm_rest_time = 5.0
 color = Color(0.36, 0.08, 0.1, 1)
+glow_color = Color(0.424, 1, 0.604, 1)
 trick_text = "Скрипач слышит голоса. Когда он играет, ноги сами идут к нему — держитесь подальше."

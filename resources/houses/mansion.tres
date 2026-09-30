@@ -26,6 +26,7 @@ id = &"mansion"
 display_name = "Особняк с оранжереей"
 scene = ExtResource("18_e8cr7")
 layout = ExtResource("16_t2idh")
+accent = Color(0.55, 0.12, 0.18, 1)
 monster = ExtResource("2")
 extra_monsters = Array[ExtResource("mds")]([ExtResource("m10"), ExtResource("m11")])
 monster_count = 2

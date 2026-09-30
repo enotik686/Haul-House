@@ -20,6 +20,9 @@ const VEIL: float = 0.9
 const LIGHT_RATE: float = 3.0
 ## Cutaway: front rows fade to this.
 const CUT_FADE: float = 0.88
+## Volumetric fog density in a dark room and a lit one.
+const DARK_FOG: float = 0.25
+const LIT_FOG: float = 0.02
 
 const FLOORS: Dictionary[StringName, String] = {
 	&"planks": "res://assets/textures/old_planks_02_diff.jpg",
@@ -33,10 +36,20 @@ var layout: HouseLayout
 var camera: Camera3D
 var environment: Environment
 var sky_material: ShaderMaterial
+var moon: DirectionalLight3D
+## SettingsManager.quality when the house was built: low / medium / high.
+var quality: String = "medium"
 
 var _lamps: Array[OmniLight3D] = []
 var _veils: Array[MeshInstance3D] = []
 var _veil_mats: Array[StandardMaterial3D] = []
+## Per room: the fog volume (denser while dark) and the dust in the lamp light
+## (null on the low preset).
+var _fogs: Array[FogMaterial] = []
+var _dust: Array[GPUParticles3D] = []
+## Per room light multiplier this frame (Mistress dims lights: dim_room()).
+var _dim: PackedFloat32Array = PackedFloat32Array()
+var _flicker_t: float = 0.0
 ## 0..1 per room: how lit it is now (eases towards lit / dark).
 var _lit: PackedFloat32Array = PackedFloat32Array()
 ## Geometry of each lane that fades while the camera looks deeper (lane -> nodes).
@@ -48,6 +61,7 @@ var _materials: Dictionary[String, Material] = {}
 
 func build(p_layout: HouseLayout) -> void:
 	layout = p_layout
+	quality = SettingsManager.quality
 	_environment()
 	_ground_and_yard()
 	for i: int in layout.rooms.size():
@@ -61,11 +75,22 @@ func build(p_layout: HouseLayout) -> void:
 ## Which rooms have somebody in them this frame (indices into layout.rooms),
 ## where the camera looks, which lane its player is in, how close dawn is.
 func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane: float, dawn: float, zoom: float = 1.0) -> void:
+	_flicker_t += delta
 	for i: int in _lit.size():
 		var want: float = 1.0 if lit_rooms.has(i) else 0.0
 		_lit[i] = move_toward(_lit[i], want, delta * LIGHT_RATE)
 		var k: float = _lit[i]
-		_lamps[i].light_energy = lerpf(0.0, 1.6, k)
+		# A dimmed room flickers: the lamp dips at random before it settles low.
+		var dim: float = _dim[i]
+		if dim < 0.99:
+			dim *= 0.75 + 0.25 * signf(sin(_flicker_t * 23.0 + i * 1.7) + sin(_flicker_t * 7.3 + i))
+		_dim[i] = 1.0
+		_lamps[i].light_energy = lerpf(0.0, 1.6, k) * dim
+		if _fogs[i] != null:
+			# Rows faded by the cutaway lose their haze too, or it would hide the room behind.
+			var cut: float = clampf(_cam_lane - layout.rooms[i].lane, 0.0, 1.0)
+			_fogs[i].density = lerpf(DARK_FOG, LIT_FOG, k) * (1.0 - cut)
+			_dust[i].emitting = k > 0.5
 		_lamps[i].visible = k > 0.01
 		_veil_mats[i].albedo_color.a = VEIL * (1.0 - k)
 		_veils[i].visible = k < 0.99
@@ -78,12 +103,22 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 				(g as GeometryInstance3D).transparency = fade
 	sky_material.set_shader_parameter(&"dawn", dawn)
 	environment.ambient_light_energy = lerpf(0.35, 0.8, dawn)
+	environment.ambient_light_color = View3D.NIGHT.lerp(View3D.MOON, 0.35).lerp(View3D.DAWN_LIGHT, dawn)
+	moon.light_color = View3D.MOON.lerp(View3D.DAWN, dawn)
+	moon.light_energy = lerpf(0.35, 0.9, dawn)
 	# Camera: a little above, looking slightly down into the rooms.
 	_cam_target = _cam_target.lerp(focus, minf(1.0, delta * 5.0)) if _cam_target != Vector3.ZERO else focus
 	var dist: float = 5.6 / zoom
 	var z_shift: float = -_cam_lane * View3D.LANE_DEPTH * 0.85
 	camera.position = _cam_target + Vector3(0.0, 1.3, dist + z_shift)
 	camera.look_at(_cam_target + Vector3(0.0, 0.82, z_shift - 1.0), Vector3.UP)
+
+
+## Called before update(): this room's lamps shine at `scale` this frame
+## (the Mistress's light_kill; values under 1 also flicker).
+func dim_room(room: int, scale: float) -> void:
+	if room >= 0 and room < _dim.size():
+		_dim[room] = minf(_dim[room], scale)
 
 
 func room_lit(room: int) -> float:
@@ -113,26 +148,38 @@ func _environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.35, 0.4, 0.62)
+	environment.ambient_light_color = View3D.NIGHT.lerp(View3D.MOON, 0.35)
 	environment.ambient_light_energy = 0.35
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.tonemap_exposure = 1.1
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.7
 	environment.glow_bloom = 0.08
-	environment.ssao_enabled = true
+	# Only lamps, eyes and windows bloom (HDR over 1), not lit walls.
+	environment.glow_hdr_threshold = 1.0
+	environment.ssao_enabled = quality != "low"
 	environment.ssao_radius = 0.6
 	environment.ssao_intensity = 1.6
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.1, 0.12, 0.25)
+	environment.fog_light_color = View3D.NIGHT
 	environment.fog_density = 0.012
 	environment.fog_sky_affect = 0.0
 	environment.adjustment_enabled = true
 	environment.adjustment_saturation = 1.1
+	# Volumetric fog (Forward+): a thin haze everywhere that catches lamp light,
+	# moon shafts and the flashlight beam; dark rooms get denser (FogVolume).
+	if quality != "low":
+		environment.volumetric_fog_enabled = true
+		environment.volumetric_fog_density = 0.012
+		environment.volumetric_fog_albedo = View3D.MOON.lerp(Color.WHITE, 0.5)
+		environment.volumetric_fog_anisotropy = 0.35
+		environment.volumetric_fog_length = 24.0
+		environment.volumetric_fog_ambient_inject = 0.15
+		environment.volumetric_fog_sky_affect = 0.0
 	we.environment = environment
 	add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color(0.55, 0.62, 0.95)
+	moon = DirectionalLight3D.new()
+	moon.light_color = View3D.MOON
 	moon.light_energy = 0.35
 	moon.rotation_degrees = Vector3(-38.0, -30.0, 0.0)
 	moon.shadow_enabled = true
@@ -234,11 +281,12 @@ func _room(i: int) -> void:
 	# Lamp: a hanging bulb and its light, both off until someone comes in.
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3((x0 + x1) * 0.5, fy + h * 0.78, (zf + zb) * 0.5 + 0.1)
-	lamp.light_color = r.lamp if r.lamp.a > 0.0 else Color(1.0, 0.8, 0.55)
+	lamp.light_color = r.lamp if r.lamp.a > 0.0 else View3D.LAMP
 	lamp.omni_range = maxf(x1 - x0, h) * 0.95
 	lamp.omni_attenuation = 1.2
 	lamp.shadow_enabled = true
 	lamp.light_energy = 0.0
+	lamp.light_volumetric_fog_energy = 0.6
 	group.add_child(lamp)
 	var bulb := MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -251,6 +299,8 @@ func _room(i: int) -> void:
 	View3D.box(group, lamp.position + Vector3(-0.005, 0.03, -0.005), Vector3(lamp.position.x + 0.005, fy + h, lamp.position.z + 0.005), _flat("cord", Color(0.05, 0.05, 0.05)))
 	_lamps.append(lamp)
 	_lit.append(0.0)
+	_dim.append(1.0)
+	_room_air(group, x0, x1, fy, h, zf, zb, lamp.light_color)
 	# The veil over the open side.
 	var veil := MeshInstance3D.new()
 	var qm := QuadMesh.new()
@@ -267,6 +317,69 @@ func _room(i: int) -> void:
 	_veils.append(veil)
 	_veil_mats.append(vm)
 	add_to_lane(r.lane, group)
+
+
+## The air of a room: a fog volume that is thick while the room is dark (the
+## fog of war reads as haze, not a flat black), and dust drifting in the lamp
+## light while someone is inside. Skipped on the low preset.
+func _room_air(group: Node3D, x0: float, x1: float, fy: float, h: float, zf: float, zb: float, lamp_color: Color) -> void:
+	if quality == "low":
+		_fogs.append(null)
+		_dust.append(null)
+		return
+	var centre := Vector3((x0 + x1) * 0.5, fy + h * 0.5, (zf + zb) * 0.5)
+	var size := Vector3(x1 - x0, h, zf - zb)
+	var fog := FogVolume.new()
+	fog.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	fog.size = size
+	fog.position = centre
+	var fm := FogMaterial.new()
+	fm.density = DARK_FOG
+	fm.albedo = View3D.NIGHT
+	fm.edge_fade = 0.2
+	fog.material = fm
+	group.add_child(fog)
+	_fogs.append(fm)
+	var dust := GPUParticles3D.new()
+	dust.amount = 40 if quality == "high" else 20
+	dust.lifetime = 7.0
+	dust.preprocess = 7.0
+	dust.emitting = false
+	dust.position = centre
+	dust.visibility_aabb = AABB(-size * 0.5, size)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = size * Vector3(0.45, 0.4, 0.3)
+	pm.gravity = Vector3(0.0, -0.004, 0.0)
+	pm.direction = Vector3(1.0, 0.3, 0.0)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.005
+	pm.initial_velocity_max = 0.03
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.3
+	pm.turbulence_noise_speed_random = 0.2
+	pm.scale_min = 0.6
+	pm.scale_max = 1.4
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	pm.color_ramp = ramp
+	dust.process_material = pm
+	var speck := QuadMesh.new()
+	speck.size = Vector2(0.012, 0.012)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	sm.vertex_color_use_as_albedo = true
+	sm.albedo_color = Color(lamp_color, 0.5)
+	speck.material = sm
+	dust.draw_pass_1 = speck
+	group.add_child(dust)
+	_dust.append(dust)
 
 
 func _room_behind(r: RoomData) -> bool:
@@ -343,8 +456,11 @@ func _window(group: Node3D, x: float, y: float, z: float) -> void:
 	View3D.box(group, Vector3(x - w * 0.5, y - 0.015, z), Vector3(x + w * 0.5, y + 0.015, z + 0.02), frame)
 	# Moonlight falling in.
 	var spot := SpotLight3D.new()
-	spot.light_color = Color(0.55, 0.65, 1.0)
+	spot.light_color = View3D.MOON
 	spot.light_energy = 0.8
+	# A visible moon shaft in the haze; shadows only on high.
+	spot.light_volumetric_fog_energy = 2.0
+	spot.shadow_enabled = quality == "high"
 	spot.spot_range = 3.0
 	spot.spot_angle = 30.0
 	spot.position = Vector3(x, y + 0.2, z + 0.1)

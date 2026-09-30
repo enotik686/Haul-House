@@ -8,6 +8,8 @@ extends Resource
 @export var scene: PackedScene
 ## The house as data (rooms, lanes, stairs, doors); the scene builds from it.
 @export var layout: HouseLayout
+## The house's own colour (wallpaper tint, title card, the plinth plaque).
+@export var accent: Color = Color(0.85, 0.66, 0.25)
 ## The house's own monster: wakes first and decides how noise is heard.
 @export var monster: MonsterData
 ## More monsters living here, in waking order: each new noise peak wakes the

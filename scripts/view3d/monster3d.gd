@@ -7,8 +7,6 @@ extends Node3D
 ## the first monster's eyes blink from the attic. Its trick shows: notes while
 ## a tune plays, a lean and streaks on a dash, dead still while watched.
 
-const EYE_COLOR := Color(1.0, 0.85, 0.35)
-
 var monster: MonsterSim
 var sleep_point: Vector3 = Vector3.INF
 
@@ -22,6 +20,7 @@ var _lane_z: float = INF
 ## Set by House: the cutaway fades views in rows in front of the camera's.
 var diorama: Diorama
 var _parts: Array[GeometryInstance3D] = []
+var _halo: OmniLight3D
 
 
 func setup(p_monster: MonsterSim, p_sleep: Vector3) -> void:
@@ -46,7 +45,7 @@ func setup(p_monster: MonsterSim, p_sleep: Vector3) -> void:
 		s.radius = 0.032
 		s.height = 0.064
 		e.mesh = s
-		var m := View3D.glow(EYE_COLOR, 4.0)
+		var m := View3D.glow(monster.data.glow_color, 4.0)
 		m.no_depth_test = true
 		m.render_priority = 2
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -58,10 +57,18 @@ func setup(p_monster: MonsterSim, p_sleep: Vector3) -> void:
 	_notes.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_notes.pixel_size = 0.005
 	_notes.font_size = 40
-	_notes.modulate = Color(1.0, 0.8, 0.5)
+	_notes.modulate = monster.data.glow_color
 	_notes.no_depth_test = true
 	_notes.outline_size = 6
 	add_child(_notes)
+	# A faint halo in the monster's colour: who is near shows on the walls.
+	_halo = OmniLight3D.new()
+	_halo.light_color = monster.data.glow_color
+	_halo.omni_range = 1.4
+	_halo.omni_attenuation = 2.0
+	_halo.light_energy = 0.0
+	_halo.position = Vector3(0, 0.8, 0.25)
+	add_child(_halo)
 
 
 func _process(delta: float) -> void:
@@ -75,6 +82,8 @@ func _process(delta: float) -> void:
 	var p: Vector3 = View3D.world(b.pos, b.lane)
 	position = Vector3(p.x, p.y, _lane_z)
 	_body.visible = _alpha > 0.01
+	_halo.light_energy = _alpha * (0.5 + 0.15 * sin(_t * 2.3))
+	_halo.visible = _alpha > 0.01
 	var cut: float = diorama.cut_fade(b.lane) if diorama != null else 0.0
 	for g: GeometryInstance3D in _parts:
 		g.transparency = maxf(1.0 - _alpha, cut)

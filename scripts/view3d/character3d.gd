@@ -22,6 +22,8 @@ var talking: float = 0.0
 var pieces: Dictionary[StringName, CosmeticData] = {}
 ## The outfit as ids (kept for replays).
 var outfit_ids: Dictionary[StringName, StringName] = {}
+## Flashlight strength this frame (1 = full; the Mistress dims it, set by House).
+var torch_scale: float = 1.0
 
 var _body: Node3D
 var _hips: Node3D
@@ -45,6 +47,7 @@ var _lane_z: float = INF
 var diorama: Diorama
 var _geo: Array[GeometryInstance3D] = []
 var _faded: float = -1.0
+var _torch: SpotLight3D
 
 
 func setup(p_mover: MoverState, p_color: Color, p_name: String) -> void:
@@ -115,6 +118,18 @@ func _build() -> void:
 	_pace_label.modulate = Color(1.0, 0.72, 0.28)
 	_bubble_label = _label(0.003, 30)
 	_bubble_label.position = Vector3(0, 1.12, 0)
+	# Flashlight (a tool with light_radius_mul > 1): a beam in the walking
+	# direction, visible in the volumetric haze.
+	_torch = SpotLight3D.new()
+	_torch.light_color = Color(1.0, 0.93, 0.78)
+	_torch.spot_range = 3.2
+	_torch.spot_angle = 22.0
+	_torch.spot_attenuation = 0.8
+	_torch.light_volumetric_fog_energy = 2.5
+	_torch.shadow_enabled = SettingsManager.quality == "high"
+	_torch.position = Vector3(0, 0.42, 0.12)
+	_torch.visible = false
+	add_child(_torch)
 
 
 func _process(delta: float) -> void:
@@ -166,7 +181,20 @@ func _process(delta: float) -> void:
 	var tip: float = deg_to_rad(80.0) * float(mover.face) if mover.stun > 0.0 else 0.0
 	rotation.z = lerp_angle(rotation.z, -tip, minf(1.0, delta * 12.0))
 	_head.rotation.z = sin(_t * 12.0) * 0.3 if mover.stun > 0.0 else 0.0
+	_update_torch(delta)
 	_update_labels()
+
+
+func _update_torch(delta: float) -> void:
+	var has: bool = mover.present and mover.stun <= 0.0 and mover.tool != null and mover.tool.light_radius_mul > 1.0
+	_torch.visible = has
+	if not has:
+		return
+	# Points along the walk (SpotLight3D shines down -z), a little downwards.
+	var yaw: float = -90.0 * float(mover.face)
+	_torch.rotation_degrees.y = lerpf(_torch.rotation_degrees.y, yaw, minf(1.0, delta * 10.0))
+	_torch.rotation_degrees.x = -8.0
+	_torch.light_energy = 2.2 * torch_scale * (0.8 + 0.2 * mover.tool.light_radius_mul)
 
 
 func _update_labels() -> void:

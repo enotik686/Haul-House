@@ -69,7 +69,7 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 - Drop-in: host `NetShift` seats a peer that joins mid-shift (`House.add_seat`), sends it "start" with the seat list; snapshots carry `seats` and per-mover `present`; a leaver drops their item and disappears (`MoverState.present`, skipped by monster and fog).
 - `tools/steam_check.gd`: Steam init + lobby + SteamMultiplayerPeer host + cloud round trip (needs Steam client, windowed). Joining a Steam lobby needs a second Steam account (friend); on one PC test joining with ENet.
 - `tools/net_test.gd`: two-process acceptance test (host + client driven by Bob's brain carry a sofa up the stairs, both log per-frame velocity change of the sofa to `user://net_test_<role>.json`). Run host then client: `godot --headless --path . --max-fps 60 -s res://tools/net_test.gd -- role=host latency=150` and `... role=client latency=150` (add `shot=<png>@9` without --headless for a picture, `dropin=1` for host-starts-alone + client joins mid-shift, `voice=1` for a 440 Hz voice tone from the client with packet/gain stats).
-- `tools/screenshot.gd`: run a scene with scripted input and save a PNG (`godot --path . -s res://tools/screenshot.gd -- scene=res://scenes/house/house.tscn house=res://resources/houses/mansion.tres mode=local out=... time=... press="move_right@0-2;grab@2-2.1" noise=100@3`; an action may have several windows). `tools/model_sizes.gd` prints .glb sizes. `tools/gen_houses.gd` writes the house layouts.
+- `tools/screenshot.gd`: run a scene with scripted input and save a PNG (headless it runs the scenario as a window-free smoke test without the image) (`godot --path . -s res://tools/screenshot.gd -- scene=res://scenes/house/house.tscn house=res://resources/houses/mansion.tres mode=local out=... time=... press="move_right@0-2;grab@2-2.1" noise=100@3`; an action may have several windows). `tools/model_sizes.gd` prints .glb sizes. `tools/gen_houses.gd` writes the house layouts.
 
 ## Running and testing
 
@@ -114,33 +114,33 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 Phases 11-17 in detail (what to build, how, assets, checks, style bible): `docs/roadmap.md`. Read it before starting any of them.
 
 11. **Art pass ("haunted dollhouse"):** cosy toy house outside, dark and tense inside; refs Luigi's Mansion (light, humour), Unpacking (detailed dollhouse), a touch of Little Nightmares (silhouettes).
-    - 11.1 Palette and light: warm lamps vs cold blue moon, one accent colour per house, one glow colour per monster; volumetric fog, dust in the flashlight beam, moon shafts on floors, flicker near the Mistress.
-    - 11.2 Shading: toon ramp + thin outline on characters and loot (loot reads apart from decor); tilt-shift DOF so the house looks like a real miniature; colour grading LUT, light film grain.
-    - 11.3 Characters: stylised rigged CC0 models (Kenney / Quaternius) instead of primitives, animations (walk, carry, trip, drop, scared, wave), outfits fitted on the rig, hair colours, floppy "ragdoll" falls.
-    - 11.4 Breakage: splinters, shards, sofa fluff; damage shown on the model (cracks, missing leg), not only as a percent.
-    - 11.5 Living house: portraits' eyes follow, cobwebs, doors slam by themselves, creaky boards faintly marked, more props per room, plinth plaque with the house name.
+	- 11.1 Palette and light: warm lamps vs cold blue moon, one accent colour per house, one glow colour per monster; volumetric fog, dust in the flashlight beam, moon shafts on floors, flicker near the Mistress.
+	- 11.2 Shading: toon ramp + thin outline on characters and loot (loot reads apart from decor); tilt-shift DOF so the house looks like a real miniature; colour grading LUT, light film grain.
+	- 11.3 Characters: stylised rigged CC0 models (Kenney / Quaternius) instead of primitives, animations (walk, carry, trip, drop, scared, wave), outfits fitted on the rig, hair colours, floppy "ragdoll" falls.
+	- 11.4 Breakage: splinters, shards, sofa fluff; damage shown on the model (cracks, missing leg), not only as a percent.
+	- 11.5 Living house: portraits' eyes follow, cobwebs, doors slam by themselves, creaky boards faintly marked, more props per room, plinth plaque with the house name.
     - 11.6 Diegetic UI: shift clock on the van dashboard, noise as an old VU-meter needle, results as a crumpled client receipt.
 12. **Cinematics and sound:**
     - 12.1 Shift intro (5-7 s, skippable): camera flies around the house, window lights go out one by one, the van pulls up, big title card.
     - 12.2 Dawn outro: camera pulls back, sunrise, the van drives off with the piano sticking out, end theme.
     - 12.3 Event camera: slow-mo on an expensive fall, shake on loud sounds, vignette when a monster is near, a half-second close-up of the monster on a catch.
     - 12.4 Adaptive music by noise: quiet = creaks only, 70+ = bass layer, monster awake = full chase theme; silence as a tool; real recorded/CC0 SFX replacing the synthesized ones.
-    - 12.5 Replay as a sports replay: "REPLAY" titles, the culprit's name, an arrow "he dropped the wardrobe here".
+	- 12.5 Replay as a sports replay: "REPLAY" titles, the culprit's name, an arrow "he dropped the wardrobe here".
 13. **Viral features:** the game must make clips by itself (Lethal Company / R.E.P.O. / Peak / Content Warning formula: proximity voice + clumsy physics + monster + friends).
-    - 13.1 Clip button: one key saves the last 30 s to mp4 in vertical 9:16 for TikTok/Shorts (and 16:9); auto-pick the funniest moment (catch, piano fall).
-    - 13.2 Crew photo at dawn: van, broken furniture, everyone in outfits, score and awards; one-click save/share image.
-    - 13.3 Voice chat upgrade (base proximity voice is done in Phase 7): every monster can hear voices (screaming draws them, per `MonsterData`), room reverb and muffled voice through walls, walkie-talkie tool across rooms, stunned/spectating players still talk, voice in the garage hub, settings: mic device, per-player volume and mute, talk indicator in the HUD; test with a real second account.
-    - 13.4 Emotes: "shh!", point, wave, faint; a quick-wheel on a key/stick.
-    - 13.5 Client reviews: funny star reviews after each shift ("The crew broke my piano ★☆☆☆☆"), shown in results and the garage.
-    - 13.6 Streamer mode (later): Twitch chat votes for an event (lights on, wake the monster).
+	- 13.1 Clip button: one key saves the last 30 s to mp4 in vertical 9:16 for TikTok/Shorts (and 16:9); auto-pick the funniest moment (catch, piano fall).
+	- 13.2 Crew photo at dawn: van, broken furniture, everyone in outfits, score and awards; one-click save/share image.
+	- 13.3 Voice chat upgrade (base proximity voice is done in Phase 7): every monster can hear voices (screaming draws them, per `MonsterData`), room reverb and muffled voice through walls, walkie-talkie tool across rooms, stunned/spectating players still talk, voice in the garage hub, settings: mic device, per-player volume and mute, talk indicator in the HUD; test with a real second account.
+	- 13.4 Emotes: "shh!", point, wave, faint; a quick-wheel on a key/stick.
+	- 13.5 Client reviews: funny star reviews after each shift ("The crew broke my piano ★☆☆☆☆"), shown in results and the garage.
+	- 13.6 Streamer mode (later): Twitch chat votes for an event (lights on, wake the monster).
 14. **Content 2:**
-    - 14.1 Carry tricks: items stuck in doorways (tilt or turn to pass), throw through a window onto a mattress (risk/reward), lower on a rope from a balcony, a cart that rolls away if let go.
-    - 14.2 Items: fridge, bathtub, chandelier, grand piano, cursed doll (expensive, whispers and calls monsters), a cat that runs away.
-    - 14.3 Monsters: Mimic (poses as furniture, you pick him up), Maid (puts items back in place), Ghost child (hides tools).
-    - 14.4 Client orders: "only the antiques", "not a single vase broken", quiet bonus.
-    - 14.5 Seeded houses: a generator over `HouseLayout` (rooms, stairs, doors, props, items) with connectivity checks from the tests.
-    - 14.6 "House of the day": one seed for everyone, Steam leaderboard.
-    - 14.7 Company rating from client reviews unlocks better contracts.
+	- 14.1 Carry tricks: items stuck in doorways (tilt or turn to pass), throw through a window onto a mattress (risk/reward), lower on a rope from a balcony, a cart that rolls away if let go.
+	- 14.2 Items: fridge, bathtub, chandelier, grand piano, cursed doll (expensive, whispers and calls monsters), a cat that runs away.
+	- 14.3 Monsters: Mimic (poses as furniture, you pick him up), Maid (puts items back in place), Ghost child (hides tools).
+	- 14.4 Client orders: "only the antiques", "not a single vase broken", quiet bonus.
+	- 14.5 Seeded houses: a generator over `HouseLayout` (rooms, stairs, doors, props, items) with connectivity checks from the tests.
+	- 14.6 "House of the day": one seed for everyone, Steam leaderboard.
+	- 14.7 Company rating from client reviews unlocks better contracts.
 15. **Demo prep:** play-tests and balance (pace gap, Bob pace, monster tricks), laptop performance (Forward+ vs Mobile, quality presets), Steam invite/join flow with a second account, Steam Deck check, trailer from real in-game clips, capsule art.
 16. **Demo and store page:** demo with one house, wishlist push, Next Fest, price $5-8.
 17. **Early Access:** release and updates.
@@ -162,7 +162,7 @@ Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 - [x] Phase 8: Content
 - [x] Phase 9: Progression
 - [~] Phase 10: Viral polish. Done: awards, synthesized SFX, spectator on stun, dawn sky, 15 s replay + save-to-video. Owner request 2026-09-30 done: pace + carrying in step, noisy jumps, game modes (solo / two on one screen / Steam invites only, friends window, invite popup), gear from the van (1-4 each), 3 monsters with tricks + several per house, outfits (4 slots x 6), 3D diorama with depth rooms and cutaway, 9-14 rooms per house, Kenney + Poly Haven assets and credits. Replay + video render verified with the 3D view (clip keeps names and outfits). Left items moved: balance, Steam second account and laptop performance -> Phase 15; hair colours, props, plinth plaque -> Phase 11.
-- [ ] Phase 11: Art pass (11.1 palette and light, 11.2 shading, 11.3 characters, 11.4 breakage, 11.5 living house, 11.6 diegetic UI)
+- [~] Phase 11: Art pass (11.1 palette and light DONE: View3D palette constants, HouseData.accent, MonsterData.glow_color on eyes/notes/halo light, SettingsManager.quality low/medium/high (shadows, MSAA, SSAO, volumetrics), volumetric haze + a FogVolume per room (dense while dark, cleared by the cutaway), dust in lit rooms, moon shafts, flashlight beam on Character3D, Mistress dims/flickers lamps and torches via Diorama.dim_room; NOT yet seen in a window: take screenshots of the three houses + a flashlight + the Mistress when the owner allows windowed runs; 11.2 shading, 11.3 characters, 11.4 breakage, 11.5 living house, 11.6 diegetic UI)
 - [ ] Phase 12: Cinematics and sound (12.1 intro, 12.2 outro, 12.3 event camera, 12.4 adaptive music, 12.5 replay titles)
 - [ ] Phase 13: Viral features (13.1 clip 9:16, 13.2 crew photo, 13.3 voice upgrade, 13.4 emotes, 13.5 client reviews, 13.6 streamer mode)
 - [ ] Phase 14: Content 2 (14.1 carry tricks, 14.2 items, 14.3 monsters, 14.4 orders, 14.5 seeded houses, 14.6 house of the day, 14.7 company rating)
