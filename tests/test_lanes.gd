@@ -183,3 +183,22 @@ func test_house_furniture_blocks_match_the_rooms() -> void:
 		var y: float = h.layout.floor_y[d.storey]
 		assert_true(not s.blocked(d.x, 0.97, y, d.lane, 6.0), "the doorway at %d is clear to the back wall" % d.x)
 		assert_true(not s.blocked(d.x, 0.0, y, d.lane + 1, 6.0), "and clear behind it at %d" % d.x)
+
+
+## Owner: you could walk out of the house through its left and right walls at
+## the back of a room. The outer wall is open only at the front door / windows.
+func test_outer_walls_are_solid_beside_the_doors() -> void:
+	for path: String in ["res://resources/houses/family_house.tres", "res://resources/houses/collector_attic.tres", "res://resources/houses/mansion.tres"]:
+		var h: HouseData = load(path) as HouseData
+		var s: WalkSurfaces = h.layout.build_surfaces()
+		var x0: float = h.layout.house_x0()
+		var y: float = h.layout.floor_y[0]
+		assert_true(not s.blocked(x0, 0.0, y, 0), "%s: the front door is open" % path)
+		assert_true(s.blocked(x0, 0.6, y, 0), "%s: the wall beside the front door is solid" % path)
+		var sim := CarrySim.new(balance, s)
+		var m: MoverState = sim.add_mover(Vector2(x0 - 60.0, y))
+		m.depth = 0.7
+		m.move = 1.0
+		for i: int in 90:
+			sim.step(DT)
+		assert_true(m.pos.x < x0, "%s: walking in at the back stops at the wall (x %.0f, wall %.0f)" % [path, m.pos.x, x0])

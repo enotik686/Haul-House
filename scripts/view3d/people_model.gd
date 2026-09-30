@@ -73,7 +73,7 @@ static func _kept(mesh_name: String) -> bool:
 	for p: String in TOP_PARTS + BOTTOM_PARTS:
 		if mesh_name.ends_with(p):
 			return true
-	return mesh_name.ends_with(HEAD_PART)
+	return _is_head(mesh_name)
 
 
 ## Hides props, gives the head a toon copy of its material and the clothes a
@@ -89,7 +89,7 @@ static func dress_parts(model: Node3D) -> Dictionary:
 			continue
 		var src: Material = mi.get_active_material(0)
 		var tex: Texture2D = (src as BaseMaterial3D).albedo_texture if src is BaseMaterial3D else null
-		if mesh_name.ends_with(HEAD_PART):
+		if _is_head(mesh_name):
 			var head: StandardMaterial3D = (src.duplicate() as StandardMaterial3D) if src is StandardMaterial3D else StandardMaterial3D.new()
 			View3D.toon(head)
 			mi.material_override = head
@@ -165,7 +165,7 @@ static func spaces(model: Node3D, skel: Skeleton3D, old_head: Vector3, old_r: fl
 	var head_box := AABB()
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
-		if String(mi.name).ends_with(HEAD_PART):
+		if _is_head(String(mi.name)):
 			head_box = mi.get_aabb()
 	var head_rest: Transform3D = skel.get_bone_global_rest(skel.find_bone(HEAD))
 	var torso_rest: Transform3D = skel.get_bone_global_rest(skel.find_bone(TORSO))
@@ -174,3 +174,8 @@ static func spaces(model: Node3D, skel: Skeleton3D, old_head: Vector3, old_r: fl
 	var ts: Vector3 = CHEST_HALF / old_torso_half
 	var torso_in_model := Transform3D(Basis.from_scale(ts), torso_rest.origin + CHEST_OFFSET - old_torso * ts)
 	return {"head": head_rest.affine_inverse() * head_in_model, "torso": torso_rest.affine_inverse() * torso_in_model}
+
+
+## The head mesh; some figures wear it with a hood built in ("Rogue_Head_Hooded").
+static func _is_head(mesh_name: String) -> bool:
+	return mesh_name.ends_with(HEAD_PART) or mesh_name.contains(HEAD_PART + "_")

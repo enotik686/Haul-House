@@ -142,6 +142,8 @@ const PROP_DEPTH_M: float = 1.25
 const SIDE_OPEN: float = 0.5
 ## A staircase fills the back of the room from this depth.
 const STAIR_BAND: float = 0.5
+## Depth an outer-wall door or window reaches (the diorama's 0.42 m half width).
+const OUTER_OPEN: float = 0.3
 ## Under a flight you can walk where it is at least this high (px).
 const HEADROOM: float = 150.0
 ## Walls, railings and the low end of a flight: taller than any jump, lower
@@ -176,6 +178,18 @@ func door_gaps(r: RoomData) -> Array[Vector2]:
 ## staircase.
 func blocks() -> Array[Array]:
 	var out: Array[Array] = []
+	# Openings in the outer walls of the front row (the front door, the back
+	# door, throw windows) are only as wide as the diorama draws them: deeper
+	# in, the wall beside them stops you (else you walked out through it).
+	for storey: int in floor_y.size():
+		var r: Vector2 = row(storey, 0)
+		if r.x > r.y:
+			continue
+		var y: float = floor_y[storey]
+		if storey == 0 or throw_windows.has(storey):
+			out.append([r.x - 10.0, r.x + 10.0, OUTER_OPEN, 2.0, y, 0, WALL_H])
+		if (storey == 0 and not throw_windows_right.is_empty()) or throw_windows_right.has(storey):
+			out.append([r.y - 10.0, r.y + 10.0, OUTER_OPEN, 2.0, y, 0, WALL_H])
 	for r: RoomData in rooms:
 		var y: float = floor_y[r.storey]
 		var gaps: Array[Vector2] = door_gaps(r)

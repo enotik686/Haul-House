@@ -9,6 +9,8 @@ var pieces: Dictionary[StringName, CosmeticData] = {}
 var tint: Color = Color(0.31, 0.63, 1.0)
 var outfit_ids: Dictionary[StringName, StringName] = {}
 var showcase: bool = false
+## Showcase only: turn slowly by itself (the main menu); off = only the player turns it.
+var auto_spin: bool = true
 
 var _figure: Character3D
 var _mover := MoverState.new()
@@ -96,7 +98,7 @@ func _process(delta: float) -> void:
 		_inner.position = Vector3(-_figure.position.x, 0.0, -_figure.position.z)
 	if showcase:
 		# Standing; spins slowly unless it was just dragged.
-		if _t - _drag_time > 2.0:
+		if auto_spin and _t - _drag_time > 2.0:
 			_spin += delta * 0.35
 		_pivot.rotation.y = _spin
 		_mover.vel = Vector2.ZERO

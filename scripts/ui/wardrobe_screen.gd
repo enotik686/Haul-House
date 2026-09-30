@@ -26,18 +26,28 @@ var _done: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	_company = SaveManager.company()
+	# Its own screen: the night backdrop over whatever was behind, darkened.
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sky := ShaderMaterial.new()
+	sky.shader = load("res://assets/shaders/menu_background.gdshader")
+	bg.material = sky
+	bg.resized.connect(func() -> void: sky.set_shader_parameter("aspect", bg.size.x / maxf(bg.size.y, 1.0)))
+	add_child(bg)
 	var dim := ColorRect.new()
-	dim.color = Color(UiTheme.CARD_DEEP, 0.5)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var blur := ShaderMaterial.new()
-	blur.shader = load("res://assets/shaders/backdrop_blur.gdshader")
-	dim.material = blur
+	dim.color = Color(UiTheme.CARD_DEEP, 0.45)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
+	# The glass panels blur a fresh copy of this backdrop, not the screen behind.
+	var copy := BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(copy)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 28)
 	add_child(margin)
@@ -67,6 +77,7 @@ func _ready() -> void:
 	left.add_child(lcol)
 	_mirror = OutfitPreview.new()
 	_mirror.showcase = true
+	_mirror.auto_spin = false
 	_mirror.custom_minimum_size = Vector2(300, 340)
 	_mirror.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lcol.add_child(_mirror)
