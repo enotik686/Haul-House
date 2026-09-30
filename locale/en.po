@@ -1162,3 +1162,9 @@ msgstr "Nothing in the house wakes up."
 
 msgid "Всё до последней коробки."
 msgstr "Everything, down to the last box."
+
+msgid "Случайный адрес"
+msgstr "Random address"
+
+msgid "Другой адрес"
+msgstr "Another address"

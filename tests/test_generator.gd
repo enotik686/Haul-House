@@ -1,0 +1,32 @@
+extends TestCase
+## Seeded houses: many seeds make valid houses (8-15 rooms, every item, room
+## and the van reachable), and one seed always makes the same house.
+
+var theme: ThemeData = load("res://resources/themes/old_town.tres") as ThemeData
+
+
+func test_many_seeds_make_playable_houses() -> void:
+	var failed: Array[int] = []
+	for seed: int in 200:
+		var h: HouseData = HouseGenerator.house(seed * 7919 + 13, theme)
+		if h.layout == null or not HouseGenerator.valid(h.layout, h.item_positions, h.item_lanes):
+			failed.append(seed)
+			continue
+		assert_true(h.items.size() >= 5, "seed %d: enough loot" % seed)
+		assert_eq(h.item_positions.size(), h.items.size())
+		assert_true(h.monster != null, "seed %d: something lives there" % seed)
+	assert_eq(failed.size(), 0, "every seed made a house (failed: %s)" % [failed])
+
+
+func test_same_seed_same_house() -> void:
+	var a: HouseData = HouseGenerator.house(12345, theme)
+	var b: HouseData = HouseGenerator.house(12345, theme)
+	assert_eq(a.layout.rooms.size(), b.layout.rooms.size())
+	for i: int in a.layout.rooms.size():
+		assert_eq(a.layout.rooms[i].name, b.layout.rooms[i].name)
+		assert_near(a.layout.rooms[i].x0, b.layout.rooms[i].x0, 0.001)
+	assert_eq(a.item_positions, b.item_positions)
+	assert_eq(a.monster, b.monster)
+	assert_eq(a.display_name, b.display_name)
+	var c: HouseData = HouseGenerator.house(54321, theme)
+	assert_true(c.item_positions != a.item_positions or c.layout.rooms.size() != a.layout.rooms.size(), "another seed, another house")

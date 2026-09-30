@@ -26,9 +26,11 @@ func rent_due() -> int:
 func record_shift(r: ShiftResult) -> Dictionary:
 	save.money += r.money
 	save.money += r.order_bonus
+	# Random addresses keep no records (there are too many of them).
+	var ranked: bool = not String(r.house_id).begins_with("gen_")
 	var best: int = save.best_scores.get(r.house_id, 0)
-	r.new_best = r.money > best and r.money > 0
-	if r.money > best:
+	r.new_best = r.money > best and r.money > 0 and ranked
+	if r.money > best and ranked:
 		save.best_scores[r.house_id] = r.money
 	save.week_earnings += r.money + r.order_bonus
 	save.shift_in_week += 1

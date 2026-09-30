@@ -41,51 +41,46 @@ check it. The owner's concept doc still wins on any conflict.
   - For online changes, run `tools/net_test.gd` at latency=150.
   - Commit and push per sub-phase, and update Progress in CLAUDE.md.
 
-## Style bible: "haunted dollhouse"
+## Style bible: "cartoon suburbia at night" (owner request 2026-09-30)
 
-**Idea:** from outside, the house is a warm, cosy toy on a wooden plinth; inside,
-the rooms are dark and tense. The humour comes from clumsy movers and physics,
-the fear from sound and darkness.
+**Idea:** closer to *Neighbors: Suburban Warfare*: a bright, saturated,
+exaggerated cartoon of a 1950s-60s American suburb (mid-century design:
+pastel clapboard houses, white picket fences, trimmed lawns, googie
+signs, starbursts, boomerang shapes). The house still stands on a toy plinth
+cut open towards the camera. Night is a saturated indigo, never black; the
+fear comes from sound, glowing eyes and silhouettes, the fun from clumsy
+movers. Never gore, never gritty horror.
 
 References:
-- Luigi's Mansion 3: warm light, cartoon fear, comic monsters.
-- Unpacking and Tiny Glade: a detailed miniature you want to look at.
-- A touch of Little Nightmares: big silhouettes and shadows on walls.
+- Neighbors: Suburban Warfare: the main one (colours, shapes, mid-century).
+- Fortnite / Overwatch cartoon night: readable, colourful darkness.
+- Luigi's Mansion 3: comic monsters, warm light in rooms.
 
-Never gore, never realistic horror: the game must stay streamable and funny.
-
-**Palette** (keep these as constants in `View3D`, or as a `StyleData` Resource):
+**Palette** (constants in `View3D`):
 
 | Role | Colour | Where |
 |---|---|---|
-| Night ambient | `#1B2340` | environment ambient, unlit rooms |
-| Moonlight | `#8FA8FF` | window light, yard directional |
-| Lamp (warm, ~2700K) | `#FFB866` | room lamps, lit windows |
-| Dawn | `#FF9E6B` -> `#FFE2B0` | sky and sun at the end of the shift |
-| Loot highlight | `#FFE27A` | outline and shimmer of items to carry |
-| Danger | `#FF4A4A` | noise ring at 80+, catch flash |
+| Night ambient | `#2B3A7A` | ambient, unlit rooms (dimmed, still readable: VEIL 0.72) |
+| Moonlight | `#A8C8FF` | window light, yard |
+| Lamp | `#FFC75A` | room lamps, lit windows |
+| Dawn | `#FF8F6B` -> `#FFE6B8` | sky and sun at the end |
+| Loot | `#FFE14D` | outline and shimmer of items to carry |
+| Danger | `#FF4F5E` | noise ring at 80+, catch flash |
+| Pastels | mint `#9EE6C0`, coral `#FF8A7A`, sky `#8CC8FF`, butter `#FFD966`, lilac `#C9A8FF`, salmon `#FFB09E`, teal `#3CC8C0` | facades, doors, fences, UI (`View3D.PASTELS`) |
 
-**Accents:**
-- Each house has one: family house mustard + teal, collector attic dusty
-  green + sepia, mansion burgundy + gold. Add `HouseData.accent` and use it
-  for wallpaper tints, the title card and the plaque.
-- Each monster has a glow colour in `MonsterData.color`, applied to its eyes,
-  its trick marks and its vignette tint: Shadow violet `#8A5CFF`, Fiddler
-  green `#6CFF9A`, Mistress icy `#BFF4FF`. A player should know which monster
-  is near by the colour alone.
+**Accents:** each house one pastel facade + a contrasting roof (family: mint +
+tomato, attic: butter + teal, mansion: salmon + navy); each monster one glow
+colour (`MonsterData.glow_color`).
 
-**Shapes:**
-- Chunky, rounded, slightly oversized props, like Kenney style.
-- Characters are 1.3-1.5 heads tall "toy" proportions with big hands (they
-  carry things).
+**Shapes and shading:**
+- Chunky, rounded, exaggerated props; slightly oversized hands and heads.
+- Thick ink outline (`View3D.INK_WIDTH` 0.02) on players, loot and monsters;
+  hard toon ramp; saturation 1.35; little grain (0.015), soft SSAO.
 - No thin details that shimmer at a distance.
+- UI: mid-century signage (rounded panels, starbursts, bold display font).
 
-**Readability, in priority order:**
-1. players (outline in the player colour);
-2. loot to carry (yellow outline and shimmer);
-3. monsters (glowing eyes, seen through the dark);
-4. doors and stairs;
-5. decor, which is always lower in contrast.
+**Readability, in priority order:** players, loot, monsters, doors and
+stairs, decor (always lower in contrast).
 
 ---
 

@@ -87,8 +87,8 @@ func _place(house_path: String, l: HouseLayout, layout_path: String, spots: Arra
 func _family() -> void:
 	var l := HouseLayout.new()
 	l.floor_y = PackedFloat32Array([0.0, -280.0])
-	l.facade_color = Color(0.55, 0.45, 0.38)
-	l.roof_color = Color(0.3, 0.2, 0.2)
+	l.facade_color = Color(0.62, 0.9, 0.75)
+	l.roof_color = Color(0.85, 0.35, 0.3)
 	l.yard_props = PackedStringArray(["tree_oak_dark@-900", "plant_bushLarge@-160", "fence_simple@-1250", "grass_large@-700", "tree_simple_dark@1560", "plant_bush@1480"])
 	# A window upstairs on the far side (and a back door below, to come back in).
 	l.throw_windows_right = PackedInt32Array([1])
@@ -125,8 +125,8 @@ func _attic() -> void:
 	var l := HouseLayout.new()
 	l.floor_y = PackedFloat32Array([0.0, -250.0, -470.0])
 	l.top_height = 200.0
-	l.facade_color = Color(0.4, 0.37, 0.42)
-	l.roof_color = Color(0.2, 0.18, 0.24)
+	l.facade_color = Color(1.0, 0.85, 0.4)
+	l.roof_color = Color(0.24, 0.62, 0.6)
 	l.yard_props = PackedStringArray(["tree_pineTallA@-1000", "rock_largeA@-700", "stump_old@-260", "tree_thin_dark@1250", "mushroom_tanGroup@-420"])
 	# A window in the attic's outer wall: three storeys down to the yard.
 	l.throw_windows = PackedInt32Array([2])
@@ -160,8 +160,8 @@ func _mansion() -> void:
 	var l := HouseLayout.new()
 	l.floor_y = PackedFloat32Array([0.0, -280.0, -540.0])
 	l.top_height = 240.0
-	l.facade_color = Color(0.5, 0.47, 0.44)
-	l.roof_color = Color(0.18, 0.2, 0.26)
+	l.facade_color = Color(1.0, 0.69, 0.62)
+	l.roof_color = Color(0.3, 0.33, 0.6)
 	l.van_gap = 480.0
 	l.yard_props = PackedStringArray(["tree_fat_darkh@-1100", "tree_pineRoundA@-820", "fence_planks@-300", "flower_purpleA@-200", "flower_redA@-230", "tree_default_dark@2150", "plant_bushLarge@2080"])
 	# A window in the loft's outer wall, three storeys up.

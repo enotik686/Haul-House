@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 		_outline_on = want_outline
 		if _outlined.is_empty():
 			_outlined = View3D.outline_targets(_body, 0.05, true)
-		View3D.set_outline(_outlined, View3D.outline(monster.data.glow_color, 0.012, 1.6) if want_outline else null)
+		View3D.set_outline(_outlined, View3D.outline(monster.data.glow_color, View3D.INK_WIDTH, 1.6) if want_outline else null)
 	if _disguise != null:
 		_disguise.visible = monster.disguised and not monster.active
 		_disguise.scale = Vector3(1.0, 1.0 + 0.025 * sin(_t * 1.3), 1.0)

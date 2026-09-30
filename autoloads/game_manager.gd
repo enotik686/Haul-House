@@ -79,7 +79,7 @@ func start_net_shift(house: HouseData) -> void:
 	van_tool_ids = PackedStringArray()
 	for t: ToolData in SaveManager.company().van_tools():
 		van_tool_ids.append(String(t.id))
-	NetService.send(0, &"start", {"house": house.resource_path, "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size(), "order": String(selected_order.id) if selected_order != null else ""}, true)
+	NetService.send(0, &"start", {"house": HouseGenerator.ref(house), "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size(), "order": String(selected_order.id) if selected_order != null else ""}, true)
 	start_shift(house)
 
 
@@ -143,7 +143,9 @@ func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
 		shift_monsters = data.get("monsters", 1)
 		skip_intro = data.get("dropin", false)
 		selected_order = catalog.order_by_id(StringName(data.get("order", "")))
-		start_shift(load(data["house"]) as HouseData)
+		var h: HouseData = HouseGenerator.from_ref(data["house"])
+		if h != null:
+			start_shift(h)
 	elif kind == &"hub" and not NetService.is_host():
 		go_to_garage()
 

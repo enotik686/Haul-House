@@ -12,7 +12,6 @@
 [ext_resource type="Resource" path="res://resources/monsters/fiddler.tres" id="m10"]
 [ext_resource type="Resource" path="res://resources/items/mattress.tres" id="mat"]
 [ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="mds"]
-
 [ext_resource type="Resource" path="res://resources/monsters/ghost_child.tres" id="mon_ghost_child"]
 
 [resource]

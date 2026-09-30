@@ -18,7 +18,8 @@ const DOOR_H: float = 1.3
 ## A back-wall door stands open this far (radians, into the room behind).
 const DOOR_OPEN: float = 1.75
 ## How dark an empty room's veil is, and how fast rooms light up / go dark.
-const VEIL: float = 0.9
+## Unlit rooms: dimmed, but the cartoon night still reads (was 0.9).
+const VEIL: float = 0.72
 const LIGHT_RATE: float = 3.0
 ## Cutaway: front rows fade to this.
 const CUT_FADE: float = 0.88
@@ -118,7 +119,7 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 			if is_instance_valid(g):
 				(g as GeometryInstance3D).transparency = fade
 	sky_material.set_shader_parameter(&"dawn", dawn)
-	environment.ambient_light_energy = lerpf(0.35, 0.8, dawn)
+	environment.ambient_light_energy = lerpf(0.6, 1.0, dawn)
 	environment.ambient_light_color = View3D.NIGHT.lerp(View3D.MOON, 0.35).lerp(View3D.DAWN_LIGHT, dawn)
 	moon.light_color = View3D.MOON.lerp(View3D.DAWN, dawn)
 	moon.light_energy = lerpf(0.35, 0.9, dawn)
@@ -167,7 +168,7 @@ func _apply_settings() -> void:
 	var tilt: bool = SettingsManager.tilt_shift and not low
 	_cam_attr.dof_blur_far_enabled = tilt
 	_cam_attr.dof_blur_near_enabled = tilt
-	screen_fx.set_shader_parameter(&"grain", 0.035 if SettingsManager.film_grain else 0.0)
+	screen_fx.set_shader_parameter(&"grain", 0.015 if SettingsManager.film_grain else 0.0)
 
 
 ## The overlay between the 3D view and the HUD (layer 10).
@@ -212,7 +213,7 @@ func _environment() -> void:
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = View3D.NIGHT.lerp(View3D.MOON, 0.35)
-	environment.ambient_light_energy = 0.35
+	environment.ambient_light_energy = 0.6
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.tonemap_exposure = 1.1
 	environment.glow_enabled = true
@@ -222,13 +223,14 @@ func _environment() -> void:
 	environment.glow_hdr_threshold = 1.0
 	environment.ssao_enabled = quality != "low"
 	environment.ssao_radius = 0.6
-	environment.ssao_intensity = 1.6
+	environment.ssao_intensity = 1.0
 	environment.fog_enabled = true
 	environment.fog_light_color = View3D.NIGHT
-	environment.fog_density = 0.012
+	environment.fog_density = 0.006
 	environment.fog_sky_affect = 0.0
 	environment.adjustment_enabled = true
-	environment.adjustment_saturation = 1.1
+	# Candy colours: the cartoon look wants saturation, not grit.
+	environment.adjustment_saturation = 1.35
 	# Colour grading LUT (per channel): cool blue shadows, warm highlights.
 	_grade = Gradient.new()
 	var lut := GradientTexture1D.new()
@@ -240,7 +242,7 @@ func _environment() -> void:
 	# moon shafts and the flashlight beam; dark rooms get denser (FogVolume).
 	if quality != "low":
 		environment.volumetric_fog_enabled = true
-		environment.volumetric_fog_density = 0.012
+		environment.volumetric_fog_density = 0.007
 		environment.volumetric_fog_albedo = View3D.MOON.lerp(Color.WHITE, 0.5)
 		environment.volumetric_fog_anisotropy = 0.35
 		environment.volumetric_fog_length = 24.0
@@ -250,10 +252,29 @@ func _environment() -> void:
 	add_child(we)
 	moon = DirectionalLight3D.new()
 	moon.light_color = View3D.MOON
-	moon.light_energy = 0.35
+	moon.light_energy = 0.55
 	moon.rotation_degrees = Vector3(-38.0, -30.0, 0.0)
 	moon.shadow_enabled = true
 	add_child(moon)
+
+
+## A white picket fence along the front of the lot (the suburban look), with a
+## gap for the path to the van and none in front of the house itself.
+func _picket_fence(x0: float, x1: float, y: float) -> void:
+	var paint := View3D.toon(View3D.mat(Color(0.96, 0.95, 0.9)))
+	var gap0: float = View3D.m(layout.van_x() - 150.0) - 0.1
+	var gap1: float = View3D.m(layout.house_x1()) + 0.3
+	var house0: float = View3D.m(layout.house_x0()) - 0.3
+	var spans: Array[Vector2] = [Vector2(x0 + 0.3, gap0), Vector2(gap0 + 1.6, house0), Vector2(gap1, x1 - 0.3)]
+	for span: Vector2 in spans:
+		if span.y - span.x < 0.4:
+			continue
+		var x: float = span.x
+		while x < span.y:
+			View3D.box(self, Vector3(x, y, 0.22), Vector3(x + 0.07, y + 0.36, 0.26), paint)
+			x += 0.2
+		View3D.box(self, Vector3(span.x, y + 0.2, 0.2), Vector3(span.y, y + 0.25, 0.22), paint)
+		View3D.box(self, Vector3(span.x, y + 0.08, 0.2), Vector3(span.y, y + 0.12, 0.22), paint)
 
 
 func _ground_and_yard() -> void:
@@ -261,7 +282,8 @@ func _ground_and_yard() -> void:
 	var x1: float = View3D.m(layout.house_x1() + 1200.0)
 	var back: float = View3D.lane_back(layout.lanes() - 1) - 6.0
 	var y: float = -View3D.m(layout.floor_y[0])
-	var grass := View3D.mat(Color(0.14, 0.2, 0.13))
+	# A trimmed suburban lawn, bright even at night.
+	var grass := View3D.mat(Color(0.22, 0.5, 0.2))
 	# The diorama plinth: the house stands on a dark wooden stage whose front
 	# edge shows the cut through the ground, like a model on a table.
 	var plinth := View3D.mat(Color(0.2, 0.13, 0.1), 0.6)
@@ -271,8 +293,9 @@ func _ground_and_yard() -> void:
 	View3D.box(self, Vector3(x0, y - 0.05, 0.36), Vector3(x1, y + 0.01, 0.44), View3D.mat(Color(0.55, 0.42, 0.25), 0.4))
 	View3D.box(self, Vector3(x0, y - 0.3, back), Vector3(x1, y - 0.005, 0.3), grass)
 	# A stone path from the van to the front door.
-	var path := View3D.mat(Color(0.3, 0.3, 0.32))
+	var path := View3D.mat(Color(0.62, 0.58, 0.54))
 	View3D.box(self, Vector3(View3D.m(layout.van_x() - 150.0), y - 0.004, -1.1), Vector3(View3D.m(layout.house_x0()), y + 0.002, -0.2), path)
+	_picket_fence(x0, x1, y)
 	for spec: String in layout.yard_props:
 		var parts: PackedStringArray = spec.split("@")
 		var x: float = float(parts[1])

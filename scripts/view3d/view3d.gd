@@ -13,15 +13,22 @@ const LANE_DEPTH: float = 1.5
 ## behind them along the back wall).
 const WALK_Z: float = 0.15
 
-## The style palette ("haunted dollhouse", see docs/roadmap.md): warm lamps
-## against a cold blue night; loot yellow; red only for danger.
-const NIGHT := Color("1b2340")
-const MOON := Color("8fa8ff")
-const LAMP := Color("ffb866")
-const DAWN := Color("ff9e6b")
-const DAWN_LIGHT := Color("ffe2b0")
-const LOOT := Color("ffe27a")
-const DANGER := Color("ff4a4a")
+## The style palette ("cartoon suburbia at night", see docs/roadmap.md): a
+## bright mid-century cartoon (Neighbors: Suburban Warfare) where night is a
+## saturated indigo, never black; candy-coloured lamps; loot yellow; red only
+## for danger.
+const NIGHT := Color("2b3a7a")
+const MOON := Color("a8c8ff")
+const LAMP := Color("ffc75a")
+const DAWN := Color("ff8f6b")
+const DAWN_LIGHT := Color("ffe6b8")
+const LOOT := Color("ffe14d")
+const DANGER := Color("ff4f5e")
+## Mid-century pastels for facades, doors, fences and UI: mint, coral, sky,
+## butter, lilac, salmon, teal.
+const PASTELS: Array[Color] = [Color("9ee6c0"), Color("ff8a7a"), Color("8cc8ff"), Color("ffd966"), Color("c9a8ff"), Color("ffb09e"), Color("3cc8c0")]
+## Thick cartoon ink lines (was 0.012 in the dollhouse look).
+const INK_WIDTH: float = 0.02
 
 
 ## Front face of a lane (z of its open side / the wall towards the camera).
@@ -86,7 +93,7 @@ static var _outlines: Dictionary[String, ShaderMaterial] = {}
 
 
 ## The shared outline material for a colour and width (see outline.gdshader).
-static func outline(c: Color, width: float = 0.012, energy: float = 1.0) -> ShaderMaterial:
+static func outline(c: Color, width: float = INK_WIDTH, energy: float = 1.0) -> ShaderMaterial:
 	var key: String = "%s/%.4f/%.2f" % [c.to_html(), width, energy]
 	if not _outlines.has(key):
 		var m := ShaderMaterial.new()

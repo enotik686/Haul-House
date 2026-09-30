@@ -32,6 +32,9 @@ func _ready() -> void:
 	if _clip.is_empty():
 		_clip = GameManager.last_replay
 	var data: HouseData = GameManager.catalog.house_by_id(StringName(_clip.get("house", "")))
+	if data == null:
+		# A generated house is rebuilt from its seed.
+		data = HouseGenerator.from_ref(_clip.get("house_ref", ""))
 	if data == null or data.scene == null or Replay.duration(_clip) <= 0.0:
 		GameManager.go_to_menu()
 		return

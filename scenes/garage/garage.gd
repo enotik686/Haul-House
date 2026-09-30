@@ -59,13 +59,27 @@ func _rebuild() -> void:
 			text += "   " + tr("(с недели %d)") % h.min_week
 		pick.add_item(text)
 		pick.set_item_disabled(i, not _company.house_unlocked(h))
-	if not _company.house_unlocked(GameManager.selected_house):
+	# The last line: a random address (HouseGenerator, a new seed each pick).
+	var random_i: int = catalog.houses.size()
+	pick.add_item(tr("Случайный адрес"))
+	var generated: bool = GameManager.selected_house.generated_seed >= 0
+	if not generated and not _company.house_unlocked(GameManager.selected_house):
 		GameManager.selected_house = catalog.houses[0]
-	pick.select(catalog.houses.find(GameManager.selected_house))
+	pick.select(random_i if generated else catalog.houses.find(GameManager.selected_house))
 	pick.item_selected.connect(func(i: int) -> void:
-		GameManager.selected_house = catalog.houses[i]
+		GameManager.selected_house = _random_house() if i == random_i else catalog.houses[i]
 		_rebuild())
 	_col.add_child(pick)
+	if generated:
+		var row := HBoxContainer.new()
+		row.add_child(_label(tr(GameManager.selected_house.display_name), 13, COL_INK, false))
+		var again := Button.new()
+		again.text = tr("Другой адрес")
+		again.pressed.connect(func() -> void:
+			GameManager.selected_house = _random_house()
+			_rebuild())
+		row.add_child(again)
+		_col.add_child(row)
 	if not GameManager.selected_house.rule_text.is_empty():
 		_col.add_child(_label(tr(GameManager.selected_house.rule_text), 13, COL_MUTE, false))
 	_job_board(save)
@@ -295,3 +309,8 @@ func _build_wardrobe() -> void:
 			b.pressed.connect(func() -> void: _do(_company.buy_or_wear(c, second)))
 			flow.add_child(b)
 		slots.add_child(flow)
+
+
+## A new random address from the default neighbourhood.
+func _random_house() -> HouseData:
+	return HouseGenerator.house(randi() % 1000000, load(HouseGenerator.DEFAULT_THEME) as ThemeData)

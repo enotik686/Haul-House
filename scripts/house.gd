@@ -511,6 +511,7 @@ func _sfx(sound: StringName, at: Vector2, volume_db: float = 0.0, lane: int = 0)
 ## The current record as a clip, with who is who (colors, local player).
 func _replay_clip_now() -> Dictionary:
 	var c: Dictionary = recorder.clip(house.id)
+	c["house_ref"] = HouseGenerator.ref(house)
 	var colors: Array[String] = []
 	var outfits: Array[String] = []
 	var views: Array[Character3D] = _views.duplicate()
