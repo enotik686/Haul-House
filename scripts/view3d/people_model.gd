@@ -53,6 +53,7 @@ const CHEST_HALF := Vector3(0.38, 0.4, 0.3)
 const CHEST_OFFSET := Vector3(0.0, 0.2, 0.0)
 
 const CLOTH: Shader = preload("res://assets/shaders/kaykit_cloth.gdshader")
+const HEAD_SHADER: Shader = preload("res://assets/shaders/kaykit_head.gdshader")
 
 
 static func instantiate(look: String) -> Node3D:
@@ -81,6 +82,7 @@ static func _kept(mesh_name: String) -> bool:
 static func dress_parts(model: Node3D) -> Dictionary:
 	var top: Array[ShaderMaterial] = []
 	var bottom: Array[ShaderMaterial] = []
+	var heads: Array[ShaderMaterial] = []
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
 		var mesh_name: String = String(mi.name)
@@ -90,9 +92,12 @@ static func dress_parts(model: Node3D) -> Dictionary:
 		var src: Material = mi.get_active_material(0)
 		var tex: Texture2D = (src as BaseMaterial3D).albedo_texture if src is BaseMaterial3D else null
 		if _is_head(mesh_name):
-			var head: StandardMaterial3D = (src.duplicate() as StandardMaterial3D) if src is StandardMaterial3D else StandardMaterial3D.new()
-			View3D.toon(head)
+			# Own hair colour and skin tone per look (tint_head).
+			var head := ShaderMaterial.new()
+			head.shader = HEAD_SHADER
+			head.set_shader_parameter(&"albedo_tex", tex)
 			mi.material_override = head
+			heads.append(head)
 			continue
 		var m := ShaderMaterial.new()
 		m.shader = CLOTH
@@ -103,8 +108,15 @@ static func dress_parts(model: Node3D) -> Dictionary:
 			if mesh_name.ends_with(p):
 				is_top = true
 		(top if is_top else bottom).append(m)
-	return {"top": top, "bottom": bottom}
+	return {"top": top, "bottom": bottom, "head": heads}
 
+
+
+## The look's hair colour and skin tone (CosmeticData color / color2 of a look).
+static func tint_head(parts: Dictionary, hair: Color, skin: Color) -> void:
+	for m: ShaderMaterial in parts.get("head", []):
+		m.set_shader_parameter(&"hair", hair)
+		m.set_shader_parameter(&"skin", skin)
 
 ## The shirt and sleeves in the top colour, the trousers in the bottom's.
 static func recolor(parts: Dictionary, top: Color, _top2: Color, bottom: Color, _bottom2: Color) -> void:

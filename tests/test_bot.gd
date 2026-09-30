@@ -15,6 +15,8 @@ func _world(player_at: Vector2, bob_at: Vector2) -> Dictionary:
 	s.add_floor(Vector2(650, -280), Vector2(1600, -280))
 	s.add_wall(-700, -2000, 2000)
 	s.add_wall(1600, -2000, 2000)
+	# The railing along the stairwell upstairs (HouseLayout.blocks).
+	s.add_block(300, 650, -2.0, HouseLayout.STAIR_BAND - 0.12, -280, 0, HouseLayout.WALL_H)
 	var sim := CarrySim.new(balance, s)
 	sim.respawn_point = Vector2(-200, 0)
 	sim.fall_limit_y = 600.0
@@ -89,6 +91,10 @@ func test_carry_down_the_stairs() -> void:
 	_player_grabs(w, it, 0)
 	_run(w, 8.0)
 	assert_eq(it.holder_count(), 2, "Bob joined upstairs")
+	# Walk in to the stairwell first (the railing stops you at the front).
+	p.climb = true
+	_run(w, 2.0)
+	p.climb = false
 	p.move = -1.0
 	var events: Array[Dictionary] = _run(w, 14.0)
 	assert_true(not _has(events, &"grip_broken"), "no tearing down the stairs")
@@ -96,6 +102,28 @@ func test_carry_down_the_stairs() -> void:
 	assert_near(p.pos.y, 0.0, 0.01, "player downstairs")
 	assert_true(it.center.y > -120.0, "sofa came down, y=%f" % it.center.y)
 
+
+## Owner: carrying down, Bob stayed at the front edge upstairs and never went
+## to the stairs. At the top he walks in past the railing and follows.
+func test_bob_follows_down_the_stairs_from_the_top() -> void:
+	var w: Dictionary = _world(Vector2(760, -280), Vector2(1100, -280))
+	var sim: CarrySim = w["sim"]
+	var p: MoverState = w["player"]
+	var body: MoverState = w["body"]
+	var it: ItemState = sim.add_item(sofa, Vector2(860, -280))
+	_player_grabs(w, it, 0)
+	_run(w, 8.0)
+	assert_eq(it.holder_count(), 2, "Bob joined upstairs")
+	# The player walks in to the flight and down it.
+	p.climb = true
+	_run(w, 2.0)
+	p.climb = false
+	p.move = -1.0
+	var events: Array[Dictionary] = _run(w, 16.0)
+	assert_true(not _has(events, &"grip_broken"), "no tearing down the stairs")
+	assert_eq(it.holder_count(), 2, "still carried together")
+	assert_true(p.pos.y > -5.0, "player downstairs, y=%f" % p.pos.y)
+	assert_true(body.pos.y > -140.0, "Bob came down the flight too, y=%f depth %.2f" % [body.pos.y, body.depth])
 
 func test_carry_up_the_stairs() -> void:
 	var w: Dictionary = _world(Vector2(100, 0), Vector2(-300, 0))

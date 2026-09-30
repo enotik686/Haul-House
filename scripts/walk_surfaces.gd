@@ -191,6 +191,18 @@ func stairs_foot_near(feet: Vector2, radius: float, lane: int = 0) -> Variant:
 	return null
 
 
+
+## The top end of a flight within `radius` of `feet` (or null).
+func stairs_top_near(feet: Vector2, radius: float, lane: int = 0) -> Variant:
+	for i: int in _stairs.size():
+		if _stairs_lanes[i] != lane:
+			continue
+		var seg: PackedVector2Array = _stairs[i]
+		var top: Vector2 = seg[0] if seg[0].y < seg[1].y else seg[1]
+		if feet.distance_to(top) <= radius:
+			return top
+	return null
+
 ## Returns `x` pushed out of every wall whose span contains `feet_y`.
 ## `prev_x` tells which side the body came from.
 func clamp_x(prev_x: float, x: float, feet_y: float, margin: float, lane: int = 0) -> float:

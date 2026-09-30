@@ -51,3 +51,56 @@ func test_bob_reaches_every_room() -> void:
 			if not reached and player.grounded:
 				stuck.append("%s/%s x%d: Bob at %s lane %d" % [h.id, l.rooms[r].name, spot.x, body.pos.round(), body.lane])
 	assert_eq(stuck.size(), 0, "Bob got everywhere: %s" % "; ".join(stuck))
+
+
+## Owner: carrying something down, Bob stayed at the front edge upstairs and
+## never came to the stairs. In every house, down every flight.
+func test_bob_carries_down_every_flight() -> void:
+	var catalog: Catalog = load("res://resources/catalog.tres") as Catalog
+	var sofa: ItemData = load("res://resources/items/sofa.tres") as ItemData
+	var bad: PackedStringArray = []
+	for h: HouseData in catalog.houses:
+		var l: HouseLayout = h.layout
+		for st: StairData in l.stairs:
+			var dir: float = signf(st.x_top - st.x_bottom)
+			var up_y: float = l.floor_y[st.storey + 1]
+			var s: WalkSurfaces = l.build_surfaces()
+			var sim := CarrySim.new(balance, s)
+			sim.respawn_point = l.spawn_point()
+			var nav := NavGraph.new(s)
+			var player: MoverState = sim.add_mover(Vector2(st.x_top + dir * 70.0, up_y))
+			player.lane = st.lane
+			player.pace = balance.bot.pace
+			var body: MoverState = sim.add_mover(Vector2(st.x_top + dir * 300.0, up_y))
+			body.lane = st.lane
+			var bob := BotBrain.new(balance.bot, sim, nav, body, player, 7)
+			var it: ItemState = sim.add_item(sofa, Vector2(st.x_top + dir * 160.0, up_y))
+			it.lane = st.lane
+			var near: int = 0 if absf(sim.grip_pos(it, 0).x - st.x_top) < absf(sim.grip_pos(it, 1).x - st.x_top) else 1
+			player.pos.x = sim.grip_pos(it, near).x
+			player.prev_x = player.pos.x
+			if not sim.try_grab(player):
+				bad.append("%s: no grab" % h.id)
+				continue
+			for i: int in roundi(8.0 / DT):
+				bob.think(DT)
+				sim.step(DT)
+			if it.holder_count() < 2:
+				bad.append("%s stairs %d: Bob did not join (%s)" % [h.id, st.x_top, body.pos.round()])
+				continue
+			player.climb = true
+			for i: int in roundi(2.0 / DT):
+				bob.think(DT)
+				sim.step(DT)
+			player.climb = false
+			player.move = -dir
+			for i: int in roundi(20.0 / DT):
+				bob.think(DT)
+				sim.step(DT)
+				if player.grounded and not player.on_stairs and absf(player.pos.y - l.floor_y[st.storey]) < 2.0:
+					player.move = 0.0
+			if player.pos.y < l.floor_y[st.storey] - 2.0:
+				bad.append("%s stairs %d: the player did not get down (%s)" % [h.id, st.x_top, player.pos.round()])
+			elif body.pos.y < up_y + 100.0 or it.holder_count() < 2:
+				bad.append("%s stairs %d: Bob stayed up at %s depth %.2f, holders %d" % [h.id, st.x_top, body.pos.round(), body.depth, it.holder_count()])
+	assert_eq(bad.size(), 0, "; ".join(bad))

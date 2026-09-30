@@ -32,6 +32,10 @@ VoiceService="*res://autoloads/voice_service.gd"
 
 driver/enable_input=true
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg")
+
 [display]
 
 window/size/viewport_width=1280

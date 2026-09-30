@@ -73,7 +73,7 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 
 ## Running and testing
 
-- Godot binary on this PC: `C:\Users\User\Desktop\Godot_v4.7.2-stable_win64_console.exe`. Godot MCP (`@coding-solo/godot-mcp`) is configured for this project in local scope (`~/.claude.json`); it loads after a Claude Code restart. Without it, run the binary directly.
+- Godot binary on this PC: `C:\Users\User\Desktop\Godot_v4.7.2-stable_win64_console.exe`. Godot MCP (hybridindie/godot-mcp) is bundled in `addons/godot_mcp/`. Open this project in the Godot editor, then run `Start_Godot_MCP_Server.bat` (HTTP `http://127.0.0.1:9090/mcp`, editor bridge WebSocket port 9080). The server executable defaults to `%USERPROFILE%\Documents\Codex\godot-mcp\bin\godot-editor-mcp.exe`; override `GODOT_MCP_SERVER_BIN` and `GODOT_MCP_GODOT_BIN` if installed elsewhere.
 - Import/reparse: `godot --headless --path . --import`
 - Smoke run: `godot --headless --path . --quit-after 120`
 - Tests: `godot --headless --path . -s res://tests/run_tests.gd` (exit code 1 on failure). A test = `tests/test_*.gd` extending `TestCase`, methods `test_*`.
@@ -147,7 +147,7 @@ Phases 11-17 in detail (what to build, how, assets, checks, style bible): `docs/
 
 ## Progress (keep this up to date!)
 
-**Current phase: 15 (Demo prep).** Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests. Phase 3 done 2026-09-29: NoiseModel (decay, creaks, peak), NavGraph, MonsterSim (wake, chase across floors, catch, leave), fog of war shader by room, monster body/eyes, noise rings, HUD monster state, 32 headless tests. Phase 4 done 2026-09-29: BotData + BotBrain (Bob takes the free end, keeps spacing up and down stairs, trips, follows, Q summon, lets go after the player), speech bubbles, results scene with per-item damage list and record, 40 headless tests.
+**Current phase: 15 (Demo prep; Phase 16 demo code is complete, publication pending).** No Git release tags exist in this repository as of 2026-09-30. Main contains the demo implementation and export presets; Steam demo/store publication is still an owner task. Phase 1 done 2026-09-29: folders, 8 autoloads, resource classes + .tres, main menu, en.po, headless test runner. Phase 2 done 2026-09-29: pure CarrySim + WalkSurfaces, own two-floor family house scene (hall with stairs, kitchen, living room, bedroom, kids room, van), player walk/stairs/jump, 1- and 2-grip carry, tilt, tension, drag, falls and damage, delivery, shift timer, HUD with pause/result, 20 headless tests. Phase 3 done 2026-09-29: NoiseModel (decay, creaks, peak), NavGraph, MonsterSim (wake, chase across floors, catch, leave), fog of war shader by room, monster body/eyes, noise rings, HUD monster state, 32 headless tests. Phase 4 done 2026-09-29: BotData + BotBrain (Bob takes the free end, keeps spacing up and down stairs, trips, follows, Q summon, lets go after the player), speech bubbles, results scene with per-item damage list and record, 40 headless tests.
 
 Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 

@@ -369,6 +369,8 @@ func _flail() -> void:
 func _dress() -> void:
 	var look: CosmeticData = pieces.get(&"look")
 	_load_look(String(look.style) if look != null else DEFAULT_LOOK)
+	if look != null:
+		PeopleModel.tint_head(_parts, look.color, look.color2)
 	if _parts.is_empty():
 		return
 	_geo.clear()
