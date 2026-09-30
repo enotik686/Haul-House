@@ -47,6 +47,8 @@ var stun: float = 0.0
 ## In a hiding spot (Phase 15A.3a; index into CarrySim.hides, -1 = not): the
 ## body stays put and monsters cannot see it (sounds still carry).
 var hide: int = -1
+## Seconds spent in the current hiding spot (the host lets nobody stay forever).
+var hide_time: float = 0.0
 var hidden: bool:
 	get:
 		return hide >= 0

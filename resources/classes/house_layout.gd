@@ -180,6 +180,15 @@ func door_gaps(r: RoomData) -> Array[Vector2]:
 ## between rooms of a row (open only near the front) and the space under a
 ## staircase.
 func blocks() -> Array[Array]:
+	var out: Array[Array] = _base_blocks()
+	# The hiding wardrobes stand against the back wall like furniture.
+	for h: Dictionary in hide_spots():
+		if h["kind"] == &"wardrobe":
+			out.append([float(h["x"]) - HIDE_HALF, float(h["x"]) + HIDE_HALF, 0.72, 2.0, float(h["y"]), int(h["lane"]), WALL_H])
+	return out
+
+
+func _base_blocks() -> Array[Array]:
 	var out: Array[Array] = []
 	# Openings in the outer walls of the front row (the front door, the back
 	# door, throw windows) are only as wide as the diorama draws them: deeper
@@ -375,3 +384,58 @@ func fuse_point() -> Vector2:
 func fuse_lane() -> int:
 	var i: int = fuse_room_index()
 	return rooms[i].lane if i >= 0 else 0
+
+
+## Hiding spots (Phase 15A.3a): a wardrobe in every other room with room for it
+## (against the back wall, clear of doorways, stairs and furniture) and bushes
+## in the yard(s). Each: {x, y (floor), lane, kind (&"wardrobe" / &"bush")}.
+## The same list for the sim (CarrySim.hides), the view and the blocks.
+const HIDE_HALF: float = 34.0
+const HIDE_EVERY: int = 2
+
+func hide_spots() -> Array[Dictionary]:
+	if not _hide_cache.is_empty():
+		return _hide_cache
+	var out: Array[Dictionary] = []
+	var base: Array[Array] = _base_blocks()
+	for i: int in rooms.size():
+		if i % HIDE_EVERY != 1:
+			continue
+		var r: RoomData = rooms[i]
+		var y: float = floor_y[r.storey]
+		for x: float in [r.x0 + 60.0, r.x1 - 60.0, (r.x0 + r.x1) * 0.5]:
+			if _hide_fits(r, x, y, base):
+				out.append({"x": x, "y": y, "lane": r.lane, "kind": &"wardrobe"})
+				break
+	# Bushes: between the van and the house, and in the back yard if there is one.
+	out.append({"x": house_x0() - 170.0, "y": floor_y[0], "lane": 0, "kind": &"bush"})
+	if not throw_windows_right.is_empty():
+		out.append({"x": house_x1() + 170.0, "y": floor_y[0], "lane": 0, "kind": &"bush"})
+	_hide_cache = out
+	return out
+
+
+var _hide_cache: Array[Dictionary] = []
+
+
+func _hide_fits(r: RoomData, x: float, y: float, base: Array[Array]) -> bool:
+	if x - HIDE_HALF < r.x0 + 12.0 or x + HIDE_HALF > r.x1 - 12.0:
+		return false
+	# On real floor (not over a stairwell).
+	var on_floor: bool = false
+	for span: Vector2 in floor_spans(r.storey, r.lane):
+		on_floor = on_floor or (x - HIDE_HALF >= span.x and x + HIDE_HALF <= span.y)
+	if not on_floor:
+		return false
+	for g: Vector2 in door_gaps(r):
+		if x + HIDE_HALF > g.x and x - HIDE_HALF < g.y:
+			return false
+	for st: StairData in stairs:
+		if st.lane != r.lane or (st.storey != r.storey and st.storey + 1 != r.storey):
+			continue
+		if x + HIDE_HALF > minf(st.x_bottom, st.x_top) - 30.0 and x - HIDE_HALF < maxf(st.x_bottom, st.x_top) + 30.0:
+			return false
+	for b: Array in base:
+		if int(b[5]) == r.lane and absf(float(b[4]) - y) < 1.0 and float(b[1]) > x - HIDE_HALF and float(b[0]) < x + HIDE_HALF and float(b[3]) > 0.7:
+			return false
+	return true

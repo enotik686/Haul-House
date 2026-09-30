@@ -144,6 +144,7 @@ func _ready() -> void:
 	sim.delivery_zone = layout.delivery_zone()
 	sim.respawn_point = layout.spawn_point()
 	sim.fall_limit_y = layout.floor_y[0] + balance.fall_limit
+	sim.hides = layout.hide_spots().duplicate(true)
 
 	diorama = Diorama.new()
 	diorama.name = "Diorama"
@@ -213,6 +214,7 @@ func _ready() -> void:
 		_bob_view.setup(bob_body, balance.bot.color, tr(balance.bot.display_name))
 		_bob_view.set_outfit(Outfit.decode(balance.bot.outfit))
 
+	_build_hides()
 	_build_monsters(replaying, peers.size())
 	if replaying:
 		NoiseManager.reset()
@@ -945,6 +947,15 @@ func dispatch(events: Array[Dictionary]) -> void:
 				var lost_prey: int = e.get("mover", -1)
 				if lost_prey >= 0 and lost_prey < sim.movers.size() and local_players.has(sim.movers[lost_prey]):
 					_hud.toast(tr("Оторвался! %s ищет наугад") % tr(lm.data.display_name), Hud.COL_LAMP)
+			&"hide", &"unhide":
+				var hs: int = e.get("spot", -1)
+				var bush: bool = hs >= 0 and hs < sim.hides.size() and sim.hides[hs]["kind"] == &"bush"
+				_sfx(&"scrape" if bush else &"creak", e["position"], -10.0, sim.movers[e["mover"]].lane)
+				if e["type"] == &"hide":
+					_playtest["hides"] = int(_playtest.get("hides", 0)) + 1
+				if e.get("burst", false):
+					_say(e["mover"], tr("Не могу больше тут сидеть!"), 1.8)
+					_sfx(&"trip", e["position"], Sfx.volume_for_noise(GameManager.balance.hide_burst_noise), sim.movers[e["mover"]].lane)
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
@@ -1328,6 +1339,16 @@ func _update_hints() -> void:
 		l.text = ""
 		if over or not replay_clip.is_empty() or not m.present:
 			continue
+		if m.hidden:
+			var left: int = ceili(GameManager.balance.hide_max_seconds - m.hide_time)
+			l.text = tr("В укрытии: тихо! E — выйти") + (" · %d" % left if left <= 8 else "")
+			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.3, 0.2)
+			continue
+		var spot: int = sim.hide_near(m)
+		if spot >= 0 and sim.nearest_free_grip(m, GameManager.balance.grab_radius).x < 0:
+			l.text = tr("E — спрятаться") if m.item == null else tr("Сначала положи груз (E)")
+			l.position = View3D.world(Vector2(float(sim.hides[spot]["x"]), m.pos.y), m.lane) + Vector3(0, 1.3, 0.2)
+			continue
 		if m.item != null:
 			# Carrying at a throw window: out it goes (or down on the rope).
 			if not is_nan(sim.surfaces.window_near(m.pos, m.lane, GameManager.balance.window_radius)):
@@ -1428,6 +1449,23 @@ func _add_decoy() -> int:
 	view.setup(state)
 	_item_views.append(view)
 	return state.id
+
+
+## The hiding spots in the diorama (wardrobes, bushes).
+func _build_hides() -> void:
+	for i: int in sim.hides.size():
+		var v := HideSpot3D.new()
+		v.name = "Hide%d" % i
+		_actors.add_child(v)
+		v.setup(sim.hides[i], i, sim, diorama)
+		v.color_of = _mover_color
+
+
+## A mover's colour (players by seat, Bob green).
+func _mover_color(id: int) -> Color:
+	if id >= 0 and id < _views.size():
+		return _views[id].color
+	return _bob_view.color if _bob_view != null else Color.WHITE
 
 
 ## The shift's house events (the deck), the fuse box and a sign per event.

@@ -226,7 +226,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	quip_time = maxf(0.0, quip_time - delta)
-	visible = mover.present
+	visible = mover.present and not mover.hidden
 	var target_z: float = diorama.walk_z(mover.pos, mover.lane, mover.depth) if diorama != null else View3D.lane_z(mover.lane)
 	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 6.0))
 	var p: Vector3 = View3D.world(mover.pos, mover.lane)

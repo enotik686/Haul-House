@@ -17,12 +17,12 @@ extends Node
 const SEND_RATE: float = 30.0
 const INTERP_DELAY: float = 0.1
 ## Snapshot strides (floats / ints per mover or item).
-const MOVER_F: int = 13
+const MOVER_F: int = 14
 const ITEM_F: int = 13
 const MONSTER_F: int = 9
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp", &"hide", &"unhide"]
 
 var house: House
 var sim: CarrySim
@@ -129,6 +129,8 @@ func post_step(delta: float) -> void:
 		for e: Dictionary in sim.events:
 			if e["type"] == &"grab_request":
 				NetService.send(1, &"grab", {"hold": e["hold"]}, true)
+			elif e["type"] == &"hide_request":
+				NetService.send(1, &"hide", {"spot": e["spot"]}, true)
 			elif e["type"] == &"gear_request":
 				NetService.send(1, &"gear", {"hook": e["hook"], "hold": e["hold"]}, true)
 	_send_timer -= delta
@@ -208,6 +210,9 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 		&"fix":
 			if is_host and mover_of.has(from):
 				house.set_remote_fix(mover_of[from], bool(data.get("on", false)))
+		&"hide":
+			if is_host and mover_of.has(from):
+				sim.request_hide(sim.movers[mover_of[from]], int(data.get("spot", -1)))
 		&"depart_vote":
 			if is_host and mover_of.has(from):
 				house.request_depart_vote(mover_of[from])
@@ -267,6 +272,7 @@ func _snapshot() -> Dictionary:
 		mf.append(m.stun)
 		mf.append(float(m.present))
 		mf.append(float(m.emote))
+		mf.append(float(m.hide))
 		mh.append(m.item.id if m.item != null else -1)
 		mh.append(m.grip)
 	var itf := PackedFloat32Array()
@@ -350,6 +356,9 @@ func _apply_snapshot(t: float) -> void:
 			m.stun = mf_b[i * MOVER_F + 10]
 			m.present = mf_b[i * MOVER_F + 11] > 0.5
 			m.emote = int(mf_b[i * MOVER_F + 12])
+		# Hiding is the host's call, for our own mover too.
+		if (i + 1) * MOVER_F <= mf_b.size():
+			m.hide = int(latest["m"][i * MOVER_F + 13])
 		if i != local_index:
 			var outfit_ids: PackedStringArray = latest.get("outfits", PackedStringArray())
 			if i < outfit_ids.size() and not outfit_ids[i].is_empty() and outfits.get(i, "") != outfit_ids[i]:

@@ -1489,3 +1489,15 @@ msgstr "Spotted by the %s! Get out of sight or hide"
 
 msgid "Оторвался! %s ищет наугад"
 msgstr "You lost it! The %s is searching blindly"
+
+msgid "В укрытии: тихо! E — выйти"
+msgstr "Hidden: keep quiet! E — get out"
+
+msgid "E — спрятаться"
+msgstr "E — hide"
+
+msgid "Сначала положи груз (E)"
+msgstr "Put the load down first (E)"
+
+msgid "Не могу больше тут сидеть!"
+msgstr "I can't stay in here any longer!"

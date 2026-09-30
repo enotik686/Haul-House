@@ -46,6 +46,21 @@ extends Resource
 @export var departure_height_tolerance: float = 48.0
 @export var departure_hold_seconds: float = 1.8
 
+@export_group("Hiding")
+## Hiding spots (wardrobes, bushes; HouseLayout.hide_spots): E within this
+## distance (px) with empty hands gets in, E again gets out.
+@export var hide_radius: float = 45.0
+## Getting in is heard: this much noise, more when you run in (up to x2) and
+## more for a spot used lately (x (1 + hide_repeat_mul per use in
+## hide_repeat_window seconds)); getting out a little.
+@export var hide_noise: float = 3.0
+@export var hide_exit_noise: float = 2.0
+@export var hide_repeat_mul: float = 0.6
+@export var hide_repeat_window: float = 45.0
+## Nobody holds out for long: after this many seconds you burst out, loudly.
+@export var hide_max_seconds: float = 20.0
+@export var hide_burst_noise: float = 9.0
+
 @export_group("House events")
 ## Seconds between one house event ending and the next card of the deck arming.
 @export var house_event_gap: float = 30.0

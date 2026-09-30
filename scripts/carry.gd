@@ -45,6 +45,11 @@ var authority: bool = true
 var rng := RandomNumberGenerator.new()
 ## Gear rack on the van (null = no gear in this shift).
 var rack: ToolRack
+## Hiding spots (HouseLayout.hide_spots): {x, y, lane, kind, uses (entry
+## times)}; MoverState.hide indexes them.
+var hides: Array[Dictionary] = []
+## Seconds simulated so far (hiding spot reuse).
+var clock: float = 0.0
 ## Walk speed share while the power is out (PowerGrid.walk_mul; 1 = lights on).
 var dark_walk_mul: float = 1.0
 
@@ -81,6 +86,14 @@ func add_item(data: ItemData, floor_point: Vector2) -> ItemState:
 func step(dt: float) -> void:
 	events.clear()
 	tick += 1
+	clock += dt
+	# Nobody hides forever (the host decides, for every mover).
+	if authority:
+		for m: MoverState in movers:
+			if m.hide >= 0:
+				m.hide_time += dt
+				if m.hide_time >= balance.hide_max_seconds:
+					leave_hide(m, true)
 	for m: MoverState in movers:
 		if m.simulated:
 			_step_mover(m, dt)
@@ -274,6 +287,90 @@ func release(m: MoverState) -> void:
 	events.append({"type": &"release", "item": it.id, "mover": m.id, "grip": idx})
 
 
+# --- hiding (Phase 15A.3a) --------------------------------------------------
+
+
+## The free hiding spot a mover stands at (-1 = none): same row and floor,
+## within hide_radius, nobody else in it.
+func hide_near(m: MoverState) -> int:
+	if m.on_stairs or not m.grounded:
+		return -1
+	for i: int in hides.size():
+		var h: Dictionary = hides[i]
+		if int(h["lane"]) != m.lane or absf(m.pos.y - float(h["y"])) > 30.0 or absf(m.pos.x - float(h["x"])) > balance.hide_radius:
+			continue
+		if _hide_taken(i, m):
+			continue
+		return i
+	return -1
+
+
+func _hide_taken(i: int, by: MoverState) -> bool:
+	for o: MoverState in movers:
+		if o != by and o.hide == i:
+			return true
+	return false
+
+
+## Host: gets a mover into spot `i` if they may (hands free, on their feet,
+## there, free). Getting in is heard: louder at a run and in a spot used lately.
+func enter_hide(m: MoverState, i: int) -> bool:
+	if i < 0 or i >= hides.size() or m.hide >= 0 or m.item != null or m.stun > 0.0 or not m.present:
+		return false
+	var h: Dictionary = hides[i]
+	if int(h["lane"]) != m.lane or absf(m.pos.x - float(h["x"])) > balance.hide_radius + 10.0 or absf(m.pos.y - float(h["y"])) > 30.0 or _hide_taken(i, m):
+		return false
+	var uses: Array = h.get_or_add("uses", [])
+	var recent: int = 0
+	for t: float in uses:
+		if clock - t < balance.hide_repeat_window:
+			recent += 1
+	uses.append(clock)
+	var run: float = clampf(absf(m.vel.x) / balance.base_walk_speed, 0.0, 1.0)
+	m.hide = i
+	m.hide_time = 0.0
+	m.vel = Vector2.ZERO
+	m.vdepth = 0.0
+	m.pos.x = float(h["x"])
+	_noise(balance.hide_noise * (1.0 + run) * (1.0 + balance.hide_repeat_mul * recent), m.pos, true, &"hide", m)
+	events.append({"type": &"hide", "mover": m.id, "spot": i, "position": m.pos})
+	return true
+
+
+## Host: out of the hiding spot (`burst`: held out too long, loud).
+func leave_hide(m: MoverState, burst: bool = false) -> void:
+	if m.hide < 0:
+		return
+	var i: int = m.hide
+	m.hide = -1
+	m.hide_time = 0.0
+	m.depth = minf(m.depth, 0.3)
+	_noise(balance.hide_burst_noise if burst else balance.hide_exit_noise, m.pos, true, &"hide", m)
+	events.append({"type": &"unhide", "mover": m.id, "spot": i, "position": m.pos, "burst": burst})
+
+
+## Host side of a client's hide_request (idempotent: spot -1 = get out).
+func request_hide(m: MoverState, spot: int) -> void:
+	if spot < 0:
+		leave_hide(m)
+	elif m.hide < 0:
+		enter_hide(m, spot)
+
+
+## A hidden mover stays put, deep in the spot; E gets out.
+func _step_hidden(m: MoverState, pressed: bool) -> void:
+	m.vel = Vector2.ZERO
+	m.vdepth = 0.0
+	if m.hide < hides.size():
+		m.pos.x = float(hides[m.hide]["x"])
+	m.depth = 0.85 if hides.is_empty() or hides[mini(m.hide, hides.size() - 1)]["kind"] == &"wardrobe" else 0.2
+	if pressed:
+		if authority:
+			leave_hide(m)
+		else:
+			events.append({"type": &"hide_request", "mover": m.id, "spot": -1})
+
+
 # --- movers ----------------------------------------------------------------
 
 
@@ -282,12 +379,26 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	m.prev_x = m.pos.x
 	if m.stun > 0.0:
 		m.stun -= dt
+	if m.hide >= 0:
+		# In a hiding spot: keep still; E gets out.
+		_step_hidden(m, edges.y == 1)
+		return
 	if edges.y == 1 and m.stun <= 0.0:
-		# Grab: an item grip first; empty hands and no grip near = the van rack.
+		# Grab: an item grip first; empty hands and no grip near = the van rack,
+		# else a hiding spot.
 		var hook: int = -1
-		if m.item == null and rack != null and nearest_free_grip(m, balance.grab_radius).x < 0:
-			hook = rack.hook_near(m.pos, balance.rack_reach, m.id)
-		if hook >= 0:
+		var spot: int = -1
+		if m.item == null and nearest_free_grip(m, balance.grab_radius).x < 0:
+			if rack != null:
+				hook = rack.hook_near(m.pos, balance.rack_reach, m.id)
+			if hook < 0:
+				spot = hide_near(m)
+		if spot >= 0:
+			if authority:
+				enter_hide(m, spot)
+			else:
+				events.append({"type": &"hide_request", "mover": m.id, "spot": spot})
+		elif hook >= 0:
 			var hold: bool = rack.holders[hook] != m.id
 			if authority:
 				request_gear(m, hook, hold)
