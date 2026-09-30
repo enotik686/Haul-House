@@ -68,6 +68,7 @@ func add_item(data: ItemData, floor_point: Vector2) -> ItemState:
 	it.data = data
 	it.base = floor_point
 	_layout_free(it)
+	it.attached = data.unhook_time
 	if data.chime_noise > 0.0:
 		it.chime_timer = rng.randf_range(data.chime_interval_min, data.chime_interval_max)
 	items.append(it)
@@ -102,7 +103,7 @@ func step(dt: float) -> void:
 
 func all_delivered() -> bool:
 	for it: ItemState in items:
-		if not it.delivered:
+		if not it.delivered and not it.data.bonus:
 			return false
 	return true
 
@@ -160,6 +161,12 @@ func try_grab(m: MoverState) -> bool:
 		return false
 	var it: ItemState = items[found.x]
 	var i: int = found.y
+	# Fixed in place (a chandelier): the grab starts unhooking it instead.
+	if it.attached > 0.0:
+		if it.unhooker < 0:
+			it.unhooker = m.id
+			events.append({"type": &"unhook", "item": it.id, "mover": m.id, "position": it.center})
+		return false
 	# Grabbing one end of a lying 2-grip item: the other end starts as a free,
 	# dragged end at its current spot.
 	if it.data.grips == 2 and it.holders[1 - i] < 0:
@@ -659,6 +666,9 @@ func _deliver(it: ItemState) -> void:
 func _noise(amount: float, at: Vector2, loud: bool, kind: StringName, by: MoverState = null, lane: int = -1) -> void:
 	if amount <= 0.0 or not authority:
 		return
+	# A cursed thing in your hands makes everything you do louder.
+	if by != null and by.item != null:
+		amount *= by.item.data.carried_noise_mul
 	if by != null:
 		by.noise_made += amount
 	if lane < 0:
@@ -704,8 +714,37 @@ func _item_specials(it: ItemState, dt: float) -> void:
 		it.chime_timer -= dt
 		if it.chime_timer <= 0.0:
 			it.chime_timer = rng.randf_range(d.chime_interval_min, d.chime_interval_max)
-			_noise(d.chime_noise, it.center, true, &"chime", null, it.lane)
+			_noise(d.chime_noise, it.center, true, d.chime_kind, null, it.lane)
 			events.append({"type": &"chime", "item": it.id, "position": it.center})
+
+	if it.unhooker >= 0:
+		_unhook(it, dt)
+	if d.flee_speed > 0.0 and not it.is_held() and not it.delivered and it.grounded:
+		# A cat: walks away from whoever comes close.
+		var near: MoverState = null
+		for m: MoverState in movers:
+			var dx: float = absf(m.pos.x - it.center.x)
+			if m.present and m.lane == it.lane and absf(m.pos.y - it.base.y) < 60.0 and dx < d.flee_radius \
+					and (near == null or dx < absf(near.pos.x - it.center.x)):
+				near = m
+		if near != null:
+			it.vel.x = signf(it.center.x - near.pos.x + 0.01) * d.flee_speed
+
+
+## Unhooking a fixed item: the mover must stay close; it comes off into their
+## hands after ItemData.unhook_time, noisily. Walking off stops it.
+func _unhook(it: ItemState, dt: float) -> void:
+	var m: MoverState = movers[it.unhooker] if it.unhooker < movers.size() else null
+	if m == null or not m.present or m.item != null or m.stun > 0.0 or m.lane != it.lane \
+			or hand(m).distance_to(it.center) > balance.grab_radius * 1.6:
+		it.unhooker = -1
+		return
+	it.attached -= dt
+	_noise(it.data.unhook_noise_per_sec * dt, it.center, true, &"unhook", m, it.lane)
+	if it.attached <= 0.0:
+		it.attached = 0.0
+		it.unhooker = -1
+		try_grab(m)
 
 
 ## True when a mover simulated here holds the item (a client poses those itself).

@@ -51,7 +51,8 @@ extends Resource
 func max_money() -> int:
 	var total: int = 0
 	for item: ItemData in items:
-		total += item.price
+		if not item.bonus:
+			total += item.price
 	return total
 
 

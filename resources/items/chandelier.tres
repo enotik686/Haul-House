@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chandelier"
+debris = &"shards"
+debris_color = Color(1, 0.95, 0.8, 1)
+display_name = "Люстра"
+color = Color(0.85, 0.7, 0.35, 1)
+length = 70.0
+height = 50.0
+grips = 1
+speed_factor = 0.85
+carry_noise_per_sec = 1.4
+unhook_time = 2.2
+unhook_noise_per_sec = 5.0
+price = 420
+fragility = 2.2

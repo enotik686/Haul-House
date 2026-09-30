@@ -1063,3 +1063,30 @@ msgstr "Rope"
 
 msgid "Отпусти вещь у окна наверху: спустится во двор тихо и целой. Медленно."
 msgstr "Let go of a thing at an upstairs window: it goes down to the yard quietly and in one piece. Slowly."
+
+msgid "Ванна"
+msgstr "Bathtub"
+
+msgid "Рояль"
+msgstr "Grand piano"
+
+msgid "Люстра"
+msgstr "Chandelier"
+
+msgid "Проклятая кукла"
+msgstr "Cursed doll"
+
+msgid "Кот"
+msgstr "Cat"
+
+msgid "%s шепчет…"
+msgstr "%s whispers…"
+
+msgid "%s мяукает!"
+msgstr "%s meows!"
+
+msgid "Снимаем… %d%%"
+msgstr "Unhooking… %d%%"
+
+msgid "E — снять"
+msgstr "E — unhook"

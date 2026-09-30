@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grand_piano"
+debris = &"splinters"
+debris_color = Color(0.08, 0.08, 0.1, 1)
+display_name = "Рояль"
+color = Color(0.07, 0.07, 0.09, 1)
+length = 170.0
+height = 90.0
+grips = 2
+speed_factor = 0.42
+carry_noise_per_sec = 3.6
+price = 900
+fragility = 1.6

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cursed_doll"
+debris = &"fluff"
+debris_color = Color(0.9, 0.85, 0.8, 1)
+display_name = "Проклятая кукла"
+color = Color(0.85, 0.75, 0.8, 1)
+length = 26.0
+height = 38.0
+grips = 1
+speed_factor = 1.0
+carry_noise_per_sec = 0.3
+chime_noise = 7.0
+chime_interval_min = 12.0
+chime_interval_max = 20.0
+chime_kind = &"whisper"
+chime_toast = "%s шепчет…"
+carried_noise_mul = 1.2
+price = 350
+fragility = 0.5

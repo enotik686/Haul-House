@@ -20,7 +20,8 @@ const CLIP_DIR: String = "user://clips"
 ## Floats per mover / item in a frame.
 ## (clips before emotes have 9; a clip says its own in "mf")
 const MOVER_F: int = 10
-const ITEM_F: int = 7
+## (clips before chandeliers have 7; a clip says its own in "if")
+const ITEM_F: int = 8
 ## Floats per monster: active, x, y, face, mood, lane.
 const MONSTER_F: int = 6
 
@@ -74,7 +75,7 @@ static func save(clip_data: Dictionary, prefix: String = "clip") -> String:
 
 ## A copy of the current window, ready to watch or save.
 func clip(house_id: StringName) -> Dictionary:
-	return {"house": String(house_id), "rate": RATE, "mf": MOVER_F, "frames": frames.duplicate(true)}
+	return {"house": String(house_id), "rate": RATE, "mf": MOVER_F, "if": ITEM_F, "frames": frames.duplicate(true)}
 
 
 static func capture(sim: CarrySim, monsters: Array[MonsterSim], noise: float, time_left: float) -> Dictionary:
@@ -84,7 +85,7 @@ static func capture(sim: CarrySim, monsters: Array[MonsterSim], noise: float, ti
 			float(mv.item.id if mv.item != null else -1), mv.speed_mul, float(mv.lane), float(mv.emote)])
 	var i := PackedFloat32Array()
 	for it: ItemState in sim.items:
-		i.append_array([it.center.x, it.center.y, it.angle, float(it.delivered), it.integrity, it.tension, float(it.lane)])
+		i.append_array([it.center.x, it.center.y, it.angle, float(it.delivered), it.integrity, it.tension, float(it.lane), it.attached])
 	var mo := PackedFloat32Array()
 	for ms: MonsterSim in monsters:
 		mo.append_array([float(ms.active), ms.body.pos.x, ms.body.pos.y, ms.body.face, float(ms.mood), float(ms.body.lane)])
@@ -141,11 +142,12 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		mv.speed_mul = mb[o + 7]
 		mv.lane = int(mb[o + 8])
 		mv.emote = int(mb[o + 9]) if stride > 9 else -1
+	var istride: int = int(clip_data.get("if", 7))
 	var ia := PackedFloat32Array(a["i"])
 	var ib := PackedFloat32Array(b["i"])
 	for n: int in sim.items.size():
-		var o: int = n * ITEM_F
-		if o + ITEM_F > ib.size():
+		var o: int = n * istride
+		if o + istride > ib.size():
 			continue
 		var it: ItemState = sim.items[n]
 		it.center = Vector2(lerpf(ia[o], ib[o], k), lerpf(ia[o + 1], ib[o + 1], k))
@@ -154,6 +156,7 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		it.integrity = ib[o + 4]
 		it.tension = ib[o + 5]
 		it.lane = int(ib[o + 6])
+		it.attached = ib[o + 7] if istride > 7 else 0.0
 	var mo := PackedFloat32Array(b["mo"])
 	var moa := PackedFloat32Array(a["mo"])
 	for n: int in monsters.size():

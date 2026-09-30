@@ -40,6 +40,21 @@ extends Resource
 @export var chime_noise: float = 0.0
 @export var chime_interval_min: float = 25.0
 @export var chime_interval_max: float = 45.0
+## The chime's noise kind (monsters weigh kinds) and its toast ("%s" = name;
+## empty = no toast): a clock strikes, a doll whispers, a cat meows.
+@export var chime_kind: StringName = &"chime"
+@export var chime_toast: String = "%s пробили!"
+## Fixed in place (a chandelier): grabbing starts unhooking it, which takes
+## this long with the mover staying close, making unhook_noise_per_sec.
+@export var unhook_time: float = 0.0
+@export var unhook_noise_per_sec: float = 4.0
+## While carried, every noise its holder makes is this much louder (a cursed doll).
+@export var carried_noise_mul: float = 1.0
+## Runs away from a mover closer than flee_radius at flee_speed (a cat).
+@export var flee_speed: float = 0.0
+@export var flee_radius: float = 170.0
+## A bonus: its money counts, but not for the stars or "everything delivered".
+@export var bonus: bool = false
 
 ## Soft: things (and people) landing on it while it lies on the floor land
 ## softly (a mattress under a window).

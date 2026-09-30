@@ -147,9 +147,9 @@ func _attic() -> void:
 	for x: float in [400.0, 700.0]:
 		_door(l, 0, 1, x)
 	_door(l, 0, 2, 300)
-	# box, lamp, portrait, tv, aquarium, clock, chair, box, mattress
+	# box, lamp, portrait, tv, aquarium, clock, chair, box, mattress, cursed doll, cat
 	_place("res://resources/houses/collector_attic.tres", l, OUT + "collector_attic.tres", [
-		[600.0, 0, 1], [900.0, 0, 0], [300.0, 1, 1], [800.0, 1, 0], [650.0, 1, 1], [420.0, 2, 0], [900.0, 2, 1], [300.0, 2, 1], [180.0, 2, 0],
+		[600.0, 0, 1], [900.0, 0, 0], [300.0, 1, 1], [800.0, 1, 0], [650.0, 1, 1], [420.0, 2, 0], [900.0, 2, 1], [300.0, 2, 1], [180.0, 2, 0], [600.0, 2, 1], [450.0, 1, 1],
 	])
 
 
@@ -186,8 +186,10 @@ func _mansion() -> void:
 		_door(l, 0, 0, x)
 	for x: float in [450.0, 1000.0, 1500.0]:
 		_door(l, 0, 1, x)
-	# piano, sofa, fridge, box, dresser, tv, clock, chair, bed, wardrobe, lamp, mattress
+	# piano, sofa, fridge, box, dresser, tv, clock, chair, bed, wardrobe, lamp, mattress,
+	# grand piano, chandelier, bathtub, cat
 	_place("res://resources/houses/mansion.tres", l, OUT + "mansion.tres", [
 		[650.0, 0, 1], [750.0, 0, 0], [1350.0, 0, 0], [250.0, 0, 0], [1600.0, 1, 1], [1700.0, 0, 1],
 		[1500.0, 1, 0], [300.0, 2, 0], [620.0, 1, 0], [960.0, 1, 0], [1500.0, 2, 0], [600.0, 2, 0],
+		[1400.0, 0, 1], [300.0, 0, 1], [1000.0, 1, 1], [1450.0, 1, 1],
 	])

@@ -69,8 +69,13 @@ func _update(delta: float) -> void:
 	_lift = lerpf(_lift, HOLD_LIFT if held else 0.0, minf(1.0, delta * 8.0)) if delta > 0.0 else (HOLD_LIFT if held else 0.0)
 	var p: Vector3 = View3D.world(item.center, item.lane)
 	position = Vector3(p.x, p.y + _lift, _lane_z - 0.05)
+	if item.attached > 0.0:
+		# Still hanging from the ceiling (a chandelier being unhooked sways).
+		position.y += _hang_height()
 	_apply_fade(item.lane)
 	rotation.z = -item.angle
+	if item.attached > 0.0:
+		rotation.z += sin(Time.get_ticks_msec() * 0.004) * (0.05 if item.unhooker < 0 else 0.2)
 	# A hit shakes it; integrity darkens it.
 	if item.integrity < _last_integrity - 0.5:
 		_shake = 0.25
@@ -122,6 +127,14 @@ func _build_model(d: ItemData) -> Node3D:
 			_clock(root, d.color)
 		&"portrait":
 			_portrait(root, d.color)
+		&"grand_piano":
+			_grand_piano(root, d.color)
+		&"chandelier":
+			_chandelier(root, d.color)
+		&"cursed_doll":
+			_doll(root, d.color)
+		&"cat":
+			_cat(root, d.color)
 		_:
 			View3D.box(root, Vector3(-0.5, -0.5, -0.3), Vector3(0.5, 0.5, 0.3), View3D.mat(d.color, 0.7))
 	return root
@@ -166,6 +179,67 @@ func _portrait(root: Node3D, c: Color) -> void:
 	# The eyes that follow you.
 	for x: float in [0.3, 0.5]:
 		View3D.box(root, Vector3(x, 0.6, 0.066), Vector3(x + 0.06, 0.64, 0.07), View3D.glow(Color(1.0, 0.9, 0.5), 1.5))
+
+
+func _grand_piano(root: Node3D, c: Color) -> void:
+	var body := View3D.mat(c, 0.25)
+	# A curved case (two boxes), the lid propped open, three legs.
+	View3D.box(root, Vector3(0, 0.45, 0), Vector3(1.7, 0.72, 0.8), body)
+	View3D.box(root, Vector3(0.9, 0.45, 0.1), Vector3(1.7, 0.72, 0.7), body)
+	var lid := View3D.box(root, Vector3(0.1, 0.72, 0.05), Vector3(1.6, 0.74, 0.75), body)
+	lid.rotation.x = -0.35
+	View3D.box(root, Vector3(0.05, 0.58, 0.8), Vector3(0.75, 0.63, 0.95), View3D.mat(Color(0.95, 0.94, 0.9), 0.3))
+	for x: float in [0.12, 1.55]:
+		View3D.box(root, Vector3(x, 0.0, 0.3), Vector3(x + 0.08, 0.45, 0.4), body).set_meta(&"breakable", true)
+	View3D.box(root, Vector3(0.8, 0.0, 0.1), Vector3(0.88, 0.45, 0.2), body)
+
+
+func _chandelier(root: Node3D, c: Color) -> void:
+	var brass := View3D.mat(c, 0.25)
+	View3D.box(root, Vector3(0.1, 0.0, 0.1), Vector3(0.9, 0.06, 0.9), brass)
+	View3D.box(root, Vector3(0.45, 0.06, 0.45), Vector3(0.55, 0.7, 0.55), brass)
+	for k: int in 6:
+		var a: float = TAU * k / 6.0
+		var p := Vector3(0.5 + cos(a) * 0.38, 0.06, 0.5 + sin(a) * 0.38)
+		View3D.box(root, p + Vector3(-0.03, 0.0, -0.03), p + Vector3(0.03, 0.18, 0.03), View3D.mat(Color(0.95, 0.93, 0.85)))
+		View3D.box(root, p + Vector3(-0.015, 0.18, -0.015), p + Vector3(0.015, 0.24, 0.015), View3D.glow(Color(1.0, 0.8, 0.45), 2.5))
+		View3D.box(root, p + Vector3(-0.02, -0.12, -0.02), p + Vector3(0.02, -0.02, 0.02), View3D.glow(Color(0.8, 0.9, 1.0, 0.8), 0.6))
+
+
+func _doll(root: Node3D, c: Color) -> void:
+	var dress := View3D.mat(c.darkened(0.2), 0.7)
+	View3D.box(root, Vector3(0.2, 0.0, 0.3), Vector3(0.8, 0.55, 0.7), dress)
+	View3D.box(root, Vector3(0.28, 0.55, 0.35), Vector3(0.72, 0.95, 0.65), View3D.mat(Color(0.95, 0.88, 0.85), 0.4))
+	# Button eyes that glow a little.
+	for x: float in [0.38, 0.56]:
+		View3D.box(root, Vector3(x, 0.78, 0.65), Vector3(x + 0.07, 0.85, 0.67), View3D.glow(Color(0.9, 0.2, 0.3), 1.5))
+	View3D.box(root, Vector3(0.24, 0.9, 0.33), Vector3(0.76, 1.0, 0.67), View3D.mat(Color(0.3, 0.18, 0.12), 0.8))
+
+
+func _cat(root: Node3D, c: Color) -> void:
+	var fur := View3D.mat(c, 0.8)
+	View3D.box(root, Vector3(0.1, 0.2, 0.3), Vector3(0.75, 0.6, 0.7), fur)
+	View3D.box(root, Vector3(0.7, 0.45, 0.32), Vector3(1.0, 0.8, 0.68), fur)
+	for z: float in [0.34, 0.58]:
+		View3D.box(root, Vector3(0.8, 0.8, z), Vector3(0.88, 0.95, z + 0.08), fur)
+	for x: float in [0.15, 0.6]:
+		View3D.box(root, Vector3(x, 0.0, 0.35), Vector3(x + 0.1, 0.22, 0.45), fur)
+		View3D.box(root, Vector3(x, 0.0, 0.55), Vector3(x + 0.1, 0.22, 0.65), fur)
+	var tail := View3D.box(root, Vector3(-0.3, 0.45, 0.46), Vector3(0.12, 0.52, 0.54), fur)
+	tail.rotation.z = 0.5
+	for x: float in [0.9, 0.95]:
+		View3D.box(root, Vector3(x, 0.62, 0.66), Vector3(x + 0.04, 0.68, 0.69), View3D.glow(Color(0.7, 1.0, 0.4), 2.0))
+
+
+## How high above its floor a fixed item hangs (just under the ceiling).
+func _hang_height() -> float:
+	if diorama == null or diorama.layout == null:
+		return 1.2
+	var l: HouseLayout = diorama.layout
+	for s: int in l.floor_y.size():
+		if absf(l.floor_y[s] - item.base.y) < 6.0:
+			return View3D.m(l.room_height(s) - item.data.height) - 0.15
+	return 1.2
 
 
 ## A striking clock chimes: its pendulum swings a few times.

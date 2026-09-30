@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat"
+debris = &"fluff"
+debris_color = Color(0.3, 0.3, 0.32, 1)
+display_name = "Кот"
+color = Color(0.22, 0.22, 0.25, 1)
+length = 40.0
+height = 26.0
+grips = 1
+speed_factor = 0.95
+carry_noise_per_sec = 0.2
+chime_noise = 5.0
+chime_interval_min = 10.0
+chime_interval_max = 18.0
+chime_kind = &"meow"
+chime_toast = "%s мяукает!"
+flee_speed = 120.0
+flee_radius = 170.0
+bonus = true
+price = 150
+fragility = 0.0

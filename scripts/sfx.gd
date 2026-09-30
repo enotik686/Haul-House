@@ -60,6 +60,11 @@ static func stream(name: StringName) -> AudioStreamWAV:
 				_concat(_tone(208.0, 201.0, 0.42, 0.45, &"saw"), _tone(196.0, 170.0, 1.1, 0.45, &"saw")))
 		&"whoosh":
 			s = _mix([_noise(0.45, 0.4, 0.5), _tone(300.0, 120.0, 0.45, 0.2, &"sine")])
+		&"whisper":
+			# Breathy noise shaped like two syllables.
+			s = _concat(_noise(0.25, 0.3, 0.7), _noise(0.4, 0.25, 0.6))
+		&"meow":
+			s = _concat(_tone(520.0, 760.0, 0.18, 0.35, &"triangle"), _tone(760.0, 430.0, 0.4, 0.35, &"triangle"))
 		&"heartbeat":
 			s = _concat(_tone(58.0, 44.0, 0.12, 0.9, &"sine"), _tone(52.0, 40.0, 0.16, 0.7, &"sine"))
 		_:

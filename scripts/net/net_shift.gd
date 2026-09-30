@@ -18,11 +18,11 @@ const SEND_RATE: float = 30.0
 const INTERP_DELAY: float = 0.1
 ## Snapshot strides (floats / ints per mover or item).
 const MOVER_F: int = 12
-const ITEM_F: int = 12
+const ITEM_F: int = 13
 const MONSTER_F: int = 8
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook"]
 
 var house: House
 var sim: CarrySim
@@ -233,7 +233,7 @@ func _snapshot() -> Dictionary:
 	var ith := PackedInt32Array()
 	for it: ItemState in sim.items:
 		itf.append_array([it.center.x, it.center.y, it.angle, it.base.x, it.base.y, it.integrity,
-			it.tension, it.free_end.x, it.free_end.y, float(it.dragging), float(it.delivered), float(it.lane)])
+			it.tension, it.free_end.x, it.free_end.y, float(it.dragging), float(it.delivered), float(it.lane), it.attached])
 		ith.append(it.holders[0])
 		ith.append(it.holders[1])
 	var outfit_list := PackedStringArray()
@@ -322,6 +322,7 @@ func _apply_snapshot(t: float) -> void:
 		var o: int = j * ITEM_F
 		it.integrity = if_l[o + 5]
 		it.delivered = if_l[o + 10] > 0.5
+		it.attached = if_l[o + 12]
 		if not sim.held_locally(it):
 			it.lane = int(if_l[o + 11])
 		if sim.held_locally(it):

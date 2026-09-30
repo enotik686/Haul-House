@@ -31,6 +31,10 @@ var chime_timer: float = 0.0
 var last_holder: int = -1
 ## Going down a rope from a throw window (see CarrySim.release).
 var roped: bool = false
+## Unhooking a fixed item (ItemData.unhook_time): seconds left (starts at the
+## unhook time) and who is doing it (-1 = nobody).
+var attached: float = 0.0
+var unhooker: int = -1
 
 
 func holder_count() -> int:

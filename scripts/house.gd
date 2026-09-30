@@ -762,6 +762,8 @@ func dispatch(events: Array[Dictionary]) -> void:
 			&"thrown":
 				_sfx(&"whoosh", e["position"], -2.0, sim.items[e["item"]].lane)
 				_hud.toast(tr("%s летит в окно!") % tr(sim.items[e["item"]].data.display_name), Hud.COL_LAMP)
+			&"unhook":
+				_sfx(&"creak", e["position"], -4.0, sim.items[e["item"]].lane)
 			&"rope":
 				_sfx(&"gear", e["position"], -6.0, sim.items[e["item"]].lane)
 			&"damage":
@@ -797,9 +799,12 @@ func dispatch(events: Array[Dictionary]) -> void:
 				EventBus.money_changed.emit(sim.money)
 				_hud.toast(tr("%s в фургоне  +$%d") % [tr(it.data.display_name), e["value"]], Hud.COL_OK)
 			&"chime":
-				_sfx(&"chime", e["position"], Sfx.volume_for_noise(14.0), sim.items[e["item"]].lane)
+				_sfx(sim.items[e["item"]].data.chime_kind, e["position"], Sfx.volume_for_noise(14.0), sim.items[e["item"]].lane)
 				_item_views[e["item"]].chime()
-				_hud.toast(tr("%s пробили!") % tr(sim.items[e["item"]].data.display_name), Hud.COL_LAMP)
+				var cd: ItemData = sim.items[e["item"]].data
+				if not cd.chime_toast.is_empty():
+					var msg: String = tr(cd.chime_toast)
+					_hud.toast(msg % tr(cd.display_name) if msg.contains("%s") else msg, Hud.COL_LAMP)
 			&"woke":
 				var ms: MonsterSim = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)]
 				EventBus.monster_woke.emit(e["position"])
@@ -1108,6 +1113,9 @@ func _update_hints() -> void:
 			var it: ItemState = sim.items[found.x]
 			var reach: bool = sim.nearest_free_grip(m, GameManager.balance.grab_radius).x >= 0
 			l.text = "E" if reach else "·E·"
+			if it.attached > 0.0:
+				# Fixed in place: grab starts unhooking; the hint shows how far along.
+				l.text = (tr("Снимаем… %d%%") % roundi(100.0 * (1.0 - it.attached / it.data.unhook_time))) if it.unhooker == m.id else (tr("E — снять") if reach else "·E·")
 			l.position = View3D.world(sim.grip_pos(it, found.y), it.lane) + Vector3(0, 0.25 + Item3D.HOLD_LIFT, 0.2)
 			continue
 		var hook: int = sim.rack.hook_near(m.pos, GameManager.balance.rack_reach, m.id) if sim.rack != null else -1
