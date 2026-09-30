@@ -31,6 +31,7 @@ res://
 	items/  houses/  monsters/  tools/   (*.tres)
   assets/         sprites/, audio/, shaders/
   tests/          headless simulation tests
+docs/roadmap.md   detailed plan for phases 11-17 + style bible
 ```
 
 ## Dependency map (what depends on what)
@@ -93,6 +94,10 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 - **Multiplayer:** GodotSteam (GDExtension) + SteamMultiplayerPeer (Steam Networking Sockets), invites through Steam overlay, no own servers. Items and monster synced by MultiplayerSynchronizer, noise events by RPC. Test carry with 100-150 ms artificial latency before anything else is built on it.
 - **Steam:** achievements, Steam Cloud saves, rich presence, lobby invites. No-op when Steam client is absent (editor runs).
 
+## Art direction (short; full style bible in docs/roadmap.md)
+
+"Haunted dollhouse": outside a warm cosy toy house on a wooden plinth, inside dark and tense rooms; humour from clumsy movers and physics, fear from sound and darkness, never gore. Palette: night #1B2340, moon #8FA8FF, lamps #FFB866, dawn #FF9E6B, loot #FFE27A, danger #FF4A4A; one accent per house, one glow colour per monster (MonsterData.color). Toon shading + outline only on players (their colour), loot (yellow) and monsters (glow); rooms soft-lit; tilt-shift DOF for the miniature look. Readability order: players > loot > monsters > doors/stairs > decor. Every screen effect is view-only (never touches the sim) and has a settings switch. Assets CC0 first (Kenney, Quaternius, Poly Haven, ambientCG), CC-BY with credit, never NC/ND/ripped; every asset gets a line in resources/credits.json.
+
 ## Phases (do ONE phase at a time, don't touch other systems)
 
 0. **Prototype (browser):** solo + Bob, one house, four items, noise, monster, fog. Done, see link above.
@@ -106,6 +111,8 @@ Autoload order matters (see `project.godot`): EventBus -> AudioBus -> SteamServi
 8. **Content:** 3-4 houses, 10+ items, 2-3 monsters, tools, per-house rules.
 9. **Progression:** week, garage, van, tools shop, cosmetics, saves.
 10. **Viral polish:** last-15-seconds auto replay, funny awards, spectator mode, first art pass, sound, owner request 2026-09-30 (modes, gear, outfits, monsters, 3D diorama).
+Phases 11-17 in detail (what to build, how, assets, checks, style bible): `docs/roadmap.md`. Read it before starting any of them.
+
 11. **Art pass ("haunted dollhouse"):** cosy toy house outside, dark and tense inside; refs Luigi's Mansion (light, humour), Unpacking (detailed dollhouse), a touch of Little Nightmares (silhouettes).
     - 11.1 Palette and light: warm lamps vs cold blue moon, one accent colour per house, one glow colour per monster; volumetric fog, dust in the flashlight beam, moon shafts on floors, flicker near the Mistress.
     - 11.2 Shading: toon ramp + thin outline on characters and loot (loot reads apart from decor); tilt-shift DOF so the house looks like a real miniature; colour grading LUT, light film grain.
