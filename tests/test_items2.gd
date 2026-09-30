@@ -73,3 +73,38 @@ func test_cat_runs_away_and_is_a_bonus() -> void:
 	var h := HouseData.new()
 	h.items = [box, cat]
 	assert_eq(h.max_money(), box.price, "nor for the stars")
+
+
+## The lair's treasure: every catalog house has one in a reachable lair room,
+## and it jingles when carried at a run (walk it out).
+func test_treasure_in_the_lair_jingles_at_a_run() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	for h: HouseData in (load("res://resources/catalog.tres") as Catalog).houses:
+		assert_true(h.treasure != null, "%s has a treasure" % h.id)
+		var lair: int = h.layout.lair_room()
+		assert_true(lair >= 0, "%s has a lair" % h.id)
+		var nav := NavGraph.new(h.layout.build_surfaces())
+		var at: Vector2 = h.layout.room_centers()[lair]
+		assert_true(nav.distance(h.layout.spawn_point(), false, at, false, 0, h.layout.rooms[lair].lane) < INF, "%s: the lair can be reached" % h.id)
+	var jb: ItemData = load("res://resources/items/jewel_box.tres")
+	var noises: Array[float] = []
+	for run: bool in [false, true]:
+		var s := WalkSurfaces.new()
+		s.add_floor(Vector2(-2000, 0), Vector2(2000, 0))
+		var sim := CarrySim.new(GameManager.balance, s)
+		var m: MoverState = sim.add_mover(Vector2(0.0, 0.0))
+		m.grounded = true
+		m.pace = 1.0 if run else 0.4
+		var it: ItemState = sim.add_item(jb, Vector2(0.0, 0.0))
+		m.pos.x = sim.grip_pos(it, 0).x
+		sim.try_grab(m)
+		var total: float = 0.0
+		for i: int in 120:
+			m.move = 1.0
+			sim.step(1.0 / 60.0)
+			for e: Dictionary in sim.events:
+				if e["type"] == &"noise" and e["kind"] == &"chime":
+					total += e["amount"]
+		noises.append(total)
+	assert_true(noises[0] < 0.01, "walked out quietly")
+	assert_true(noises[1] > 3.0, "run with it and it jingles (%.1f)" % noises[1])

@@ -1170,6 +1170,14 @@ func _item_specials(it: ItemState, dt: float) -> void:
 		if it.scrape_timer <= 0.0:
 			it.scrape_timer = balance.scrape_interval
 			events.append({"type": &"spill", "item": it.id, "position": it.center})
+	if d.jingle_noise_per_sec > 0.0 and it.is_held():
+		var h: MoverState = _blame(it)
+		if h != null and absf(h.vel.x) > d.jingle_speed:
+			_noise(d.jingle_noise_per_sec * dt, it.center, true, &"chime", h, it.lane)
+			it.chime_timer -= dt
+			if it.chime_timer <= 0.0:
+				it.chime_timer = 0.5
+				events.append({"type": &"jingle", "item": it.id, "position": it.center})
 	if d.chime_noise > 0.0:
 		it.chime_timer -= dt
 		if it.chime_timer <= 0.0:

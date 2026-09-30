@@ -1723,3 +1723,9 @@ msgstr "Sit down… I'm soft…"
 
 msgid "Возьми меня с собой…"
 msgstr "Take me with you…"
+
+msgid "Шкатулка с драгоценностями"
+msgstr "Jewel box"
+
+msgid "Лежит у логова. Звенит на бегу — неси шагом; хрупкая"
+msgstr "It lies by the lair. It jingles if you run — walk it out; fragile"

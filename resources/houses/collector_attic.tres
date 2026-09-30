@@ -24,6 +24,7 @@
 [ext_resource type="Resource" path="res://resources/events/door_jam.tres" id="ev_jam"]
 [ext_resource type="Resource" path="res://resources/events/furniture_shove.tres" id="ev_shove"]
 [ext_resource type="Resource" path="res://resources/events/false_loot.tres" id="ev_lure"]
+[ext_resource type="Resource" path="res://resources/items/jewel_box.tres" id="treasure_jb"]
 
 [resource]
 script = ExtResource("1")
@@ -43,3 +44,4 @@ items = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResour
 item_positions = PackedVector2Array(600, 0, 900, 0, 300, -250, 800, -250, 650, -250, 420, -470, 900, -470, 300, -470, 180, -470, 600, -470, 450, -250)
 item_lanes = PackedInt32Array(1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1)
 events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage"), ExtResource("ev_jam"), ExtResource("ev_shove"), ExtResource("ev_lure")])
+treasure = ExtResource("treasure_jb")

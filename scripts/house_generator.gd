@@ -86,6 +86,7 @@ static func house(seed: int, theme: ThemeData) -> HouseData:
 	h.item_positions = built["positions"]
 	h.item_lanes = built["lanes"]
 	h.events.assign(theme.events)
+	h.treasure = theme.treasure
 	h.accent = theme.accents[rng.randi() % theme.accents.size()] if not theme.accents.is_empty() else h.accent
 	h.ambience = theme.ambiences[rng.randi() % theme.ambiences.size()] if not theme.ambiences.is_empty() else &"wind"
 	h.rule_text = "Незнакомый дом. Кто в нём живёт — узнаете ночью."

@@ -143,6 +143,8 @@ func _build_model(d: ItemData) -> Node3D:
 			_chandelier(root, d.color)
 		&"cursed_doll":
 			_doll(root, d.color)
+		&"jewel_box":
+			_jewel_box(root, d.color)
 		&"cat":
 			_cat(root, d.color)
 		_:
@@ -322,3 +324,15 @@ func _own(src: Material) -> StandardMaterial3D:
 ## Shakes the item for a moment (a house event pushing it: FurnitureShove).
 func rattle(seconds: float) -> void:
 	_shake = maxf(_shake, seconds)
+
+
+## A jewel box: a lacquered chest with a gold lid band and gems on top.
+func _jewel_box(root: Node3D, c: Color) -> void:
+	var lacquer := View3D.mat(c, 0.35)
+	var gold := View3D.mat(Color(1.0, 0.8, 0.3), 0.25)
+	View3D.box(root, Vector3(-0.5, -0.5, -0.35), Vector3(0.5, 0.2, 0.35), lacquer)
+	View3D.box(root, Vector3(-0.52, 0.2, -0.37), Vector3(0.52, 0.5, 0.37), lacquer)
+	View3D.box(root, Vector3(-0.53, 0.16, -0.38), Vector3(0.53, 0.26, 0.38), gold)
+	View3D.box(root, Vector3(-0.08, -0.05, 0.35), Vector3(0.08, 0.15, 0.4), gold)
+	for x: float in [-0.25, 0.0, 0.25]:
+		View3D.box(root, Vector3(x - 0.06, 0.5, -0.06), Vector3(x + 0.06, 0.6, 0.06), View3D.glow(Color(0.4, 1.0, 0.9) if x == 0.0 else Color(1.0, 0.3, 0.5), 1.5))

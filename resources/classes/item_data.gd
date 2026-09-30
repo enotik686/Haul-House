@@ -36,6 +36,10 @@ extends Resource
 ## Noise per second while tilted past tilt_threshold radians (spills, rattles). 0 = none.
 @export var tilt_noise_per_sec: float = 0.0
 @export var tilt_threshold: float = 0.35
+## Jingles when its holder runs faster than jingle_speed (px/s): this much
+## noise per second (a jewel box). 0 = never.
+@export var jingle_noise_per_sec: float = 0.0
+@export var jingle_speed: float = 110.0
 ## Integrity lost per second while tilted that far (water sloshing out).
 @export var tilt_damage_per_sec: float = 0.0
 ## Makes a sound on its own every chime_interval_min..max seconds while in the

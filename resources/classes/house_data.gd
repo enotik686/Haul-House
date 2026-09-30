@@ -43,6 +43,9 @@ extends Resource
 @export var item_positions: PackedVector2Array = PackedVector2Array()
 ## Depth lane of each item (missing = front row).
 @export var item_lanes: PackedInt32Array = PackedInt32Array()
+## Risk for a reward: a bonus treasure lying in the lair (the room where the
+## first monster sleeps, HouseLayout.lair_room). Null = none.
+@export var treasure: ItemData
 
 @export_group("Events")
 ## The house fights back (Phase 15A.3): escalations during the shift, each

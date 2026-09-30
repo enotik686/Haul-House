@@ -178,6 +178,7 @@ func _ready() -> void:
 		view.setup(state)
 		_item_views.append(view)
 
+	_add_treasure()
 	_decoy_id = _add_decoy()
 	_build_rack()
 	_build_events()
@@ -1122,6 +1123,8 @@ func dispatch(events: Array[Dictionary]) -> void:
 				if not lines.is_empty() and mi < _monster_views.size():
 					_monster_views[mi].mutter(tr(lines[int(e.get("line", 0)) % lines.size()]))
 					_sfx(&"whisper", e["position"], -4.0, monsters[mi].body.lane)
+			&"jingle":
+				_sfx(&"chime", e["position"], -12.0, sim.items[e["item"]].lane)
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
@@ -1629,6 +1632,24 @@ func _on_menu() -> void:
 		GameManager.leave_online()
 	else:
 		GameManager.go_to_menu()
+
+
+## The lair's treasure (HouseData.treasure): on every machine, same place, so
+## item lists match for snapshots and clips.
+func _add_treasure() -> void:
+	var lair: int = layout.lair_room()
+	if house.treasure == null or lair < 0:
+		return
+	var at: Vector2 = layout.room_centers()[lair] + Vector2(-50.0, 0.0)
+	var state: ItemState = sim.add_item(house.treasure, at)
+	state.lane = layout.rooms[lair].lane
+	state.home_lane = state.lane
+	var view := Item3D.new()
+	view.name = "Treasure"
+	view.diorama = diorama
+	_actors.add_child(view)
+	view.setup(state)
+	_item_views.append(view)
 
 
 ## False loot: a hidden, too-good copy of the house's priciest item, added on

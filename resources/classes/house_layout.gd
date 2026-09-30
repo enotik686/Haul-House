@@ -457,3 +457,14 @@ func _hide_fits(r: RoomData, x: float, y: float, base: Array[Array]) -> bool:
 		if int(b[5]) == r.lane and absf(float(b[4]) - y) < 1.0 and float(b[1]) > x - HIDE_HALF and float(b[0]) < x + HIDE_HALF and float(b[3]) > 0.7:
 			return false
 	return true
+
+
+## The lair: the top storey's deepest room, where the first monster sleeps
+## (attic_point) and the treasure lies (-1 = none).
+func lair_room() -> int:
+	var top: int = storeys() - 1
+	var best: int = -1
+	for i: int in rooms.size():
+		if rooms[i].storey == top and (best < 0 or rooms[i].lane > rooms[best].lane):
+			best = i
+	return best

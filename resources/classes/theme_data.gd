@@ -39,3 +39,5 @@ extends Resource
 @export var cushion_item: ItemData
 ## House events every house of this theme gets (HouseData.events).
 @export var events: Array[HouseEventData] = []
+## The treasure every house of this theme hides in the lair (HouseData.treasure).
+@export var treasure: ItemData

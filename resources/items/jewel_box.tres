@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"jewel_box"
+debris = &"shards"
+debris_color = Color(1, 0.8, 0.3, 1)
+display_name = "Шкатулка с драгоценностями"
+rule_text = "Лежит у логова. Звенит на бегу — неси шагом; хрупкая"
+color = Color(0.45, 0.08, 0.16, 1)
+length = 30.0
+height = 24.0
+grips = 1
+speed_factor = 0.95
+carry_noise_per_sec = 0.2
+price = 500
+fragility = 2.2
+jingle_noise_per_sec = 6.0
+jingle_speed = 100.0
+bonus = true
