@@ -329,6 +329,7 @@ func enter_hide(m: MoverState, i: int) -> bool:
 	uses.append(clock)
 	var run: float = clampf(absf(m.vel.x) / balance.base_walk_speed, 0.0, 1.0)
 	m.hide = i
+	m.hides_used += 1
 	m.hide_time = 0.0
 	m.vel = Vector2.ZERO
 	m.vdepth = 0.0
@@ -470,6 +471,7 @@ func revive(m: MoverState) -> void:
 	if not m.down:
 		return
 	if m.dragged_by >= 0:
+		movers[m.dragged_by].rescues += 1
 		stop_drag(movers[m.dragged_by])
 	m.down = false
 	m.hp = balance.max_hp * balance.revive_share
@@ -1101,6 +1103,8 @@ func _deliver(it: ItemState) -> void:
 	# A mate packing at the van (spare-mover job): careful loading pays more.
 	var loader: int = loader_at_van(carriers)
 	var bonus: int = roundi(value * balance.loader_bonus) if loader >= 0 else 0
+	if loader >= 0:
+		movers[loader].loads += 1
 	value += bonus
 	money += value
 	for h: int in carriers:

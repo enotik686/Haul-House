@@ -49,7 +49,8 @@ func _build(r: ShiftResult) -> void:
 	_add_review(r.review)
 	_add_week_report(SaveManager.last_report)
 	# Funny awards: the part people screenshot.
-	for a: Dictionary in r.awards:
+	# At most five: the receipt is only so long (Awards.compute puts the best first).
+	for a: Dictionary in r.awards.slice(0, 5):
 		var line: String = "%s — %s (%s)" % [tr(a["title"]), a["name"], tr(a["detail"]) % a["value"]]
 		_add(_label(line, 15, COL_LAMP))
 

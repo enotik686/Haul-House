@@ -727,6 +727,8 @@ func _save_clip() -> void:
 ## a hunter turns to whoever shouts). Emotes are synced, so this works for
 ## remote players too.
 const SHOUT_EMOTE: int = 3
+## What a mover blurts when a monster locks on to them (Russian message ids).
+const PANIC: PackedStringArray = ["А-А-А!", "Оно меня видит!", "Мама!", "Я просто грузчик!", "Бежим!!"]
 var _last_emote: Dictionary[int, int] = {}
 
 func _shouts() -> void:
@@ -996,6 +998,8 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_sfx(&"growl", e["position"], 0.0, hm.body.lane)
 				var prey: int = e.get("mover", -1)
 				(_playtest.get_or_add("hunts", []) as Array).append(snappedf(house.shift_duration - time_left, 0.1))
+				if prey >= 0 and prey < sim.movers.size():
+					_say(prey, tr(PANIC[randi() % PANIC.size()]), 1.4)
 				if prey >= 0 and prey < sim.movers.size() and local_players.has(sim.movers[prey]):
 					_hud.toast(tr("Тебя заметили: %s! Уйди из виду или спрячься") % tr(hm.data.display_name), Hud.COL_DANGER)
 			&"lost":

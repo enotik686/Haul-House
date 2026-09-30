@@ -25,6 +25,12 @@ var damage_caused: float = 0.0
 var abandons: int = 0
 var times_caught: int = 0
 var hauled_value: int = 0
+## A monster locked on (hunted), hiding spots used, mates dragged back to the
+## van, deliveries packed as the loader.
+var times_hunted: int = 0
+var hides_used: int = 0
+var rescues: int = 0
+var loads: int = 0
 ## True while walking on a staircase (see WalkSurfaces for the 2.5D rule).
 var on_stairs: bool = false
 ## Took off from a flight (the last jump): it may land on the slope from below.

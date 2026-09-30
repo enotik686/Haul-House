@@ -85,3 +85,20 @@ func test_awards_pick_the_worst_and_best() -> void:
 	assert_eq(by_title["Золотые руки"]["name"], "C")
 	assert_true(not by_title.has("Уронил всё ценное"), "3% damage is not worth an award")
 	assert_true(not by_title.has("Любимчик монстра"), "nobody was caught")
+
+
+func test_new_awards_for_hunts_hiding_rescues_and_packing() -> void:
+	var a := MoverState.new()
+	var b := MoverState.new()
+	a.times_hunted = 4
+	a.hides_used = 3
+	b.rescues = 1
+	b.loads = 2
+	var out: Array[Dictionary] = Awards.compute([a, b], PackedStringArray(["A", "B"]))
+	var got: Dictionary = {}
+	for aw: Dictionary in out:
+		got[aw["title"]] = aw["name"]
+	assert_eq(got.get("Живая приманка", ""), "A")
+	assert_eq(got.get("Мастер пряток", ""), "A")
+	assert_eq(got.get("Спасатель", ""), "B")
+	assert_eq(got.get("Укладчик года", ""), "B")

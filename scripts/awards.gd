@@ -15,8 +15,12 @@ static func compute(movers: Array[MoverState], names: PackedStringArray) -> Arra
 	var out: Array[Dictionary] = []
 	_best(out, movers, names, "Самый громкий", "%d шума", func(m: MoverState) -> float: return m.noise_made, MIN_NOISE)
 	_best(out, movers, names, "Уронил всё ценное", "-%d%% целостности", func(m: MoverState) -> float: return m.damage_caused, MIN_DAMAGE)
+	_best(out, movers, names, "Спасатель", "дотащил до фургона %d раз", func(m: MoverState) -> float: return float(m.rescues), 1.0)
+	_best(out, movers, names, "Живая приманка", "на него охотились %d раз", func(m: MoverState) -> float: return float(m.times_hunted), 2.0)
+	_best(out, movers, names, "Мастер пряток", "прятался %d раз", func(m: MoverState) -> float: return float(m.hides_used), 2.0)
 	_best(out, movers, names, "Сбежал от друга", "бросил край %d раз", func(m: MoverState) -> float: return float(m.abandons), 1.0)
 	_best(out, movers, names, "Любимчик монстра", "пойман %d раз", func(m: MoverState) -> float: return float(m.times_caught), 1.0)
+	_best(out, movers, names, "Укладчик года", "уложил %d вещей", func(m: MoverState) -> float: return float(m.loads), 2.0)
 	_best(out, movers, names, "Золотые руки", "вынес на $%d", func(m: MoverState) -> float: return float(m.hauled_value), 1.0)
 	return out
 

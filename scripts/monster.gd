@@ -556,6 +556,7 @@ func _hunt_contact(who: int, at: Vector2, lane: int) -> void:
 		return
 	if hunt_target != who:
 		hunt_target = who
+		m.times_hunted += 1
 		# A new target (a shout, a noise) pulls it off a spot it was sniffing.
 		suspect = -1
 		_sniff = 0.0

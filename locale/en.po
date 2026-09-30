@@ -1621,3 +1621,42 @@ msgstr "Dawn is near… The whole house is waking! Leave now or risk it"
 
 msgid "ВСЕ ПРОСНУЛИСЬ!"
 msgstr "EVERYONE IS AWAKE!"
+
+msgid "Живая приманка"
+msgstr "Live Bait"
+
+msgid "на него охотились %d раз"
+msgstr "hunted %d times"
+
+msgid "Мастер пряток"
+msgstr "Hide-and-Seek Champion"
+
+msgid "прятался %d раз"
+msgstr "hid %d times"
+
+msgid "Спасатель"
+msgstr "Lifeguard"
+
+msgid "дотащил до фургона %d раз"
+msgstr "dragged a mate to the van %d times"
+
+msgid "Укладчик года"
+msgstr "Packer of the Year"
+
+msgid "уложил %d вещей"
+msgstr "packed %d things"
+
+msgid "А-А-А!"
+msgstr "AAAAH!"
+
+msgid "Оно меня видит!"
+msgstr "It sees me!"
+
+msgid "Мама!"
+msgstr "Mom!"
+
+msgid "Я просто грузчик!"
+msgstr "I'm just a mover!"
+
+msgid "Бежим!!"
+msgstr "Run!!"
