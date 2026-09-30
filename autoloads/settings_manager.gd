@@ -6,6 +6,7 @@ const SETTINGS_PATH: String = "user://settings.cfg"
 var master_volume: float = 1.0
 var sfx_volume: float = 1.0
 var voice_volume: float = 1.0
+var music_volume: float = 0.8
 ## "open" (voice gate), "ptt" (hold push_to_talk) or "off".
 var voice_mode: String = "open"
 ## Mic level (RMS) that opens the voice gate in open mode.
@@ -37,6 +38,7 @@ func load_settings() -> void:
 	master_volume = cfg.get_value("audio", "master", master_volume)
 	sfx_volume = cfg.get_value("audio", "sfx", sfx_volume)
 	voice_volume = cfg.get_value("audio", "voice", voice_volume)
+	music_volume = cfg.get_value("audio", "music", music_volume)
 	voice_mode = cfg.get_value("audio", "voice_mode", voice_mode)
 	mic_gate = cfg.get_value("audio", "mic_gate", mic_gate)
 	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
@@ -53,6 +55,7 @@ func save_settings() -> void:
 	cfg.set_value("audio", "master", master_volume)
 	cfg.set_value("audio", "sfx", sfx_volume)
 	cfg.set_value("audio", "voice", voice_volume)
+	cfg.set_value("audio", "music", music_volume)
 	cfg.set_value("audio", "voice_mode", voice_mode)
 	cfg.set_value("audio", "mic_gate", mic_gate)
 	cfg.set_value("video", "fullscreen", fullscreen)
@@ -71,6 +74,7 @@ func apply() -> void:
 	AudioBus.set_bus_volume(&"Master", master_volume)
 	AudioBus.set_bus_volume(&"Voice", voice_volume)
 	AudioBus.set_bus_volume(&"SFX", sfx_volume)
+	AudioBus.set_bus_volume(&"Music", music_volume)
 	TranslationServer.set_locale(locale if not locale.is_empty() else OS.get_locale_language())
 	if DisplayServer.get_name() != "headless":
 		var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED

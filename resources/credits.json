@@ -22,6 +22,15 @@
 			]
 		},
 		{
+			"title": "Звуки",
+			"entries": [
+				{"name": "Impact Sounds (удары, шаги)", "author": "Kenney", "license": "CC0 1.0", "url": "https://kenney.nl/assets/impact-sounds"},
+				{"name": "RPG Audio (скрипы, двери, ткань)", "author": "Kenney", "license": "CC0 1.0", "url": "https://kenney.nl/assets/rpg-audio"},
+				{"name": "Interface Sounds (доставка)", "author": "Kenney", "license": "CC0 1.0", "url": "https://kenney.nl/assets/interface-sounds"},
+				{"name": "Музыка и фоновые звуки дома (временные, синтезированы для игры)", "author": "Грузчики", "license": "", "url": ""}
+			]
+		},
+		{
 			"title": "Текстуры",
 			"entries": [
 				{"name": "Wood Floor Worn", "author": "Dimitrios Savva, Poly Haven", "license": "CC0 1.0", "url": "https://polyhaven.com/a/wood_floor_worn"},

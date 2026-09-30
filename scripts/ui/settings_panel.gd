@@ -48,6 +48,7 @@ func _ready() -> void:
 	col.add_child(grid)
 	_first = _slider(grid, tr("Общая громкость"), s.master_volume, func(v: float) -> void: s.master_volume = v)
 	_slider(grid, tr("Звуки"), s.sfx_volume, func(v: float) -> void: s.sfx_volume = v)
+	_slider(grid, tr("Музыка"), s.music_volume, func(v: float) -> void: s.music_volume = v)
 	_slider(grid, tr("Голоса"), s.voice_volume, func(v: float) -> void: s.voice_volume = v)
 	_choice(grid, tr("Голосовой чат"), [tr("Открытый микрофон"), tr("Нажми и говори (V)"), tr("Выключен")],
 		VOICE_MODES.find(s.voice_mode), func(i: int) -> void: s.voice_mode = VOICE_MODES[i])

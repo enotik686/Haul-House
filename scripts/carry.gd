@@ -589,7 +589,7 @@ func _impact(it: ItemState, speed: float) -> void:
 		return
 	var amount: float = minf(balance.impact_noise_max, (speed - balance.impact_noise_offset) / balance.impact_noise_div)
 	_noise(amount, it.center, true, &"impact", _blame(it), it.lane)
-	events.append({"type": &"thud", "position": it.center, "speed": speed})
+	events.append({"type": &"thud", "position": it.center, "speed": speed, "item": it.id})
 	if speed > balance.impact_damage_speed:
 		_hurt(it, (speed - balance.impact_damage_speed) / balance.impact_damage_div)
 

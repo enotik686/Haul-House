@@ -227,8 +227,10 @@ func _process(delta: float) -> void:
 		rate = clampf(speed / (SPRINT_REF if anim == &"sprint" else WALK_REF), 0.5, 2.2)
 	if _anim.current_animation != anim and _anim.has_animation(anim):
 		_anim.play(anim, 0.12)
+	var before: float = _anim.current_animation_position
 	_anim.speed_scale = rate
 	_anim.advance(delta)
+	_footsteps(anim, before, speed)
 	# Carrying: the arms hold the kit's carry pose over whatever the legs do;
 	# a heavy load bends the back a little.
 	var carrying: bool = mover.item != null and mover.stun <= 0.0
@@ -242,6 +244,22 @@ func _process(delta: float) -> void:
 			_skel.set_bone_pose_rotation(_torso_bone, _skel.get_bone_pose_rotation(_torso_bone) * Quaternion(Vector3.RIGHT, lean))
 	_update_torch(delta)
 	_update_labels()
+
+
+## A step sound each time a foot lands (twice per walk / sprint cycle):
+## quiet at a slow pace, heavier under a load, grass in the yard.
+func _footsteps(anim: StringName, before: float, speed: float) -> void:
+	if (anim != &"walk" and anim != &"sprint") or not mover.grounded or speed < 0.1:
+		return
+	var length: float = _anim.current_animation_length
+	if length <= 0.0:
+		return
+	var now: float = _anim.current_animation_position
+	var half: float = length * 0.5
+	if floori(before / half) != floori(now / half) or now < before:
+		var loud: float = -4.0 * (1.0 - mover.pace) + (4.0 if mover.item != null else 0.0)
+		var outside: bool = mover.lane == 0 and diorama != null and diorama.layout.room_at(mover.pos, 0) < 0
+		Sfx.play(self, &"step_grass" if outside else &"step", Vector3.ZERO, loud)
 
 
 func _update_torch(delta: float) -> void:

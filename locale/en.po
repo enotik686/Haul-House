@@ -880,3 +880,6 @@ msgstr "Haul House Movers"
 
 msgid "В доме"
 msgstr " %s:In the house: %s"
+
+msgid "Музыка"
+msgstr "Music"

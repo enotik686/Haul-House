@@ -22,6 +22,7 @@ display_name = "Чердак коллекционера"
 scene = ExtResource("13_mdkuo")
 layout = ExtResource("11_8vf8s")
 accent = Color(0.52, 0.6, 0.42, 1)
+ambience = &"clock"
 monster = ExtResource("2")
 extra_monsters = Array[ExtResource("mds")]([ExtResource("m10")])
 shift_duration = 240.0

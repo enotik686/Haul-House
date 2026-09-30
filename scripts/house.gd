@@ -84,6 +84,8 @@ var _cargo: Array[Node3D] = []
 var _van_drive: float = 0.0
 ## The screen flash (catch, big falls), fading out.
 var _flash: float = 0.0
+## Music layers and the house ambience.
+var music: MusicDirector
 
 @onready var _hud: Hud = $Hud
 
@@ -201,6 +203,10 @@ func _ready() -> void:
 		_hud.toast(tr(house.rule_text), Hud.COL_LAMP)
 	if bob != null:
 		_hud.toast(tr("Боб ходит медленно: сбавь темп колёсиком мыши, иначе его угол упадёт"), Hud.COL_MUTE)
+	music = MusicDirector.new()
+	music.name = "Music"
+	add_child(music)
+	music.start(house.ambience)
 	_hud.set_pace(player.pace)
 	if not GameManager.skip_intro:
 		_start_intro()
@@ -323,6 +329,13 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	_update_view(delta)
 	_update_voices()
+	if music != null:
+		music.noise = NoiseManager.level
+		music.monster_awake = awake_count() > 0
+		var talk: float = VoiceService.local_level if net != null else 0.0
+		for peer: int in _voices:
+			talk = maxf(talk, _voices[peer].level * _voices[peer].gain)
+		music.talking = talk > 0.1
 	if _bob_view != null:
 		_bob_view.bubble = tr(bob.bubble) if not bob.bubble.is_empty() else ""
 	_update_hints()
@@ -572,7 +585,10 @@ func dispatch(events: Array[Dictionary]) -> void:
 			&"noise":
 				_noise(e)
 			&"thud":
-				_sfx(&"thud", e["position"], Sfx.volume_for_noise((e["speed"] - 120.0) / 9.0), _lane_near(e["position"]))
+				# The floor hit sounds like what the item is made of.
+				var hit: int = e.get("item", -1)
+				var thud: StringName = StringName("thud_" + String(sim.items[hit].data.debris)) if hit >= 0 and hit < sim.items.size() else &"thud"
+				_sfx(thud, e["position"], Sfx.volume_for_noise((e["speed"] - 120.0) / 9.0), _lane_near(e["position"]))
 			&"scrape":
 				_sfx(&"scrape", e["position"], -8.0, _lane_near(e["position"]))
 			&"spill":
@@ -602,7 +618,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_hud.toast(tr("Не в ногу! Угол упал у: %s") % who, Hud.COL_DANGER)
 			&"gear":
 				var gm: MoverState = sim.movers[e["mover"]]
-				_sfx(&"grab", gm.pos + Vector2(0, -40), -10.0, gm.lane)
+				_sfx(&"gear", gm.pos + Vector2(0, -40), -4.0, gm.lane)
 			&"door":
 				_sfx(&"grab", e["position"], -14.0, e["lane"])
 			&"grip_broken":
@@ -920,7 +936,7 @@ func _on_house_creaked(at: Vector2) -> void:
 	# already made its noise).
 	var door: Vector3 = diorama.slam_door_near(at)
 	if door != Vector3.INF:
-		Sfx.play(self, &"thud", door, -8.0)
+		Sfx.play(self, &"door_slam", door, -4.0)
 	if house.shift_duration - time_left > house.first_creak_time:
 		_hud.toast(tr("Где-то в доме скрипнуло…"), Hud.COL_LAMP)
 

@@ -26,6 +26,9 @@ extends Resource
 @export_multiline var rule_text: String = ""
 ## Noise decays this much faster (or slower) here.
 @export var noise_decay_mul: float = 1.0
+## The house's own background sound (assets/audio/ambience/<name>.wav): wind,
+## clock, rain; empty = silence.
+@export var ambience: StringName = &"wind"
 ## The company takes this house's contracts from this week on.
 @export var min_week: int = 1
 

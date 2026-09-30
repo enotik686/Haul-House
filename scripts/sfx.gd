@@ -1,13 +1,23 @@
 class_name Sfx
 extends RefCounted
-## Placeholder sound effects synthesized at runtime (no audio files yet): short
-## tones with envelopes and filtered noise bursts, rendered once into
-## AudioStreamWAV and cached. The design rule: a sound is as loud as the noise
-## it adds, so a bad mistake is never quiet.
+## Sound effects: recorded ones from the SoundBank (Kenney CC0, see
+## tools/gen_sound_bank.gd) and, for names without a recording, placeholders
+## synthesized at runtime: short tones with envelopes and filtered noise
+## bursts, rendered once into AudioStreamWAV and cached. The design rule: a
+## sound is as loud as the noise it adds, so a bad mistake is never quiet.
 
 const RATE: int = 22050
+const BANK_PATH: String = "res://resources/audio/sound_bank.tres"
 
 static var _cache: Dictionary[StringName, AudioStreamWAV] = {}
+static var _bank: SoundBank
+
+
+## The recorded sounds (resources/audio/sound_bank.tres), loaded once.
+static func bank() -> SoundBank:
+	if _bank == null and ResourceLoader.exists(BANK_PATH):
+		_bank = load(BANK_PATH)
+	return _bank
 
 
 ## The stream for a named effect (built on first use).
@@ -75,8 +85,15 @@ static func play(parent: Node, name: StringName, at: Vector3, volume_db: float =
 	if parent == null or not parent.is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
 	var p := AudioStreamPlayer3D.new()
-	p.stream = stream(name)
-	p.volume_db = volume_db
+	# A recorded sound when the bank has one, else the synthesized placeholder.
+	var entry: SoundEntry = bank().find(name) if bank() != null else null
+	if entry != null:
+		p.stream = entry.streams[randi() % entry.streams.size()]
+		p.volume_db = volume_db + entry.volume_db
+		p.pitch_scale = 1.0 + randf_range(-entry.pitch_jitter, entry.pitch_jitter)
+	else:
+		p.stream = stream(name)
+		p.volume_db = volume_db
 	p.position = at
 	p.bus = &"SFX"
 	p.unit_size = 6.0
