@@ -17,7 +17,7 @@ extends Node
 const SEND_RATE: float = 30.0
 const INTERP_DELAY: float = 0.1
 ## Snapshot strides (floats / ints per mover or item).
-const MOVER_F: int = 12
+const MOVER_F: int = 13
 const ITEM_F: int = 13
 const MONSTER_F: int = 8
 
@@ -251,7 +251,7 @@ func _snapshot() -> Dictionary:
 
 
 func _mover_floats(m: MoverState) -> PackedFloat32Array:
-	return PackedFloat32Array([m.pos.x, m.pos.y, m.vel.x, m.vel.y, m.face, float(m.on_stairs), float(m.grounded), m.pace, float(m.lane)])
+	return PackedFloat32Array([m.pos.x, m.pos.y, m.vel.x, m.vel.y, m.face, float(m.on_stairs), float(m.grounded), m.pace, float(m.lane), m.depth])
 
 
 ## Writes a mover sampled between two states; floats start at `at` in each array.
@@ -263,6 +263,8 @@ func _apply_mover(m: MoverState, a: PackedFloat32Array, b: PackedFloat32Array, k
 	m.on_stairs = b[at + 5] > 0.5
 	m.grounded = b[at + 6] > 0.5
 	m.pace = b[at + 7]
+	if b.size() > at + 9:
+		m.depth = lerpf(a[at + 9], b[at + 9], k)
 	var lane: int = int(b[at + 8])
 	if lane != m.lane:
 		m.lane = lane
@@ -299,9 +301,9 @@ func _apply_snapshot(t: float) -> void:
 		var m: MoverState = sim.movers[i]
 		if i != local_index and (i + 1) * MOVER_F <= mf_b.size() and (i + 1) * MOVER_F <= mf_a.size():
 			_apply_mover(m, mf_a, mf_b, k, i * MOVER_F)
-			m.stun = mf_b[i * MOVER_F + 9]
-			m.present = mf_b[i * MOVER_F + 10] > 0.5
-			m.emote = int(mf_b[i * MOVER_F + 11])
+			m.stun = mf_b[i * MOVER_F + 10]
+			m.present = mf_b[i * MOVER_F + 11] > 0.5
+			m.emote = int(mf_b[i * MOVER_F + 12])
 		if i != local_index:
 			var outfit_ids: PackedStringArray = latest.get("outfits", PackedStringArray())
 			if i < outfit_ids.size() and not outfit_ids[i].is_empty() and outfits.get(i, "") != outfit_ids[i]:

@@ -90,6 +90,7 @@ func step(dt: float) -> void:
 	for it: ItemState in items:
 		if it.delivered:
 			continue
+		_carry_depth(it)
 		if not authority and not held_locally(it):
 			continue
 		if it.is_held():
@@ -100,6 +101,18 @@ func step(dt: float) -> void:
 			_item_specials(it, dt)
 		if authority and not it.delivered and it.lane == delivery_lane and delivery_zone.has_point(it.center):
 			_deliver(it)
+
+
+## A carried item goes as deep into the room as its holders.
+func _carry_depth(it: ItemState) -> void:
+	var sum: float = 0.0
+	var n: int = 0
+	for h: int in it.holders:
+		if h >= 0 and h < movers.size():
+			sum += movers[h].depth
+			n += 1
+	if n > 0:
+		it.depth = sum / n
 
 
 func all_delivered() -> bool:
@@ -305,10 +318,16 @@ func _step_mover(m: MoverState, dt: float) -> void:
 
 	m.pos.x += m.vel.x * dt
 	m.pos.x = surfaces.clamp_x(m.prev_x, m.pos.x, m.pos.y, balance.body_margin, m.lane)
+	# Deep in a doorway the door frame holds you in.
+	if m.depth > balance.depth_free_max + 0.01:
+		var in_door: int = surfaces.door_at(Vector2(m.prev_x, m.pos.y), m.lane)
+		if in_door >= 0:
+			var span: Vector2 = surfaces.door_span(in_door)
+			m.pos.x = clampf(m.pos.x, span.x, span.y)
 	var pushing: float = m.vel.x
 	var landing: float = walk_body(m, dt)
 	_mishaps(m, dt, pushing)
-	_step_doorway(m)
+	_step_depth(m, dt)
 
 	_land_noise(m, landing)
 	m.was_grounded = m.grounded
@@ -366,23 +385,46 @@ func _let_go(m: MoverState) -> void:
 		events.append({"type": &"grab_request", "mover": m.id, "hold": false})
 
 
-## W in a doorway steps deeper in, S steps back out (see WalkSurfaces doors).
-## Carrying a 2-grip item, the whole crew on it goes through with it.
-func _step_doorway(m: MoverState) -> void:
-	var want: int = m.take_depth_edge()
-	if want == 0 or not m.grounded or m.on_stairs or m.stun > 0.0:
+## W walks into the room, S back towards the front (MoverState.depth). Only
+## in a doorway can you reach the back wall; walking on at the wall takes you
+## through into the row behind (S at its front brings you back). At a stair
+## foot W is the stairs. Carrying a 2-grip item, the whole crew goes along.
+func _step_depth(m: MoverState, dt: float) -> void:
+	m.take_depth_edge()
+	var want: float = 0.0
+	if m.stun <= 0.0 and m.grounded and not m.on_stairs:
+		if m.climb and surfaces.stairs_foot_near(m.pos, balance.stairs_entry_radius, m.lane) == null:
+			want += 1.0
+		if m.back:
+			want -= 1.0
+	var door: int = surfaces.door_at(m.pos, m.lane) if m.grounded and not m.on_stairs else -1
+	var cap: float = 1.0 if door >= 0 else balance.depth_free_max
+	if m.depth > cap:
+		# Walked out of a doorway while deep in it: step back into the room.
+		m.depth = maxf(cap, m.depth - balance.depth_speed * dt)
+	else:
+		m.depth = clampf(m.depth + want * balance.depth_speed * dt, 0.0, cap)
+	if door < 0 or want == 0.0:
 		return
-	# At a stair foot W means the stairs.
-	if want > 0 and surfaces.stairs_foot_near(m.pos, balance.stairs_entry_radius, m.lane) != null:
+	var to: int = surfaces.through(door, m.lane)
+	if want > 0.0 and m.depth >= 1.0 and to > m.lane:
+		set_lane(m, to)
+		_set_crew_depth(m, 0.0)
+	elif want < 0.0 and m.depth <= 0.0 and to < m.lane:
+		set_lane(m, to)
+		_set_crew_depth(m, 1.0)
+	else:
 		return
-	var d: int = surfaces.door_at(m.pos, m.lane)
-	if d < 0:
-		return
-	var to: int = surfaces.through(d, m.lane)
-	if signi(to - m.lane) != want:
-		return
-	set_lane(m, to)
 	events.append({"type": &"door", "mover": m.id, "position": m.pos, "lane": to})
+
+
+func _set_crew_depth(m: MoverState, depth: float) -> void:
+	m.depth = depth
+	if m.item == null:
+		return
+	for h: int in m.item.holders:
+		if h >= 0:
+			movers[h].depth = depth
 
 
 ## Moves a mover to another lane, with the item it carries and its partner.

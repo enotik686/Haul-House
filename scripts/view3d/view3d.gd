@@ -46,6 +46,12 @@ static func lane_z(lane: float) -> float:
 	return -lane * LANE_DEPTH - WALK_FRONT
 
 
+## Where a body `depth` (MoverState.depth: 0 walking line .. 1 back wall) into
+## its row stands.
+static func depth_z(lane: int, depth: float) -> float:
+	return lane_z(lane) - depth * (LANE_DEPTH - WALK_FRONT - 0.18)
+
+
 static func world(p: Vector2, lane: float = 0.0) -> Vector3:
 	return Vector3(p.x * S, -p.y * S, lane_z(lane))
 

@@ -197,3 +197,9 @@ extends Resource
 @export var stub_stun: float = 0.5
 @export var stub_noise: float = 6.0
 @export var stub_cooldown: float = 6.0
+@export_group("Depth")
+## W / S walk into the room and back (MoverState.depth, 0 = the walking line
+## near the open front, 1 = the back wall), this share of the room per second.
+@export var depth_speed: float = 0.55
+## Outside a doorway only this far in (the back of the room is furniture).
+@export var depth_free_max: float = 0.45

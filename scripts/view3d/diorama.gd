@@ -13,7 +13,7 @@ extends Node3D
 const WALL_T: float = 0.06
 const SLAB_T: float = 0.12
 ## Doorway size between rooms of one row and between rows (meters).
-const DOOR_W: float = 0.62
+const DOOR_W: float = 0.68
 const DOOR_H: float = 1.3
 ## A back-wall door stands open this far (radians, into the room behind).
 const DOOR_OPEN: float = 1.75
@@ -378,6 +378,12 @@ func _room(i: int) -> void:
 	room_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	group.add_child(room_sign)
 	var taken: Array[Vector2] = []
+	# Doorways in this room's back wall stay clear (people walk through them).
+	var door_gaps: Array[Vector2] = []
+	for d: DoorData in layout.doors:
+		if d.lane == r.lane and d.storey == r.storey and d.x > r.x0 and d.x < r.x1:
+			door_gaps.append(Vector2(View3D.m(d.x - d.half_width) - 0.12, View3D.m(d.x + d.half_width) + 0.12))
+	taken.append_array(door_gaps)
 	# Props along the back wall.
 	for spec: String in r.props:
 		var parts: PackedStringArray = spec.split("@")
@@ -396,6 +402,12 @@ func _room(i: int) -> void:
 			node.position.z = (zf + zb) * 0.5 + depth * 0.5 if flat else zb + WALL_T + 0.02 + depth
 			if not flat:
 				var pb: AABB = model_box(node)
+				var blocks: bool = false
+				for g: Vector2 in door_gaps:
+					blocks = blocks or (pb.position.x < g.y and pb.end.x > g.x)
+				if blocks:
+					node.queue_free()
+					continue
 				taken.append(Vector2(pb.position.x, pb.end.x))
 	_eyes.append_array(RoomDecor.dress(self, group, i, taken))
 	# Lamp: a hanging bulb and its light, both off until someone comes in.
@@ -851,7 +863,7 @@ static func model_box(root: Node3D) -> AABB:
 ## Depth a body at `feet` walks at: the row's walking line, or the staircase's
 ## middle while it is on the stairs (they stand along the back wall, so a
 ## climber moves back onto them instead of floating in front).
-func walk_z(feet: Vector2, lane: int) -> float:
+func walk_z(feet: Vector2, lane: int, depth: float = 0.0) -> float:
 	for st: StairData in layout.stairs:
 		if st.lane != lane:
 			continue
@@ -864,7 +876,7 @@ func walk_z(feet: Vector2, lane: int) -> float:
 		# On the flight (not on the floor under it or the floor above).
 		if absf(feet.y - y) < 14.0 and feet.y < layout.floor_y[st.storey] - 3.0 and feet.y > layout.floor_y[st.storey + 1] + 3.0:
 			return View3D.lane_back(lane) + WALL_T + STAIR_DEPTH * 0.5
-	return View3D.lane_z(lane)
+	return View3D.depth_z(lane, depth)
 
 
 func cut_fade(lane: int) -> float:

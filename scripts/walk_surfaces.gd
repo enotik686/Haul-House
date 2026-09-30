@@ -97,6 +97,12 @@ func door_at(feet: Vector2, lane: int) -> int:
 	return -1
 
 
+## Door `i`'s x range (left, right).
+func door_span(i: int) -> Vector2:
+	var d: Array = _doors[i]
+	return Vector2(d[0] - d[4], d[0] + d[4])
+
+
 ## The lane on the other side of door `i` from `lane`.
 func through(i: int, lane: int) -> int:
 	var d: Array = _doors[i]

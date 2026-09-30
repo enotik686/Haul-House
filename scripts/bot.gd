@@ -170,12 +170,11 @@ func _walk_to(target: Vector2, target_stairs: bool, target_lane: int = 0) -> voi
 	var step: Dictionary = nav.next_step(body.pos, body.on_stairs, target, target_stairs, body.lane, target_lane)
 	body.move = step["dir"]
 	body.climb = step["climb"] or (target_stairs and not body.on_stairs)
-	# Doorways: a key press (edge), so alternate frames.
 	if step["depth"] != 0:
-		_door_press = not _door_press
-		body.climb = step["depth"] > 0 and _door_press
-		body.back = step["depth"] < 0 and _door_press
-	if step["dir"] == 0 and absf(target.x - body.pos.x) > 1.0:
+		# Hold W / S: walk into the doorway and through it.
+		body.climb = step["depth"] > 0
+		body.back = step["depth"] < 0
+	if step["dir"] == 0 and step["depth"] == 0 and absf(target.x - body.pos.x) > 1.0:
 		# Same segment but inside the arrive margin: creep the last pixels.
 		body.move = signf(target.x - body.pos.x) * 0.5
 

@@ -25,9 +25,11 @@ func _sim() -> CarrySim:
 	return sim
 
 
+## Holds a key long enough to walk the whole depth of a room (W / S walk).
 func _press(sim: CarrySim, m: MoverState, key: StringName) -> void:
 	m.set(key, true)
-	sim.step(DT)
+	for i: int in roundi(2.5 / DT):
+		sim.step(DT)
 	m.set(key, false)
 	sim.step(DT)
 
@@ -45,6 +47,7 @@ func test_door_in_and_out() -> void:
 	var m: MoverState = sim.add_mover(Vector2(100, 0))
 	_press(sim, m, &"climb")
 	assert_eq(m.lane, 0, "no door here")
+	assert_near(m.depth, balance.depth_free_max, 0.01, "W walks into the room, up to the furniture")
 	m.pos.x = 405
 	_press(sim, m, &"climb")
 	assert_eq(m.lane, 1, "W in the doorway: deeper in")
