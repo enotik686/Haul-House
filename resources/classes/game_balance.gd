@@ -140,3 +140,21 @@ extends Resource
 @export_group("Stars")
 ## Share of the house maximum needed for 1, 2, 3 stars.
 @export var star_thresholds: PackedFloat32Array = PackedFloat32Array([0.3, 0.6, 0.9])
+
+@export_group("Cinema")
+## The shift intro (fly-around, lights going out, title card). Input and the
+## shift clock wait for it on every machine; skipping only cuts the camera.
+@export var intro_seconds: float = 6.0
+## The dawn outro before the results (the van drives off).
+@export var outro_seconds: float = 4.5
+## Camera shake: trauma added per point of noise of one loud sound (0..1 scale).
+@export var shake_per_noise: float = 0.025
+## An item hit costing at least this much money (price x damage %) is a
+## "moment": slow-mo offline, a zoom punch online.
+@export var moment_money: float = 60.0
+## The danger vignette grows when an awake monster is closer than this (px),
+## the heartbeat under heartbeat_distance.
+@export var danger_distance: float = 420.0
+@export var heartbeat_distance: float = 150.0
+## How long the camera cuts to the monster when it catches the local player.
+@export var catch_closeup_seconds: float = 0.6

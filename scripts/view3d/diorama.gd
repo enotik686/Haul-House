@@ -39,6 +39,8 @@ var camera: Camera3D
 var environment: Environment
 var sky_material: ShaderMaterial
 var moon: DirectionalLight3D
+## The company van in the yard (the outro drives it off).
+var van: Node3D
 ## SettingsManager.quality when the house was built: low / medium / high.
 var quality: String = "medium"
 ## The full-screen overlay (grain, vignette, flash); phase 12 drives it.
@@ -278,7 +280,7 @@ func _ground_and_yard() -> void:
 		var z: float = View3D.lane_back(layout.lanes() - 1) - 1.2 if inside else -View3D.LANE_DEPTH * 0.9
 		_model("res://assets/models/nature/%s.glb" % parts[0], Vector3(View3D.m(x), y, z), 1.6, 0.0, self)
 	# The van, side on, its back doors towards the house.
-	var van: Node3D = _model("res://assets/models/vehicles/van.glb", Vector3(View3D.m(layout.van_x()), y, View3D.lane_z(0) - 0.25), 0.8, 90.0, self)
+	van = _model("res://assets/models/vehicles/van.glb", Vector3(View3D.m(layout.van_x()), y, View3D.lane_z(0) - 0.25), 0.8, 90.0, self)
 	if van != null:
 		add_to_lane(0, van)
 

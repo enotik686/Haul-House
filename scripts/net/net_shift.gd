@@ -82,7 +82,7 @@ func _on_peer_joined(peer: int) -> void:
 	var m: MoverState = house.add_seat()
 	m.simulated = false
 	_take_seat(peer, m.id)
-	NetService.send(peer, &"start", {"house": house.house.resource_path, "seats": seats, "rack": GameManager.van_tool_ids, "monsters": house.monsters.size()}, true)
+	NetService.send(peer, &"start", {"house": house.house.resource_path, "seats": seats, "rack": GameManager.van_tool_ids, "monsters": house.monsters.size(), "dropin": true}, true)
 
 
 ## Host: a player left. Their mover drops what it holds and disappears.

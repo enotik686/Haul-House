@@ -877,3 +877,6 @@ msgstr "RECEIPT No. %04d"
 
 msgid "Грузоперевозки «Грузчики»"
 msgstr "Haul House Movers"
+
+msgid "В доме"
+msgstr " %s:In the house: %s"

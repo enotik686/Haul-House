@@ -77,6 +77,13 @@ var _hints: Array[Label3D] = []
 var _van_label: Label3D
 ## The shift clock on the van's side: red LED digits, seen from the yard.
 var _van_clock: Label3D
+## The camera's special moves (intro, outro, shake, cuts).
+var director: CameraDirector
+## Dawn outro: delivered items riding on the van, and how far it has driven.
+var _cargo: Array[Node3D] = []
+var _van_drive: float = 0.0
+## The screen flash (catch, big falls), fading out.
+var _flash: float = 0.0
 
 @onready var _hud: Hud = $Hud
 
@@ -105,6 +112,7 @@ func _ready() -> void:
 	add_child(diorama)
 	diorama.build(layout)
 	diorama.plaque(tr(house.display_name), house.accent)
+	director = CameraDirector.new(diorama, layout)
 	_actors = Node3D.new()
 	_actors.name = "Actors"
 	add_child(_actors)
@@ -194,11 +202,37 @@ func _ready() -> void:
 	if bob != null:
 		_hud.toast(tr("Боб ходит медленно: сбавь темп колёсиком мыши, иначе его угол упадёт"), Hud.COL_MUTE)
 	_hud.set_pace(player.pace)
+	if not GameManager.skip_intro:
+		_start_intro()
+	GameManager.skip_intro = false
 
 
-## Mouse wheel (or -/=, d-pad): the walking pace. Carrying with someone means
+## The shift intro: the camera flies around the house as its windows go dark,
+## the title card names the house, its rule and what lives in it.
+func _start_intro() -> void:
+	var seconds: float = GameManager.balance.intro_seconds
+	director.start_intro(seconds)
+	var lines := PackedStringArray()
+	if not house.rule_text.is_empty():
+		lines.append(tr(house.rule_text))
+	var names := PackedStringArray()
+	for ms: MonsterSim in monsters:
+		if not names.has(tr(ms.data.display_name)):
+			names.append(tr(ms.data.display_name))
+	lines.append(tr("В доме: %s") % ", ".join(names))
+	_hud.show_title(tr(house.display_name), lines, house.accent, 1.3, seconds - 3.2)
+
+
+## Mouse wheel) (or -/=, d-pad): the walking pace. Carrying with someone means
 ## walking in step, so the pace is the thing to agree on.
 func _unhandled_input(event: InputEvent) -> void:
+	var press: bool = event.is_pressed() and not event.is_echo() \
+			and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton)
+	if director != null and director.intro_active() and press:
+		director.skip_intro()
+		_hud.hide_title()
+		get_viewport().set_input_as_handled()
+		return
 	if player == null or over or not replay_clip.is_empty():
 		return
 	for i: int in local_players.size():
@@ -235,7 +269,7 @@ func _physics_process(delta: float) -> void:
 		net.pre_step()
 	if autopilot.is_valid():
 		autopilot.call(self, delta)
-	else:
+	elif not director.intro_active():
 		for i: int in local_players.size():
 			_read_input(local_players[i], _prefixes[i])
 	if bob != null:
@@ -276,7 +310,9 @@ func _physics_process(delta: float) -> void:
 		# Clients get the clock and the end of the shift from the host.
 		return
 
-	time_left = maxf(0.0, time_left - delta)
+	# The clock waits for the intro.
+	if not director.intro_active():
+		time_left = maxf(0.0, time_left - delta)
 	EventBus.shift_time_changed.emit(time_left)
 	if sim.all_delivered():
 		_finish(true)
@@ -331,8 +367,14 @@ func _update_view(delta: float) -> void:
 		if m.present:
 			eyes_on.append(View3D.world(m.pos, m.lane))
 	diorama.watch(eyes_on)
+	if director.intro_active():
+		lit = director.intro_lit_rooms()
+	dawn = maxf(dawn, director.outro_progress())
 	var focus: Vector3 = View3D.world(focus_p, focus_lane)
 	diorama.update(delta if delta > 0.0 else 10.0, lit, focus, focus_lane, dawn, _zoom)
+	director.apply(delta)
+	_danger_vignette()
+	_drive_van(delta)
 	_van_label.visible = player.item != null
 
 
@@ -551,6 +593,8 @@ func dispatch(events: Array[Dictionary]) -> void:
 					_mark_highlight()
 				Fx3D.popup(_actors, View3D.world(it.center, it.lane), "-%d%%" % roundi(e["amount"]), Hud.COL_DANGER)
 				_debris(e["item"], e["amount"])
+				if it.data.price * e["amount"] / 100.0 >= GameManager.balance.moment_money:
+					_moment(View3D.world(it.center, it.lane))
 			&"corner_drop":
 				_sfx(&"thud", e["position"], Sfx.volume_for_noise(GameManager.balance.corner_drop_noise), sim.movers[e["mover"]].lane)
 				_mark_highlight()
@@ -594,12 +638,30 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_hud.toast(tr("Стало тихо. Оно ушло."), Hud.COL_OK)
 			&"caught":
 				var cm: MoverState = sim.movers[e["mover"]]
+				if local_players.has(cm):
+					var catcher: MonsterSim = _nearest_awake(cm.pos)
+					if catcher != null:
+						director.cut_to(View3D.world(catcher.body.pos, catcher.body.lane), GameManager.balance.catch_closeup_seconds)
+					if SettingsManager.camera_flashes:
+						_flash = 1.0
 				EventBus.mover_caught.emit(e["mover"], e["position"])
 				_mark_highlight()
 				_sfx(&"catch", e["position"], Sfx.volume_for_noise(10.0), cm.lane)
 				EventBus.money_changed.emit(sim.money)
 				if e["fine"] > 0:
 					Fx3D.popup(_actors, View3D.world(e["position"], cm.lane), "-$%d" % e["fine"], Hud.COL_DANGER)
+
+
+## An expensive fall: offline a short slow-mo (nobody else's clock to keep),
+## online a zoom punch; both with a flash, if the player allows flashes.
+func _moment(at: Vector3) -> void:
+	director.punch(at)
+	if not SettingsManager.camera_flashes:
+		return
+	_flash = maxf(_flash, 0.35)
+	if net == null and replay_clip.is_empty() and Engine.time_scale == 1.0:
+		Engine.time_scale = 0.3
+		get_tree().create_timer(0.25, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
 
 
 ## Bits flying off a hit item (ItemData.debris), also kept for the replay.
@@ -623,6 +685,9 @@ func _noise(e: Dictionary) -> void:
 	if net == null or net.is_host:
 		for ms: MonsterSim in monsters:
 			ms.hear(amount * ms.data.hearing(kind), at, lane)
+	if e["loud"] and player != null and director != null:
+		var near: float = clampf(1.0 - at.distance_to(player.pos) / 900.0, 0.3, 1.0)
+		director.shake(amount * GameManager.balance.shake_per_noise * near)
 	if e["loud"] and amount >= GameManager.balance.ring_min_noise:
 		Fx3D.ring(_actors, View3D.world(at, lane), amount)
 		recorder.add_fx(&"ring", at, amount, lane)
@@ -680,8 +745,70 @@ func _finish(won: bool) -> void:
 	GameManager.last_replay = _highlight if not _highlight.is_empty() else _replay_clip_now()
 	EventBus.shift_ended.emit(r)
 	_hud.toast(tr("Всё в фургоне") if won else tr("Рассвет застал вас"), Hud.COL_LAMP)
-	# A short beat on the final scene, then the results screen.
-	get_tree().create_timer(1.6).timeout.connect(GameManager.show_results)
+	# The dawn outro, then the results screen.
+	_start_outro(won)
+	get_tree().create_timer(GameManager.balance.outro_seconds).timeout.connect(GameManager.show_results)
+
+
+## Dawn: the camera pulls back to the yard, whatever was delivered is roped
+## onto the van and it drives off (empty, with a sad horn, if nothing was).
+func _start_outro(won: bool) -> void:
+	director.start_outro(GameManager.balance.outro_seconds)
+	_hud.hide_title()
+	if diorama.van == null:
+		return
+	var top: float = Diorama.model_box(diorama.van).end.y
+	var stack: float = 0.0
+	for it: ItemState in sim.items:
+		if not it.delivered:
+			continue
+		var ride := ItemState.new()
+		ride.data = it.data
+		ride.integrity = it.integrity
+		var view := Item3D.new()
+		_actors.add_child(view)
+		view.setup(ride)
+		view.set_process(false)
+		view.position = diorama.van.position + Vector3(0.0, top - diorama.van.position.y + stack + View3D.m(it.data.height) * 0.5, 0.0)
+		view.rotation.z = randf_range(-0.12, 0.12)
+		stack += View3D.m(it.data.height) * 0.8
+		_cargo.append(view)
+	if _cargo.is_empty():
+		Sfx.play(self, &"sad", diorama.van.position, -4.0)
+	elif won:
+		Sfx.play(self, &"deliver", diorama.van.position, -2.0)
+
+
+## The van (and its cargo) drives off to the left once the camera is there.
+func _drive_van(delta: float) -> void:
+	if diorama.van == null or director.outro_progress() < 0.4:
+		return
+	var speed: float = 0.4 + _van_drive * 1.6
+	var dx: float = speed * delta
+	_van_drive += dx
+	diorama.van.position.x -= dx
+	for c: Node3D in _cargo:
+		c.position.x -= dx
+
+
+## The screen darkens at the edges in the colour of the nearest awake monster
+## as it gets close to the local player; a heartbeat when it is very close.
+func _danger_vignette() -> void:
+	var b: GameBalance = GameManager.balance
+	var near: MonsterSim = _nearest_awake(player.pos) if player != null else null
+	var k: float = 0.0
+	var col := Color(0.02, 0.02, 0.05)
+	if near != null and near.body.lane == player.lane:
+		var d: float = near.body.pos.distance_to(player.pos)
+		k = clampf(1.0 - d / b.danger_distance, 0.0, 1.0)
+		col = near.data.glow_color.darkened(0.6)
+		if d < b.heartbeat_distance and Engine.get_process_frames() % 50 == 0:
+			Sfx.play(self, &"heartbeat", View3D.world(player.pos, player.lane), -6.0)
+	diorama.screen_fx.set_shader_parameter(&"vignette", 0.25 + 0.6 * k)
+	diorama.screen_fx.set_shader_parameter(&"vignette_color", col)
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - get_process_delta_time() * 2.5)
+		diorama.screen_fx.set_shader_parameter(&"flash", _flash)
 
 
 func _refresh_hud() -> void:
@@ -781,6 +908,7 @@ func _update_hints() -> void:
 
 
 func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 	NoiseManager.end_shift()
 	for peer: int in _voices:
 		VoiceService.unregister_speaker(peer)

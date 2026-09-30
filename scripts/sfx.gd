@@ -44,6 +44,12 @@ static func stream(name: StringName) -> AudioStreamWAV:
 			s = _mix([_noise(0.45, 0.45, 0.5), _tone(90.0, 220.0, 0.45, 0.4, &"saw")])
 		&"trip":
 			s = _mix([_tone(160.0, 60.0, 0.22, 0.6, &"sine"), _noise(0.12, 0.3, 0.1)])
+		&"sad":
+			# The sad trombone: an empty van leaves at dawn.
+			s = _concat(_concat(_tone(233.0, 226.0, 0.42, 0.45, &"saw"), _tone(220.0, 213.0, 0.42, 0.45, &"saw")),
+				_concat(_tone(208.0, 201.0, 0.42, 0.45, &"saw"), _tone(196.0, 170.0, 1.1, 0.45, &"saw")))
+		&"heartbeat":
+			s = _concat(_tone(58.0, 44.0, 0.12, 0.9, &"sine"), _tone(52.0, 40.0, 0.16, 0.7, &"sine"))
 		_:
 			s = _tone(440.0, 440.0, 0.1, 0.3, &"sine")
 	var wav := AudioStreamWAV.new()

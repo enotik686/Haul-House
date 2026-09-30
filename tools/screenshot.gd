@@ -3,6 +3,7 @@ extends SceneTree
 ## saves a screenshot. Needs a window (not --headless).
 ##
 ## godot --path . -s res://tools/screenshot.gd -- scene=res://scenes/house/family_house.tscn
+## (the shift intro is skipped unless intro=1)
 ##     mode=local house=res://resources/houses/mansion.tres out=user://shot.png time=3 press="move_right@0-2;climb@0.5-1.5;grab@2.1-2.2" noise=100@1
 
 var _scene: String = "res://scenes/main_menu/main_menu.tscn"
@@ -18,6 +19,8 @@ var _started: bool = false
 
 
 func _initialize() -> void:
+	# Scripted presses start at once: no shift intro unless intro=1.
+	root.get_node(^"GameManager").set(&"skip_intro", true)
 	for arg: String in OS.get_cmdline_user_args():
 		var kv: PackedStringArray = arg.split("=", true, 1)
 		if kv.size() != 2:
@@ -34,6 +37,8 @@ func _initialize() -> void:
 				# visible to a main-loop script at parse time.
 				var gm: Node = root.get_node(^"GameManager")
 				gm.set(&"mode", ["solo", "local", "online"].find(kv[1]))
+			"intro":
+				root.get_node(^"GameManager").set(&"skip_intro", kv[1] != "1")
 			"out":
 				_out = kv[1]
 			"clip":

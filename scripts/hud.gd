@@ -33,6 +33,7 @@ var _gear: Label
 var _toasts: VBoxContainer
 var _pause: Control
 var _settings: SettingsPanel
+var _title_card: Control
 
 
 func _ready() -> void:
@@ -134,6 +135,45 @@ func toast(text: String, color: Color = COL_INK) -> void:
 	tw.tween_interval(TOAST_TIME)
 	tw.tween_property(l, ^"modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
+
+
+## The shift's title card during the intro: the house name big in its colour,
+## its rule and the monsters underneath; fades in and out by itself.
+func show_title(title: String, lines: PackedStringArray, accent: Color, delay: float, hold: float) -> void:
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var big := _label(title, 64, accent.lightened(0.35))
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	big.add_theme_color_override(&"font_outline_color", Color(0.02, 0.02, 0.05, 0.9))
+	big.add_theme_constant_override(&"outline_size", 14)
+	box.add_child(big)
+	for line: String in lines:
+		var l := _label(line, 20, COL_INK)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_color_override(&"font_outline_color", Color(0.02, 0.02, 0.05, 0.9))
+		l.add_theme_constant_override(&"outline_size", 8)
+		box.add_child(l)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(box)
+	center.modulate.a = 0.0
+	add_child(center)
+	var tw: Tween = center.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_property(center, ^"modulate:a", 1.0, 0.5)
+	tw.tween_interval(hold)
+	tw.tween_property(center, ^"modulate:a", 0.0, 0.6)
+	tw.tween_callback(center.queue_free)
+	_title_card = center
+
+
+## Removes the title card at once (the intro was skipped).
+func hide_title() -> void:
+	if is_instance_valid(_title_card):
+		_title_card.queue_free()
 
 
 func show_pause(on: bool) -> void:

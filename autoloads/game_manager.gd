@@ -34,6 +34,8 @@ var last_replay: Dictionary = {}
 var seats: PackedInt32Array = PackedInt32Array()
 ## Monsters living in the house this shift (the host decides by crew size).
 var shift_monsters: int = 1
+## True when a client joins a running shift: no intro for it (House reads it once).
+var skip_intro: bool = false
 
 
 func _ready() -> void:
@@ -133,6 +135,7 @@ func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
 		seats = data["seats"]
 		van_tool_ids = data.get("rack", PackedStringArray())
 		shift_monsters = data.get("monsters", 1)
+		skip_intro = data.get("dropin", false)
 		start_shift(load(data["house"]) as HouseData)
 	elif kind == &"hub" and not NetService.is_host():
 		go_to_garage()
