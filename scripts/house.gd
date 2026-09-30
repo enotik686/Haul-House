@@ -78,6 +78,8 @@ var _clips_saved: int = 0
 ## Replay titles: the arrow over where it happened.
 var _replay_arrow: Label3D
 var _elapsed: float = 0.0
+## Play-test counters for ShiftResult.playtest (Phase 15 telemetry).
+var _playtest: Dictionary = {"hits": 0, "corner_drops": 0, "wakes": []}
 var _replay_t: float = 0.0
 var _replay_frame: int = -1
 ## Awards computed by the host (clients show these).
@@ -786,6 +788,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_sfx(&"gear", e["position"], -6.0, sim.items[e["item"]].lane)
 			&"damage":
 				var it: ItemState = sim.items[e["item"]]
+				_playtest["hits"] += 1
 				EventBus.item_damaged.emit(e["item"], e["amount"], e["integrity"])
 				if e["amount"] >= BIG_DAMAGE:
 					var dm: MoverState = sim._blame(it)
@@ -795,6 +798,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 				if it.data.price * e["amount"] / 100.0 >= GameManager.balance.moment_money:
 					_moment(View3D.world(it.center, it.lane))
 			&"corner_drop":
+				_playtest["corner_drops"] += 1
 				_sfx(&"thud", e["position"], Sfx.volume_for_noise(GameManager.balance.corner_drop_noise), sim.movers[e["mover"]].lane)
 				_mark_highlight(Replay.interest(&"corner_drop"), e["mover"], tr("шёл не в ногу — угол упал"), e["position"], sim.movers[e["mover"]].lane)
 				var who: String = seat_names()[e["mover"]]
@@ -825,6 +829,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 					_hud.toast(msg % tr(cd.display_name) if msg.contains("%s") else msg, Hud.COL_LAMP)
 			&"woke":
 				var ms: MonsterSim = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)]
+				(_playtest["wakes"] as Array).append({"monster": String(ms.data.id), "t": snappedf(house.shift_duration - time_left, 0.1)})
 				EventBus.monster_woke.emit(e["position"])
 				_mark_highlight(Replay.interest(&"woke"), _loudest(), tr("разбудил дом"), e["position"], ms.body.lane)
 				_sfx(&"wake", e["position"], 0.0, ms.body.lane)
@@ -932,6 +937,9 @@ func _finish(won: bool) -> void:
 	r.delivered_count = sim.delivered_count()
 	r.total_count = sim.items.size()
 	r.time = house.shift_duration - time_left
+	r.playtest = _playtest.duplicate(true)
+	r.playtest["mode"] = GameManager.mode
+	r.playtest["crew"] = sim.movers.size()
 	for ms: MonsterSim in monsters:
 		r.stuns += ms.catches
 		r.wakes += ms.wakes

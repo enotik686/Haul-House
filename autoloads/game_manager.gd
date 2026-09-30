@@ -24,6 +24,7 @@ var van_tool_ids: PackedStringArray = PackedStringArray()
 ## House picked in the menu (solo Play and the host's network start).
 var selected_house: HouseData
 ## The client order taken on the job board for the next shift (null = none).
+const PLAYTEST_LOG: String = "user://playtest.jsonl"
 var selected_order: OrderData = null
 ## The host's company rating multiplier on the order bonus (sent in "start").
 var order_mul: float = 1.0
@@ -166,6 +167,7 @@ func _on_shift_ended(result: ShiftResult) -> void:
 	selected_order = null
 	state = State.RESULTS
 	SaveManager.record_shift(result)
+	_log_playtest(result)
 	SteamService.on_shift_result(result)
 	if current_house != null and current_house.daily_day >= 0:
 		SteamService.submit_daily(current_house.daily_day, result.money)
@@ -181,3 +183,20 @@ func _on_lobby_joined(id: int, is_owner: bool) -> void:
 	NetService.join_steam(id)
 	if state != State.MENU or get_tree().current_scene == null or get_tree().current_scene.scene_file_path != GARAGE_SCENE:
 		go_to_garage()
+
+
+## Phase 15 play-tests: one JSON line per shift in user://playtest.jsonl
+## (summarised by tools/playtest_report.gd).
+func _log_playtest(r: ShiftResult) -> void:
+	# Tests and headless tools do not play.
+	if DisplayServer.get_name() == "headless":
+		return
+	var line: Dictionary = r.playtest.duplicate()
+	line.merge({"house": String(r.house_id), "money": r.money, "max": r.max_money, "stars": r.stars, "time": snappedf(r.time, 0.1),
+		"won": r.won, "stuns": r.stuns, "stumbles": r.stumbles, "peak": roundi(r.peak_noise), "delivered": r.delivered_count, "total": r.total_count,
+		"order": r.order_text, "order_done": r.order_done, "at": Time.get_datetime_string_from_system(true)})
+	var f := FileAccess.open(PLAYTEST_LOG, FileAccess.READ_WRITE if FileAccess.file_exists(PLAYTEST_LOG) else FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_line(JSON.stringify(line))

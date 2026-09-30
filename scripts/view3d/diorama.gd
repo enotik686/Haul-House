@@ -266,13 +266,28 @@ func _picket_fence(x0: float, x1: float, y: float) -> void:
 	var gap1: float = View3D.m(layout.house_x1()) + 0.3
 	var house0: float = View3D.m(layout.house_x0()) - 0.3
 	var spans: Array[Vector2] = [Vector2(x0 + 0.3, gap0), Vector2(gap0 + 1.6, house0), Vector2(gap1, x1 - 0.3)]
+	# The pickets are one MultiMesh (one draw call), the rails plain boxes.
+	var spots: Array[Vector3] = []
+	for span: Vector2 in spans:
+		var x: float = span.x
+		while span.y - span.x >= 0.4 and x < span.y:
+			spots.append(Vector3(x + 0.035, y + 0.18, 0.24))
+			x += 0.2
+	var picket := BoxMesh.new()
+	picket.size = Vector3(0.07, 0.36, 0.04)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = picket
+	mm.instance_count = spots.size()
+	for i: int in spots.size():
+		mm.set_instance_transform(i, Transform3D(Basis(), spots[i]))
+	var pickets := MultiMeshInstance3D.new()
+	pickets.multimesh = mm
+	pickets.material_override = paint
+	add_child(pickets)
 	for span: Vector2 in spans:
 		if span.y - span.x < 0.4:
 			continue
-		var x: float = span.x
-		while x < span.y:
-			View3D.box(self, Vector3(x, y, 0.22), Vector3(x + 0.07, y + 0.36, 0.26), paint)
-			x += 0.2
 		View3D.box(self, Vector3(span.x, y + 0.2, 0.2), Vector3(span.y, y + 0.25, 0.22), paint)
 		View3D.box(self, Vector3(span.x, y + 0.08, 0.2), Vector3(span.y, y + 0.12, 0.22), paint)
 

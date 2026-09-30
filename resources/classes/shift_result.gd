@@ -29,6 +29,8 @@ extends Resource
 @export var order_text: String = ""
 @export var order_done: bool = false
 @export var order_bonus: int = 0
+## Play-test telemetry: damage hits, corner drops, wakes [{monster, t}], mode, crew.
+@export var playtest: Dictionary = {}
 
 
 ## Stars by share of the house maximum; thresholds come from GameBalance.
