@@ -19,7 +19,7 @@ const INTEREST: Dictionary[StringName, float] = {
 const CLIP_DIR: String = "user://clips"
 ## Floats per mover / item in a frame.
 ## (clips before emotes have 9; a clip says its own in "mf")
-const MOVER_F: int = 12
+const MOVER_F: int = 13
 ## (clips before chandeliers have 7; a clip says its own in "if")
 const ITEM_F: int = 8
 ## Floats per monster: active, x, y, face, mood, lane, hunt target, suspect
@@ -87,7 +87,7 @@ static func capture(sim: CarrySim, monsters: Array[MonsterSim], noise: float, ti
 	var m := PackedFloat32Array()
 	for mv: MoverState in sim.movers:
 		m.append_array([mv.pos.x, mv.pos.y, mv.face, mv.vel.x, mv.stun, float(mv.present),
-			float(mv.item.id if mv.item != null else -1), mv.speed_mul, float(mv.lane), float(mv.emote), mv.depth, float(mv.hide)])
+			float(mv.item.id if mv.item != null else -1), mv.speed_mul, float(mv.lane), float(mv.emote), mv.depth, float(mv.hide), float(mv.down)])
 	var i := PackedFloat32Array()
 	for it: ItemState in sim.items:
 		i.append_array([it.center.x, it.center.y, it.angle, float(it.delivered), it.integrity, it.tension, float(it.lane), it.attached])
@@ -151,6 +151,7 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		mv.emote = int(mb[o + 9]) if stride > 9 else -1
 		mv.depth = lerpf(ma[o + 10], mb[o + 10], k) if stride > 10 else 0.0
 		mv.hide = int(mb[o + 11]) if stride > 11 else -1
+		mv.down = mb[o + 12] > 0.5 if stride > 12 else false
 	var istride: int = int(clip_data.get("if", 7))
 	var ia := PackedFloat32Array(a["i"])
 	var ib := PackedFloat32Array(b["i"])

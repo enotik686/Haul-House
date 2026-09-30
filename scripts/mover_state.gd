@@ -47,6 +47,14 @@ var stun: float = 0.0
 ## In a hiding spot (Phase 15A.3a; index into CarrySim.hides, -1 = not): the
 ## body stays put and monsters cannot see it (sounds still carry).
 var hide: int = -1
+## Health (0..GameBalance.max_hp). At 0 the mover is down: out cold on the
+## floor until someone drags them into the van's drop zone (CarrySim).
+var hp: float = 100.0
+var down: bool = false
+## The downed mover this one drags by the collar (-1 = none), and who drags
+## this one (-1 = nobody).
+var dragging: int = -1
+var dragged_by: int = -1
 ## Seconds spent in the current hiding spot (the host lets nobody stay forever).
 var hide_time: float = 0.0
 var hidden: bool:

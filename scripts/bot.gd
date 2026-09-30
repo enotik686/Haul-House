@@ -71,6 +71,12 @@ func think(dt: float) -> void:
 		_call -= dt
 	if body.stun > 0.0:
 		return
+	if body.down:
+		return
+	# The player is out cold: drop everything and drag them to the van.
+	if partner.down or body.dragging >= 0:
+		_rescue()
+		return
 	if _freeze > 0.0:
 		_freeze -= dt
 		return
@@ -187,6 +193,27 @@ func _walk_to(target: Vector2, target_stairs: bool, target_lane: int = 0) -> voi
 	if step["dir"] == 0 and step["depth"] == 0 and absf(target.x - body.pos.x) > 1.0:
 		# Same segment but inside the arrive margin: creep the last pixels.
 		body.move = signf(target.x - body.pos.x) * 0.5
+
+
+## The player is down: let go of any load, get to them, take them by the
+## collar (E) and walk them into the van's drop zone, where they come to.
+func _rescue() -> void:
+	body.pace = 1.0
+	if body.dragging >= 0:
+		_say("Держись, тащу к фургону!", 0.5)
+		var zone: Rect2 = sim.delivery_zone
+		_walk_to(Vector2(zone.get_center().x, sim.respawn_point.y), false, sim.delivery_lane)
+		return
+	if body.item != null:
+		body.grab = not _grab_cooldown
+		_grab_cooldown = not _grab_cooldown
+		return
+	if body.lane == partner.lane and absf(partner.pos.x - body.pos.x) < sim.balance.drag_reach * 0.8 and absf(partner.pos.y - body.pos.y) < 40.0:
+		body.grab = not _grab_cooldown
+		_grab_cooldown = not _grab_cooldown
+		return
+	_say("Иду на помощь!", 0.5)
+	_walk_to(partner.pos, partner.on_stairs, partner.lane)
 
 
 ## A line said on request (a player's "Тсс!" makes Bob whisper back).

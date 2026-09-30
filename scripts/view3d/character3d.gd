@@ -5,7 +5,7 @@ extends Node3D
 ## in the outfit colours, hats and glasses on the head bone and hood / tie /
 ## skirt on the chest bone. Follows a
 ## MoverState: idle, walk, sprint, jump, fall, carry (arms from the kit's
-## holding pose over the walk), stun; landing squash. Name, pace pips, talk
+## holding pose over the walk), stun; landing squash. Name, stamina, talk
 ## marks and speech bubbles float above. No gameplay logic here.
 
 ## Turn towards the walking direction, but keep the face a bit to the camera.
@@ -268,8 +268,11 @@ func _process(delta: float) -> void:
 	var rate: float = 1.0
 	if not forced_anim.is_empty():
 		anim = forced_anim
-	elif mover.emote >= 0 and mover.emote < EMOTES.size() and mover.item == null and mover.stun <= 0.0 and speed < 0.3:
+	elif mover.emote >= 0 and mover.emote < EMOTES.size() and mover.item == null and mover.stun <= 0.0 and not mover.down and speed < 0.3:
 		anim = EMOTES[mover.emote]["anim"]
+	elif mover.down:
+		# Out cold (dragged or lying): flat on the floor.
+		anim = &"die"
 	elif mover.stun > 0.0:
 		# A stubbed toe hops, an exhausted mover sits down, the rest falls flat.
 		anim = &"stub" if mover.mishap == &"stub" else (&"exhausted" if mover.mishap == &"exhausted" else &"die")
@@ -333,13 +336,13 @@ func _update_torch(delta: float) -> void:
 func _update_labels() -> void:
 	_name_label.text = display_name
 	var pips: String = ""
-	if mover.item != null and mover.item.data.grips == 2:
-		var n: int = Hud.pace_pips(mover.pace)
-		pips = "▮".repeat(n) + "▯".repeat(Hud.PACE_PIPS - n)
 	# Stamina while carrying: it runs out -> the item slips out of the hands.
-	if mover.item != null and mover.stamina < 0.98:
+	# (The pace shows only in each player's own HUD, not over the heads.)
+	if mover.down:
+		pips = "✚"
+	elif mover.item != null and mover.stamina < 0.98:
 		var s: int = ceili(mover.stamina * 5.0)
-		pips += ("   " if not pips.is_empty() else "") + "⚡" + "■".repeat(s) + "□".repeat(5 - s)
+		pips = "⚡" + "■".repeat(s) + "□".repeat(5 - s)
 	_pace_label.text = pips
 	_pace_label.modulate = Color(1.0, 0.35, 0.3) if mover.item != null and mover.stamina < 0.3 else Color(1.0, 0.72, 0.28)
 	if quip_time > 0.0:

@@ -113,6 +113,27 @@ func set_gear(names: PackedStringArray, most: int) -> void:
 
 
 ## Walking pace (mouse wheel) as pips: slow ... full.
+## Pace and health of the players at this screen (one line each: two on one
+## screen, else one). `stats`: [{"name": String ("" = alone), "pace", "hp" (0..1),
+## "down"}]. Paces show here only, never over the heads.
+func set_stats(stats: Array[Dictionary]) -> void:
+	var lines := PackedStringArray()
+	for s: Dictionary in stats:
+		var pips: int = pace_pips(float(s["pace"]))
+		var hp_pips: int = clampi(ceili(float(s["hp"]) * 10.0), 0, 10)
+		var who: String = String(s["name"]) + "  " if not String(s["name"]).is_empty() else ""
+		var hp_text: String = tr("без сознания") if s.get("down", false) else "█".repeat(hp_pips) + "░".repeat(10 - hp_pips)
+		lines.append(who + tr("ТЕМП") + "  " + "▮".repeat(pips) + "▯".repeat(PACE_PIPS - pips))
+		lines.append(who + "♥  " + hp_text)
+	var text: String = "\n".join(lines)
+	if _pace.text != text:
+		_pace.text = text
+	var low: bool = false
+	for s: Dictionary in stats:
+		low = low or float(s["hp"]) < 0.34
+	_pace.modulate = COL_DANGER if low else Color.WHITE
+
+
 func set_pace(pace: float) -> void:
 	var pips: int = pace_pips(pace)
 	_pace.text = tr("ТЕМП") + "  " + "▮".repeat(pips) + "▯".repeat(PACE_PIPS - pips)

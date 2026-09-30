@@ -46,6 +46,24 @@ extends Resource
 @export var departure_height_tolerance: float = 48.0
 @export var departure_hold_seconds: float = 1.8
 
+@export_group("Health")
+## Every mover's health. Monster catches (MonsterData.hp_damage) and hard
+## landings hurt; at 0 the mover is down and has to be dragged by a teammate
+## into the van's drop zone, where they come to with revive_share of it.
+@export var max_hp: float = 100.0
+@export_range(0.0, 1.0) var revive_share: float = 0.34
+## Very slow: a shift heals only part of it.
+@export var hp_regen_per_sec: float = 0.12
+## Landing faster than this (px/s) hurts: (speed - fall_hurt_speed) x this.
+@export var fall_hurt_speed: float = 620.0
+@export var fall_hurt_per_speed: float = 0.14
+## Dragging a downed mover: reach (px), walk speed share, scraping noise/s.
+@export var drag_reach: float = 55.0
+@export var drag_body_speed_mul: float = 0.6
+@export var drag_body_noise_per_sec: float = 2.0
+## Going down is heard.
+@export var down_noise: float = 8.0
+
 @export_group("Hiding")
 ## Hiding spots (wardrobes, bushes; HouseLayout.hide_spots): E within this
 ## distance (px) with empty hands gets in, E again gets out.

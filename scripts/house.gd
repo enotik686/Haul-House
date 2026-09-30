@@ -255,7 +255,7 @@ func _ready() -> void:
 	music.name = "Music"
 	add_child(music)
 	music.start(house.ambience)
-	_hud.set_pace(player.pace)
+	_update_stats()
 	if not GameManager.skip_intro:
 		_start_intro()
 	GameManager.skip_intro = false
@@ -317,7 +317,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var m: MoverState = local_players[i]
 		m.pace = snappedf(clampf(m.pace + step, GameManager.balance.pace_min, 1.0), 0.01)
 		if i == 0:
-			_hud.set_pace(m.pace)
+			_update_stats()
 		get_viewport().set_input_as_handled()
 
 
@@ -391,6 +391,11 @@ func _physics_process(delta: float) -> void:
 		# Clients get the clock and the end of the shift from the host.
 		return
 
+	# Everyone out cold (Bob too): nobody is left to drag anyone to the van.
+	if _crew_out():
+		_hud.toast(tr("Всю бригаду вырубило"), Hud.COL_DANGER)
+		_finish(false)
+		return
 	# The clock waits for the intro.
 	if not director.intro_active():
 		time_left = maxf(0.0, time_left - delta)
@@ -968,6 +973,24 @@ func dispatch(events: Array[Dictionary]) -> void:
 			&"gave_up":
 				_playtest["sniffed_out"] = int(_playtest.get("sniffed_out", 0)) + 1
 				_sfx(&"leave", e["position"], -8.0, _monster_lane(e))
+			&"hurt":
+				var hm2: MoverState = sim.movers[e["mover"]]
+				Fx3D.popup(_actors, View3D.world(hm2.pos, hm2.lane) + Vector3(0, 1.0, 0), "-%d ♥" % roundi(e["amount"]), Hud.COL_DANGER)
+			&"downed":
+				var dm2: MoverState = sim.movers[e["mover"]]
+				_playtest["downs"] = int(_playtest.get("downs", 0)) + 1
+				_sfx(&"catch", e["position"], -2.0, dm2.lane)
+				_mark_highlight(Replay.interest(&"caught"), e["mover"], tr("вырубился"), e["position"], dm2.lane)
+				_hud.toast(tr("%s без сознания! Дотащите до рамки у фургона (E)") % seat_names()[e["mover"]], Hud.COL_DANGER)
+			&"drag":
+				_sfx(&"grab", e["position"], -8.0, sim.movers[e["mover"]].lane)
+			&"drag_end":
+				_sfx(&"thud", e["position"], -10.0, sim.movers[e["mover"]].lane)
+			&"revived":
+				_playtest["revives"] = int(_playtest.get("revives", 0)) + 1
+				_sfx(&"deliver", e["position"], -2.0, 0)
+				_say(e["mover"], tr("Я жив! Кажется…"), 2.0)
+				_hud.toast(tr("%s снова на ногах") % seat_names()[e["mover"]], Hud.COL_OK)
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
@@ -1278,7 +1301,18 @@ func _danger_vignette() -> void:
 		diorama.screen_fx.set_shader_parameter(&"flash", _flash)
 
 
+## The HUD's pace and health lines for the players at this screen.
+func _update_stats() -> void:
+	var stats: Array[Dictionary] = []
+	for i: int in local_players.size():
+		var m: MoverState = local_players[i]
+		stats.append({"name": (tr("Игрок %d") % (i + 1)) if local_players.size() > 1 else "", "pace": m.pace,
+			"hp": m.hp / GameManager.balance.max_hp, "down": m.down})
+	_hud.set_stats(stats)
+
+
 func _refresh_hud() -> void:
+	_update_stats()
 	_hud.set_money(sim.money, house.max_money())
 	_hud.set_time(time_left, house.shift_duration)
 	if _van_clock != null:
@@ -1350,6 +1384,19 @@ func _update_hints() -> void:
 		var l: Label3D = _hints[i]
 		l.text = ""
 		if over or not replay_clip.is_empty() or not m.present:
+			continue
+		if m.down:
+			l.text = tr("Без сознания… ждём, пока дотащат до фургона")
+			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 0.7, 0.2)
+			continue
+		if m.dragging >= 0:
+			l.text = tr("Тащи в рамку у фургона · E — отпустить")
+			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.3, 0.2)
+			continue
+		var body: int = sim.downed_near(m)
+		if body >= 0 and m.item == null:
+			l.text = tr("E — тащить к фургону")
+			l.position = View3D.world(sim.movers[body].pos, m.lane) + Vector3(0, 0.8, 0.2)
 			continue
 		if m.hidden:
 			var left: int = ceili(GameManager.balance.hide_max_seconds - m.hide_time)
@@ -1689,3 +1736,14 @@ func _nearest_awake(at: Vector2) -> MonsterSim:
 		if ms.active and (best == null or ms.body.pos.distance_to(at) < best.body.pos.distance_to(at)):
 			best = ms
 	return best
+
+
+## Every present mover (Bob too) is down.
+func _crew_out() -> bool:
+	var any: bool = false
+	for m: MoverState in sim.movers:
+		if m.present:
+			any = true
+			if not m.down:
+				return false
+	return any

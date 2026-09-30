@@ -33,6 +33,8 @@ extends Resource
 @export var stun_time: float = 2.3
 @export var fine: int = 25
 @export var catch_noise: float = 10.0
+## Health a catch takes (GameBalance.max_hp; at 0 the mover is down).
+@export var hp_damage: float = 45.0
 @export var recoil_time: float = 2.5
 @export var attack_cooldown: float = 4.0
 ## A mover within this box around the monster's feet is caught.

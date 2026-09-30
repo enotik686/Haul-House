@@ -102,6 +102,7 @@ func step(dt: float) -> void:
 			# steps and jumps.
 			_remote_jump_noise(m)
 			_step_noise(m, dt)
+	_step_health(dt)
 	for it: ItemState in items:
 		if it.delivered:
 			continue
@@ -371,6 +372,111 @@ func _step_hidden(m: MoverState, pressed: bool) -> void:
 			events.append({"type": &"hide_request", "mover": m.id, "spot": -1})
 
 
+# --- health, down and dragging (owner request 2026-09-30) -------------------
+
+
+## Host: takes health; at 0 the mover goes down.
+func hurt(m: MoverState, amount: float) -> void:
+	if not authority or m.down or amount <= 0.0 or not m.present:
+		return
+	m.hp = maxf(0.0, m.hp - amount)
+	events.append({"type": &"hurt", "mover": m.id, "amount": amount, "hp": m.hp, "position": m.pos})
+	if m.hp <= 0.0:
+		_knock_down(m)
+
+
+func _knock_down(m: MoverState) -> void:
+	m.down = true
+	m.hp = 0.0
+	m.stun = 0.0
+	if m.item != null:
+		release(m)
+	if m.dragging >= 0:
+		stop_drag(m)
+	if m.hide >= 0:
+		leave_hide(m)
+	_noise(balance.down_noise, m.pos, true, &"bump", m)
+	events.append({"type": &"downed", "mover": m.id, "position": m.pos})
+
+
+## A downed mover within drag reach of `m` nobody drags yet (-1 = none).
+func downed_near(m: MoverState) -> int:
+	for o: MoverState in movers:
+		if o != m and o.down and o.present and o.dragged_by < 0 and o.lane == m.lane \
+				and absf(o.pos.x - m.pos.x) <= balance.drag_reach and absf(o.pos.y - m.pos.y) < 50.0:
+			return o.id
+	return -1
+
+
+## Host: `m` takes a downed mate by the collar (hands must be free).
+func start_drag(m: MoverState, body: MoverState) -> bool:
+	if m.down or m.item != null or m.dragging >= 0 or m.stun > 0.0 or not body.down or body.dragged_by >= 0 or body.lane != m.lane:
+		return false
+	if absf(body.pos.x - m.pos.x) > balance.drag_reach + 10.0:
+		return false
+	m.dragging = body.id
+	body.dragged_by = m.id
+	events.append({"type": &"drag", "mover": m.id, "target": body.id, "position": body.pos})
+	return true
+
+
+func stop_drag(m: MoverState) -> void:
+	if m.dragging < 0:
+		return
+	var body: MoverState = movers[m.dragging]
+	body.dragged_by = -1
+	m.dragging = -1
+	events.append({"type": &"drag_end", "mover": m.id, "target": body.id, "position": body.pos})
+
+
+## Host side of a client's drag_request (target -1 = let go).
+func request_drag(m: MoverState, target: int) -> void:
+	if target < 0:
+		stop_drag(m)
+	elif target < movers.size():
+		start_drag(m, movers[target])
+
+
+## Host: very slow healing; dragged bodies trail their dragger (along the
+## floor, scraping) and come to in the van's drop zone.
+func _step_health(dt: float) -> void:
+	for m: MoverState in movers:
+		if m.dragging >= 0:
+			var body: MoverState = movers[m.dragging]
+			if not body.down or not m.present or m.down:
+				if authority:
+					stop_drag(m)
+				continue
+			body.pos = Vector2(m.pos.x - float(m.face) * 30.0, m.pos.y)
+			body.prev_x = body.pos.x
+			body.lane = m.lane
+			body.depth = m.depth
+			body.on_stairs = m.on_stairs
+			body.grounded = m.grounded
+			body.vel = m.vel
+			if authority and absf(m.vel.x) > balance.drag_min_speed:
+				_noise(balance.drag_body_noise_per_sec * dt, body.pos, false, &"drag", m)
+			if authority and body.lane == delivery_lane and delivery_zone.has_point(body.pos + Vector2(0.0, -20.0)):
+				revive(body)
+	if not authority:
+		return
+	for m: MoverState in movers:
+		if not m.down and m.present:
+			m.hp = minf(balance.max_hp, m.hp + balance.hp_regen_per_sec * dt)
+
+
+## Host: back on their feet with a third of their health.
+func revive(m: MoverState) -> void:
+	if not m.down:
+		return
+	if m.dragged_by >= 0:
+		stop_drag(movers[m.dragged_by])
+	m.down = false
+	m.hp = balance.max_hp * balance.revive_share
+	m.stun = 0.8
+	events.append({"type": &"revived", "mover": m.id, "position": m.pos})
+
+
 # --- movers ----------------------------------------------------------------
 
 
@@ -379,21 +485,43 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	m.prev_x = m.pos.x
 	if m.stun > 0.0:
 		m.stun -= dt
+	if m.down:
+		# Out cold: no input; lies where it fell, or goes where it is dragged.
+		m.vel.x = 0.0
+		m.vdepth = 0.0
+		if m.dragged_by < 0:
+			walk_body(m, dt)
+		return
 	if m.hide >= 0:
 		# In a hiding spot: keep still; E gets out.
 		_step_hidden(m, edges.y == 1)
 		return
 	if edges.y == 1 and m.stun <= 0.0:
-		# Grab: an item grip first; empty hands and no grip near = the van rack,
-		# else a hiding spot.
+		# Grab: letting go of a dragged mover; an item grip first; empty hands
+		# and no grip near = a downed mate to drag, the van rack, a hiding spot.
 		var hook: int = -1
 		var spot: int = -1
-		if m.item == null and nearest_free_grip(m, balance.grab_radius).x < 0:
-			if rack != null:
+		var body: int = -1
+		var letting_go: bool = m.dragging >= 0
+		if letting_go:
+			if authority:
+				stop_drag(m)
+			else:
+				events.append({"type": &"drag_request", "mover": m.id, "target": -1})
+		elif m.item == null and nearest_free_grip(m, balance.grab_radius).x < 0:
+			body = downed_near(m)
+			if body < 0 and rack != null:
 				hook = rack.hook_near(m.pos, balance.rack_reach, m.id)
-			if hook < 0:
+			if body < 0 and hook < 0:
 				spot = hide_near(m)
-		if spot >= 0:
+		if letting_go:
+			pass
+		elif body >= 0:
+			if authority:
+				start_drag(m, movers[body])
+			else:
+				events.append({"type": &"drag_request", "mover": m.id, "target": body})
+		elif spot >= 0:
 			if authority:
 				enter_hide(m, spot)
 			else:
@@ -422,6 +550,8 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	# Power out (PowerGrid): feeling the way in the dark, unless you have a flashlight.
 	if dark_walk_mul < 1.0 and (m.tool == null or m.tool.light_radius_mul <= 1.0):
 		mul *= dark_walk_mul
+	if m.dragging >= 0:
+		mul *= balance.drag_body_speed_mul
 	m.speed_mul = mul
 
 	var dir: float = 0.0 if m.stun > 0.0 else clampf(m.move, -1.0, 1.0)
@@ -484,6 +614,9 @@ func _step_mover(m: MoverState, dt: float) -> void:
 	_step_depth(m, dt, want_d)
 
 	_land_noise(m, landing)
+	# A hard landing hurts (a mattress catches you).
+	if authority and landing > balance.fall_hurt_speed and not cushion_at(m.pos.x, m.pos.y, m.lane):
+		hurt(m, (landing - balance.fall_hurt_speed) * balance.fall_hurt_per_speed)
 	m.was_grounded = m.grounded
 	_step_noise(m, dt)
 

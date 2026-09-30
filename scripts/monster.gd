@@ -244,7 +244,7 @@ func step(dt: float, noise: float) -> void:
 	_carry_along()
 	if cooldown <= 0.0 and not data.tidy:
 		for m: MoverState in sim.movers:
-			if m.stun > 0.0 or not m.present or m.hidden or m.lane != body.lane:
+			if m.stun > 0.0 or not m.present or m.hidden or m.down or m.lane != body.lane:
 				continue
 			# A hunter only catches the one it noticed (never an unseen instant attack).
 			if data.hunts and m.id != hunt_target:
@@ -357,7 +357,7 @@ func _thief_goal() -> Dictionary:
 	var best: MoverState = null
 	var best_d: float = INF
 	for m: MoverState in sim.movers:
-		if not m.present or m.hidden or m.stun > 0.0:
+		if not m.present or m.hidden or m.down or m.stun > 0.0:
 			continue
 		var lit: bool = m.tool != null and m.tool.light_radius_mul > 1.0
 		if data.fears_light and lit and m.lane == body.lane and absf(m.pos.x - body.pos.x) < data.light_fear_radius:
@@ -401,7 +401,7 @@ func _steal(m: MoverState) -> bool:
 ## Pure function of the monster's state, so clients compute it for their own
 ## mover from snapshots.
 func charm_dir(m: MoverState) -> int:
-	if not active or mood != Mood.TUNE or data.charm_radius <= 0.0 or m.stun > 0.0 or not m.present or m.hidden:
+	if not active or mood != Mood.TUNE or data.charm_radius <= 0.0 or m.stun > 0.0 or not m.present or m.hidden or m.down:
 		return 0
 	var d: float = nav.distance(m.pos, m.on_stairs, body.pos, body.on_stairs, m.lane, body.lane)
 	if d > data.charm_radius:
@@ -471,7 +471,7 @@ func _blind_goal(dt: float) -> Dictionary:
 ## facing it.
 func _is_seen() -> bool:
 	for m: MoverState in sim.movers:
-		if not m.present or m.hidden or m.stun > 0.0 or m.lane != body.lane:
+		if not m.present or m.hidden or m.down or m.stun > 0.0 or m.lane != body.lane:
 			continue
 		var d: Vector2 = body.pos - m.pos
 		if absf(d.x) > data.look_range or absf(d.y) > 90.0:
@@ -485,7 +485,7 @@ func _nearest_mover() -> MoverState:
 	var best: MoverState = null
 	var best_d: float = INF
 	for m: MoverState in sim.movers:
-		if not m.present or m.hidden:
+		if not m.present or m.hidden or m.down:
 			continue
 		var d: float = nav.distance(body.pos, body.on_stairs, m.pos, m.on_stairs, body.lane, m.lane)
 		if d < best_d:
@@ -517,6 +517,8 @@ func _catch(m: MoverState) -> void:
 	hunt_target = -1
 	events.append({"type": &"caught", "mover": m.id, "position": m.pos, "fine": fine, "monster": index})
 	events.append({"type": &"noise", "amount": data.catch_noise, "position": m.pos, "loud": true, "kind": &"catch", "lane": m.lane})
+	# It hurts: at no health left the mover is down (CarrySim._knock_down).
+	sim.hurt(m, data.hp_damage)
 
 
 ## A hunter noticed mover `who` at `at` (a sound or its senses): lock on (a
@@ -525,7 +527,7 @@ func _hunt_contact(who: int, at: Vector2, lane: int) -> void:
 	if who < 0 or who >= sim.movers.size():
 		return
 	var m: MoverState = sim.movers[who]
-	if not m.present or m.hidden or m.stun > 0.0:
+	if not m.present or m.hidden or m.down or m.stun > 0.0:
 		return
 	if hunt_target != who:
 		hunt_target = who
@@ -538,7 +540,7 @@ func _hunt_contact(who: int, at: Vector2, lane: int) -> void:
 
 ## Can it sense this mover without a sound (close, same row, not hidden)?
 func senses(m: MoverState) -> bool:
-	return m.present and not m.hidden and m.stun <= 0.0 and m.lane == body.lane \
+	return m.present and not m.hidden and not m.down and m.stun <= 0.0 and m.lane == body.lane \
 			and absf(m.pos.x - body.pos.x) <= data.sense_radius and absf(m.pos.y - body.pos.y) < 90.0
 
 

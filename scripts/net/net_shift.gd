@@ -17,12 +17,12 @@ extends Node
 const SEND_RATE: float = 30.0
 const INTERP_DELAY: float = 0.1
 ## Snapshot strides (floats / ints per mover or item).
-const MOVER_F: int = 14
+const MOVER_F: int = 18
 const ITEM_F: int = 13
 const MONSTER_F: int = 11
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp", &"hide", &"unhide", &"sniff", &"found", &"gave_up"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp", &"hide", &"unhide", &"sniff", &"found", &"gave_up", &"hurt", &"downed", &"drag", &"drag_end", &"revived"]
 
 var house: House
 var sim: CarrySim
@@ -105,7 +105,8 @@ func pre_step() -> void:
 	if is_host:
 		for peer: int in _states:
 			var s: Dictionary = _states[peer].sample(t)
-			if not s.is_empty():
+			# A downed mover lies where the host (its dragger) puts it.
+			if not s.is_empty() and not sim.movers[mover_of[peer]].down:
 				_apply_mover(sim.movers[mover_of[peer]], s["a"]["s"], s["b"]["s"], s["k"], 0)
 				sim.movers[mover_of[peer]].emote = int(s["b"].get("e", -1))
 		return
@@ -129,6 +130,8 @@ func post_step(delta: float) -> void:
 		for e: Dictionary in sim.events:
 			if e["type"] == &"grab_request":
 				NetService.send(1, &"grab", {"hold": e["hold"]}, true)
+			elif e["type"] == &"drag_request":
+				NetService.send(1, &"drag", {"target": e["target"]}, true)
 			elif e["type"] == &"hide_request":
 				NetService.send(1, &"hide", {"spot": e["spot"]}, true)
 			elif e["type"] == &"gear_request":
@@ -210,6 +213,9 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 		&"fix":
 			if is_host and mover_of.has(from):
 				house.set_remote_fix(mover_of[from], bool(data.get("on", false)))
+		&"drag":
+			if is_host and mover_of.has(from):
+				sim.request_drag(sim.movers[mover_of[from]], int(data.get("target", -1)))
 		&"hide":
 			if is_host and mover_of.has(from):
 				sim.request_hide(sim.movers[mover_of[from]], int(data.get("spot", -1)))
@@ -273,6 +279,7 @@ func _snapshot() -> Dictionary:
 		mf.append(float(m.present))
 		mf.append(float(m.emote))
 		mf.append(float(m.hide))
+		mf.append_array([m.hp, float(m.down), float(m.dragging), float(m.dragged_by)])
 		mh.append(m.item.id if m.item != null else -1)
 		mh.append(m.grip)
 	var itf := PackedFloat32Array()
@@ -359,6 +366,16 @@ func _apply_snapshot(t: float) -> void:
 		# Hiding is the host's call, for our own mover too.
 		if (i + 1) * MOVER_F <= mf_b.size():
 			m.hide = int(latest["m"][i * MOVER_F + 13])
+			# Health, down and dragging: the host's call too. Out cold, our own
+			# mover goes where the host (a dragger) puts it.
+			m.hp = latest["m"][i * MOVER_F + 14]
+			m.down = latest["m"][i * MOVER_F + 15] > 0.5
+			m.dragging = int(latest["m"][i * MOVER_F + 16])
+			m.dragged_by = int(latest["m"][i * MOVER_F + 17])
+			if i == local_index:
+				m.simulated = not m.down
+				if m.down and (i + 1) * MOVER_F <= mf_a.size():
+					_apply_mover(m, mf_a, mf_b, k, i * MOVER_F)
 		if i != local_index:
 			var outfit_ids: PackedStringArray = latest.get("outfits", PackedStringArray())
 			if i < outfit_ids.size() and not outfit_ids[i].is_empty() and outfits.get(i, "") != outfit_ids[i]:

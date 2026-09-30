@@ -1513,3 +1513,36 @@ msgstr "Found in hiding: %s!"
 
 msgid "Нашли в укрытии!"
 msgstr "Found in hiding!"
+
+msgid "без сознания"
+msgstr "out cold"
+
+msgid "Всю бригаду вырубило"
+msgstr "The whole crew is out cold"
+
+msgid "Без сознания… ждём, пока дотащат до фургона"
+msgstr "Out cold… waiting to be dragged to the van"
+
+msgid "Тащи в рамку у фургона · E — отпустить"
+msgstr "Drag them into the frame by the van · E — let go"
+
+msgid "E — тащить к фургону"
+msgstr "E — drag to the van"
+
+msgid "%s без сознания! Дотащите до рамки у фургона (E)"
+msgstr "%s is out cold! Drag them into the frame by the van (E)"
+
+msgid "вырубился"
+msgstr "got knocked out"
+
+msgid "Я жив! Кажется…"
+msgstr "I'm alive! I think…"
+
+msgid "%s снова на ногах"
+msgstr "%s is back on their feet"
+
+msgid "Держись, тащу к фургону!"
+msgstr "Hang on, dragging you to the van!"
+
+msgid "Иду на помощь!"
+msgstr "Coming to help!"
