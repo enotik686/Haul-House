@@ -101,7 +101,7 @@ func step(dt: float) -> void:
 			_step_free(it, dt)
 		if authority:
 			_item_specials(it, dt)
-		if authority and not it.delivered and it.lane == delivery_lane and delivery_zone.has_point(it.center):
+		if authority and not it.delivered and not it.decoy and it.lane == delivery_lane and delivery_zone.has_point(it.center):
 			_deliver(it)
 
 
@@ -124,10 +124,19 @@ func all_delivered() -> bool:
 	return true
 
 
+## Items that count as cargo (not false loot).
+func cargo_count() -> int:
+	var n: int = 0
+	for it: ItemState in items:
+		if not it.decoy:
+			n += 1
+	return n
+
+
 func delivered_count() -> int:
 	var n: int = 0
 	for it: ItemState in items:
-		if it.delivered:
+		if it.delivered and not it.decoy:
 			n += 1
 	return n
 
@@ -178,6 +187,10 @@ func try_grab(m: MoverState) -> bool:
 		events.append({"type": &"grab_miss", "mover": m.id, "position": hand(m)})
 		return false
 	var it: ItemState = items[found.x]
+	# False loot (FalseLoot): the fake gives itself away and is gone.
+	if it.decoy:
+		events.append({"type": &"decoy_grab", "item": it.id, "mover": m.id, "position": it.center})
+		return false
 	var i: int = found.y
 	# Fixed in place (a chandelier): the grab starts unhooking it instead.
 	if it.attached > 0.0:

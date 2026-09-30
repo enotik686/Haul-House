@@ -20,7 +20,7 @@ func _choose_spot(sim: CarrySim) -> bool:
 	var best: ItemState = null
 	var best_score: float = INF
 	for it: ItemState in sim.items:
-		if it.delivered or it.is_held() or it.attached > 0.0 or not it.grounded or it.data.bonus or it.data.cushion:
+		if it.delivered or it.is_held() or it.attached > 0.0 or not it.grounded or it.decoy or it.data.bonus or it.data.cushion:
 			continue
 		var near: float = INF
 		for m: MoverState in sim.movers:

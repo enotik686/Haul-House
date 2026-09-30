@@ -291,3 +291,41 @@ func test_furniture_crawls_to_the_stairwell_unless_caught() -> void:
 			assert_eq(caught_by, m.id, "the one holding it stopped it")
 		elif not is_nan(shove._stairwell_x(it, sim)):
 			assert_true(fell, "upstairs it goes over the edge")
+
+
+## False loot: a hidden decoy appears far from the crew, whispers, shrieks
+## when grabbed and never counts as cargo.
+func test_false_loot_shrieks_and_never_counts() -> void:
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var sim := _house_sim(house)
+	var cargo: int = sim.cargo_count()
+	var fake_data: ItemData = house.items[1].duplicate()
+	fake_data.bonus = true
+	var fake: ItemState = sim.add_item(fake_data, house.layout.attic_point())
+	fake.decoy = true
+	fake.delivered = true
+	assert_eq(sim.cargo_count(), cargo, "the decoy is not cargo")
+	var m: MoverState = sim.add_mover(house.layout.spawn_point())
+	m.grounded = true
+	var lure := FalseLoot.new(load("res://resources/events/false_loot.tres") as HouseEventData, 0, house.layout, fake.id)
+	lure.armed = true
+	lure.on_delivered(900)
+	for i: int in 50:
+		sim.step(0.1)
+		lure.step(0.1, 100.0, 100.0, 0.0, sim, _hold)
+	assert_eq(lure.state, HouseEvent.State.ACTIVE)
+	assert_true(not fake.delivered, "it is out in a room")
+	assert_true(fake.base.distance_to(m.pos) > 300.0, "far from the crew")
+	# Somebody goes for it.
+	m.pos = sim.grip_pos(fake, 0) + Vector2(0.0, GameManager.balance.reach_height)
+	m.lane = fake.lane
+	m.stun = 0.0
+	assert_true(not sim.try_grab(m), "it cannot be held")
+	var shriek: bool = false
+	lure.step(0.1, 105.0, 95.0, 0.0, sim, _hold)
+	for e: Dictionary in lure.events:
+		shriek = shriek or (e["type"] == &"noise" and e["amount"] >= 20.0)
+	assert_eq(lure.state, HouseEvent.State.DONE, "sprung")
+	assert_true(shriek, "it shrieks")
+	assert_true(fake.delivered and m.item == null, "and is gone")
+	assert_true(not sim.all_delivered() or cargo == 0, "all_delivered ignores it")

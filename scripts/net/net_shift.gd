@@ -22,7 +22,7 @@ const ITEM_F: int = 13
 const MONSTER_F: int = 8
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper"]
 
 var house: House
 var sim: CarrySim

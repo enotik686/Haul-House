@@ -27,6 +27,9 @@ var _mats: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
 ## Meshes with the yellow loot outline.
 var _outlined: Array[MeshInstance3D] = []
+## False loot (FalseLoot) shimmers and outlines in this wrong, ghostly violet.
+const DECOY := Color(0.72, 0.45, 1.0)
+var _decoy_set: bool = false
 ## Crack overlay (a next_pass on every own material), its wear, and whether a
 ## loose part already fell off.
 var _cracks: ShaderMaterial
@@ -91,6 +94,13 @@ func _update(delta: float) -> void:
 		_broken_part = true
 		_drop_part()
 	var shimmer: float = 0.0 if held else SHIMMER_MAX * (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.003 + item.id))
+	if item.decoy:
+		# Too good to be true: brighter, faster, violet (the tell of false loot).
+		shimmer = SHIMMER_MAX * (1.2 + 0.8 * sin(Time.get_ticks_msec() * 0.009))
+		if not _decoy_set:
+			_decoy_set = true
+			for dm: StandardMaterial3D in _mats:
+				dm.emission = DECOY
 	for i: int in _mats.size():
 		_mats[i].albedo_color = _base_colors[i].lerp(Color(0.25, 0.12, 0.1), wear * 0.6)
 		_mats[i].emission_energy_multiplier = shimmer
@@ -284,7 +294,7 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 	# Loot reads at a glance: a yellow outline, gone while the row fades.
 	if _outlined.is_empty():
 		_outlined = View3D.outline_targets(self, 0.03)
-	View3D.set_outline(_outlined, View3D.outline(View3D.LOOT, 0.008, 0.7) if f <= 0.0 else null)
+	View3D.set_outline(_outlined, View3D.outline(DECOY if item.decoy else View3D.LOOT, 0.008, 0.7) if f <= 0.0 else null)
 	for g: GeometryInstance3D in _geo:
 		if is_instance_valid(g):
 			g.transparency = f

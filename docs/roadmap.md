@@ -602,11 +602,11 @@ and be replayable through the host-authoritative simulation.
 - [x] A visible escalation occurs after a valuable delivery or at a noise
   milestone. Start with one house event: a warned power outage that changes
   the route or visibility until a player restores the fuse.
-- [~] Add a small seeded event deck per house (blocked door, moving furniture,
+- [x] Add a small seeded event deck per house (blocked door, moving furniture,
   false loot) only after the first event works. Never close every route or
   trigger an event without an audio/visual warning and a countermeasure.
-  Deck done (HouseEvents) with the outage, the jammed door and moving
-  furniture; false loot is still to add.
+  Deck done (HouseEvents): outage, jammed door, moving furniture and false
+  loot; each shift draws two, one at a time.
 - [~] Record event state in net snapshots and clips; test solo, local, online
   latency and old replays. Event states are in snapshots ("ev") and clips;
   solo checked in a window and headless tests; live online latency pending.

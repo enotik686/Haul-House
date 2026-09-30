@@ -8,6 +8,8 @@ extends Resource
 ##              flashlight walk slower until someone resets the fuse box.
 ##   &"shove"   FurnitureShove: a lying item crawls by itself towards the
 ##              stairwell (a tumble breaks it) until someone grabs it.
+##   &"lure"    FalseLoot: a too-good, violet-shimmering fake of the best
+##              item appears in a far room and whispers; grabbed, it shrieks.
 ##   &"jam"     DoorJam: a doorway between rows slams and jams on the crew's
 ##              way; movers cannot pass (monsters can) until it is forced open
 ##              with E (noisy) or it unjams by itself.

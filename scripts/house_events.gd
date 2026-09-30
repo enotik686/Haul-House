@@ -16,7 +16,8 @@ var _next: int = 0
 
 
 ## Builds the runners for a house; `draw_seed` shuffles the deck.
-func setup(house: HouseData, draw_seed: int) -> void:
+## `decoy` = the hidden false-loot item id (House adds it; -1 = none).
+func setup(house: HouseData, draw_seed: int, decoy: int = -1) -> void:
 	for i: int in house.events.size():
 		var ev: HouseEventData = house.events[i]
 		if ev == null:
@@ -26,6 +27,8 @@ func setup(house: HouseData, draw_seed: int) -> void:
 				runners.append(PowerGrid.new(ev, runners.size(), house.layout.fuse_point(), house.layout.fuse_lane()))
 			&"shove":
 				runners.append(FurnitureShove.new(ev, runners.size()))
+			&"lure":
+				runners.append(FalseLoot.new(ev, runners.size(), house.layout, decoy))
 			&"jam":
 				runners.append(DoorJam.new(ev, runners.size(), house.layout))
 			_:

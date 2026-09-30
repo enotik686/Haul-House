@@ -40,6 +40,9 @@ var unhooker: int = -1
 ## Where it stood at the start (the Maid carries things back there).
 var home: Vector2 = Vector2.ZERO
 var home_lane: int = 0
+## False loot (a house event, FalseLoot): a fake that shrieks when grabbed.
+## Hidden as "delivered" while not in play; never counts as cargo.
+var decoy: bool = false
 
 
 func holder_count() -> int:

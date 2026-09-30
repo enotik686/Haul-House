@@ -23,6 +23,7 @@
 [ext_resource type="Resource" path="res://resources/events/power_outage.tres" id="ev_outage"]
 [ext_resource type="Resource" path="res://resources/events/door_jam.tres" id="ev_jam"]
 [ext_resource type="Resource" path="res://resources/events/furniture_shove.tres" id="ev_shove"]
+[ext_resource type="Resource" path="res://resources/events/false_loot.tres" id="ev_lure"]
 
 [resource]
 script = ExtResource("1")
@@ -41,4 +42,4 @@ min_week = 2
 items = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("10"), ExtResource("mat"), ExtResource("doll"), ExtResource("cat")])
 item_positions = PackedVector2Array(600, 0, 900, 0, 300, -250, 800, -250, 650, -250, 420, -470, 900, -470, 300, -470, 180, -470, 600, -470, 450, -250)
 item_lanes = PackedInt32Array(1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1)
-events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage"), ExtResource("ev_jam"), ExtResource("ev_shove")])
+events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage"), ExtResource("ev_jam"), ExtResource("ev_shove"), ExtResource("ev_lure")])

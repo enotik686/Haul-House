@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="HouseEventData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/house_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"false_loot"
+kind = &"lure"
+min_time = 40.0
+min_time_left = 50.0
+trigger_value = 150
+trigger_noise = 50.0
+trigger_time = 70.0
+warning_seconds = 3.0
+warn_text = "Шёпот из комнаты «%s»… там что-то блестит"
+warn_sound = &"whisper"
+start_text = "В комнате «%s» появилось что-то очень ценное… слишком ценное?"
+start_sound = &"chime"
+start_noise = 0.0
+mark_text = ""
+status_text = "Что-то блестит в комнате «%s». Фиолетовый отблеск и шёпот — не к добру"
+fix_hint = ""
+active_seconds = 45.0
+fix_seconds = 0.0
+fix_noise = 28.0
+end_text = "Подделка! Она завизжала в руках у: %s"
+end_text_self = "Блестящая штука растаяла в темноте."
+end_sound = &"wake"

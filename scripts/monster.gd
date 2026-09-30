@@ -285,7 +285,7 @@ func _untidy() -> ItemState:
 	var best: ItemState = null
 	var best_d: float = INF
 	for it: ItemState in sim.items:
-		if it.delivered or it.is_held() or not it.grounded or it.attached > 0.0 or it.data.flee_speed > 0.0:
+		if it.delivered or it.decoy or it.is_held() or not it.grounded or it.attached > 0.0 or it.data.flee_speed > 0.0:
 			continue
 		if it.center.distance_to(it.home) < data.tidy_distance and it.lane == it.home_lane:
 			continue

@@ -116,6 +116,8 @@ var power: PowerGrid
 var _fuse_view: FuseBox3D
 ## A sign over each event's spot while it is on (index = runner).
 var _event_marks: Array[Label3D] = []
+## The hidden false-loot item (FalseLoot), -1 = the house has no such event.
+var _decoy_id: int = -1
 ## Host: remote movers holding E at an event spot (from their "fix" messages).
 var _remote_fix: Dictionary[int, bool] = {}
 ## Client: what we last told the host about holding E at an event spot.
@@ -165,6 +167,7 @@ func _ready() -> void:
 		view.setup(state)
 		_item_views.append(view)
 
+	_decoy_id = _add_decoy()
 	_build_rack()
 	_build_events()
 	nav = NavGraph.new(surfaces)
@@ -906,6 +909,8 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_hud.toast(tr("%s в фургоне  +$%d") % [tr(it.data.display_name), e["value"]], Hud.COL_OK)
 				if house_events != null:
 					house_events.on_delivered(e["value"])
+			&"whisper":
+				_sfx(&"whisper", e["position"], -6.0, e["lane"])
 			&"house_event":
 				_on_house_event(e)
 			&"chime":
@@ -1102,7 +1107,7 @@ func _finish(won: bool, left_early: bool = false) -> void:
 	r.money = sim.money
 	r.max_money = house.max_money()
 	r.delivered_count = sim.delivered_count()
-	r.total_count = sim.items.size()
+	r.total_count = sim.cargo_count()
 	r.time = house.shift_duration - time_left
 	r.playtest = _playtest.duplicate(true)
 	r.playtest["mode"] = GameManager.mode
@@ -1113,6 +1118,8 @@ func _finish(won: bool, left_early: bool = false) -> void:
 		r.wakes += ms.wakes
 	r.stumbles = bob.stumbles if bob != null else 0
 	for it: ItemState in sim.items:
+		if it.decoy:
+			continue
 		r.items.append({
 			"id": it.data.id, "name": it.data.display_name, "delivered": it.delivered,
 			"integrity": it.integrity, "value": it.data.delivered_value(it.integrity) if it.delivered else 0,
@@ -1154,7 +1161,7 @@ func _start_outro(won: bool, r: ShiftResult = null) -> void:
 	var top: float = Diorama.model_box(diorama.van).end.y
 	var stack: float = 0.0
 	for it: ItemState in sim.items:
-		if not it.delivered:
+		if not it.delivered or it.decoy:
 			continue
 		var ride := ItemState.new()
 		ride.data = it.data
@@ -1187,7 +1194,7 @@ func _take_photo(r: ShiftResult) -> void:
 		photo.crew.append({"color": v.color, "outfit": v.outfit_ids, "bob": v == _bob_view,
 			"name": names[v.mover.id] if v.mover.id < names.size() else v.display_name})
 	for it: ItemState in sim.items:
-		if it.delivered:
+		if it.delivered and not it.decoy:
 			photo.items.append({"data": it.data, "integrity": it.integrity})
 	photo.house_name = tr(house.display_name)
 	photo.accent = house.accent
@@ -1243,6 +1250,8 @@ func _refresh_hud() -> void:
 	var colors: Array[Color] = []
 	var done: Array[bool] = []
 	for it: ItemState in sim.items:
+		if it.decoy:
+			continue
 		colors.append(it.data.color)
 		done.append(it.delivered)
 	if _hud_items_changed(done):
@@ -1374,6 +1383,38 @@ func _on_menu() -> void:
 		GameManager.go_to_menu()
 
 
+## False loot: a hidden, too-good copy of the house's priciest item, added on
+## every machine (same item list for snapshots and clips) when the house has a
+## &"lure" event. It stays "delivered" (hidden) until FalseLoot puts it out.
+func _add_decoy() -> int:
+	var wanted: bool = false
+	for ev: HouseEventData in house.events:
+		wanted = wanted or (ev != null and ev.kind == &"lure")
+	if not wanted:
+		return -1
+	var best: ItemData = null
+	for d: ItemData in house.items:
+		if not d.bonus and not d.cushion and d.flee_speed <= 0.0 and (best == null or d.price > best.price):
+			best = d
+	if best == null:
+		return -1
+	var fake: ItemData = best.duplicate()
+	fake.bonus = true
+	fake.unhook_time = 0.0
+	fake.chime_noise = 0.0
+	fake.tilt_noise_per_sec = 0.0
+	var state: ItemState = sim.add_item(fake, layout.attic_point())
+	state.decoy = true
+	state.delivered = true
+	var view := Item3D.new()
+	view.name = "Decoy"
+	view.diorama = diorama
+	_actors.add_child(view)
+	view.setup(state)
+	_item_views.append(view)
+	return state.id
+
+
 ## The shift's house events (the deck), the fuse box and a sign per event.
 func _build_events() -> void:
 	if house.events.is_empty():
@@ -1381,7 +1422,7 @@ func _build_events() -> void:
 	house_events = HouseEvents.new()
 	house_events.gap_seconds = GameManager.balance.house_event_gap
 	# Seeded by house, week and shift: the same save plays the same deck.
-	house_events.setup(house, hash(String(house.id)) + SaveManager.data.week * 97 + SaveManager.data.shift_in_week * 13)
+	house_events.setup(house, hash(String(house.id)) + SaveManager.data.week * 97 + SaveManager.data.shift_in_week * 13, _decoy_id)
 	power = house_events.power()
 	if power != null:
 		_fuse_view = FuseBox3D.new()
@@ -1494,7 +1535,7 @@ func _update_event_view() -> void:
 			if r.state == HouseEvent.State.WARNING or r.state == HouseEvent.State.ACTIVE:
 				_item_views[r.target].rattle(0.12)
 		# The fuse box has its own sign.
-		l.visible = r.is_active() and not (r is PowerGrid) and not over and replay_clip.is_empty()
+		l.visible = r.is_active() and not (r is PowerGrid) and not r.data.mark_text.is_empty() and not over and replay_clip.is_empty()
 		if l.visible:
 			l.text = tr(r.data.mark_text)
 			l.modulate.a = blink
