@@ -27,10 +27,29 @@ var roof_shown: bool = false
 var _roof_node: MeshInstance3D
 var roof_fade: float = 1.0
 
-## Play camera angles (degrees): CAM_YAW > 0 turns the view left, < 0 right;
-## CAM_PITCH looks down.
-const CAM_YAW: float = -10.0
-const CAM_PITCH: float = 22.0
+## Play camera angles (degrees): yaw > 0 turns the view left, < 0 right;
+## pitch looks down. The player turns it with the right mouse button held
+## (within the limits), the middle button puts it back (House).
+const CAM_YAW: float = 0.0
+const CAM_PITCH: float = 12.0
+const CAM_YAW_LIMIT: float = 15.0
+const CAM_PITCH_MIN: float = 5.0
+const CAM_PITCH_MAX: float = 25.0
+var cam_yaw: float = CAM_YAW
+var cam_pitch: float = CAM_PITCH
+var _cam_yaw_now: float = CAM_YAW
+var _cam_pitch_now: float = CAM_PITCH
+
+
+## Turns the play camera by (yaw, pitch) degrees, kept within the limits.
+func turn_camera(d_yaw: float, d_pitch: float) -> void:
+	cam_yaw = clampf(cam_yaw + d_yaw, -CAM_YAW_LIMIT, CAM_YAW_LIMIT)
+	cam_pitch = clampf(cam_pitch + d_pitch, CAM_PITCH_MIN, CAM_PITCH_MAX)
+
+
+func reset_camera() -> void:
+	cam_yaw = CAM_YAW
+	cam_pitch = CAM_PITCH
 
 const VEIL: float = 0.72
 const LIGHT_RATE: float = 3.0
@@ -149,11 +168,13 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 	var z_shift: float = 0.0
 	# Aim at the middle of the room's floor, not the walking line.
 	var mid: Vector3 = _cam_target + Vector3(0.0, 0.0, -0.55)
-	# Orbit: CAM_YAW degrees to the left (the camera stands to the right of the
-	# target), CAM_PITCH degrees looking down.
+	# Orbit: cam_yaw degrees to the left (the camera stands to the right of the
+	# target), cam_pitch degrees looking down; eased.
 	var look_at_p: Vector3 = mid + Vector3(0.0, 0.45, z_shift)
-	var yaw: float = deg_to_rad(CAM_YAW)
-	var pitch: float = deg_to_rad(CAM_PITCH)
+	_cam_yaw_now = lerpf(_cam_yaw_now, cam_yaw, minf(1.0, delta * 12.0))
+	_cam_pitch_now = lerpf(_cam_pitch_now, cam_pitch, minf(1.0, delta * 12.0))
+	var yaw: float = deg_to_rad(_cam_yaw_now)
+	var pitch: float = deg_to_rad(_cam_pitch_now)
 	camera.position = look_at_p + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	camera.look_at(look_at_p, Vector3.UP)
 	# Tilt-shift: sharp around what the camera looks at, blurred edges, so the
@@ -375,14 +396,14 @@ func _room(i: int) -> void:
 		View3D.box(group, Vector3(a, fy - SLAB_T, zf - 0.02), Vector3(b, fy, zf + 0.01), _flat("cut", Color(0.13, 0.1, 0.1)))
 	# Top storey: a ceiling slab under the roof.
 	if r.storey == layout.storeys() - 1:
-		View3D.box(group, Vector3(x0, fy + h, zb), Vector3(x1, fy + h + SLAB_T, zf), _textured("ceiling", "res://assets/textures/painted_plaster_wall_diff.jpg", Color(0.45, 0.42, 0.4), 1.0))
+		View3D.box(group, Vector3(x0, fy + h - SLAB_T * 0.5, zb), Vector3(x1, fy + h + SLAB_T, zf), _textured("ceiling", "res://assets/textures/painted_plaster_wall_diff.jpg", Color(0.45, 0.42, 0.4), 1.0))
 	var paper: ShaderMaterial = _wallpaper(r, fy, fy + h)
 	# Back wall, with doorways to the row behind.
 	var holes: Array[float] = []
 	for d: DoorData in layout.doors:
 		if d.lane == r.lane and d.storey == r.storey and d.x >= r.x0 and d.x <= r.x1:
 			holes.append(View3D.m(d.x))
-	_wall_with_holes(group, x0, x1, fy, fy + h, zb, holes, paper)
+	_wall_with_holes(group, x0, x1, fy, fy + h - SLAB_T * 0.5, zb, holes, paper)
 	for hx: float in holes:
 		_door_frame(group, hx, fy, zb)
 		_door_leaf(group, hx, fy, zb)
@@ -580,13 +601,13 @@ func _side_wall(group: Node3D, r: RoomData, x: float, fy: float, h: float, zf: f
 		# go round the furniture through it); doors and windows stay narrow.
 		var back_edge: float = View3D.depth_z(r.lane, HouseLayout.SIDE_OPEN) if inner else walk - half
 		var front_edge: float = walk + 0.45 if inner else walk + half
-		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h, back_edge), mat)
-		View3D.box(group, Vector3(xa, fy, front_edge), Vector3(xb, fy + h, zf), mat)
-		View3D.box(group, Vector3(xa, top, back_edge), Vector3(xb, fy + h, front_edge), mat)
+		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h - SLAB_T * 0.5, back_edge), mat)
+		View3D.box(group, Vector3(xa, fy, front_edge), Vector3(xb, fy + h - SLAB_T * 0.5, zf), mat)
+		View3D.box(group, Vector3(xa, top, back_edge), Vector3(xb, fy + h - SLAB_T * 0.5, front_edge), mat)
 		if window:
 			_window_frame(group, x, fy, top, walk, half)
 	else:
-		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h, zf), mat)
+		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h - SLAB_T * 0.5, zf), mat)
 
 
 ## The frame of a throw window: posts, a lintel and open shutters.

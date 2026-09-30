@@ -255,6 +255,9 @@ func _start_intro() -> void:
 
 ## Mouse wheel) (or -/=, d-pad): the walking pace. Carrying with someone means
 ## walking in step, so the pace is the thing to agree on.
+## Degrees the camera turns per pixel of mouse drag (right button held).
+const CAM_TURN: float = 0.12
+
 func _unhandled_input(event: InputEvent) -> void:
 	if replay_clip.is_empty() and event.is_action_pressed(&"clip"):
 		_save_clip()
@@ -262,6 +265,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var press: bool = event.is_pressed() and not event.is_echo() \
 			and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton)
+	# Right mouse button held: look around a little; middle button: back.
+	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0 and diorama != null:
+		var mm: InputEventMouseMotion = event
+		diorama.turn_camera(-mm.relative.x * CAM_TURN, mm.relative.y * CAM_TURN)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_MIDDLE and event.is_pressed() and diorama != null:
+		diorama.reset_camera()
+		get_viewport().set_input_as_handled()
+		return
 	if director != null and director.intro_active() and press:
 		director.skip_intro()
 		_hud.hide_title()
