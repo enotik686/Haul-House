@@ -145,11 +145,11 @@ func _add_photo() -> void:
 	tex.texture = ImageTexture.create_from_image(img)
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tex.custom_minimum_size = Vector2(448, 252)
-	tex.pivot_offset = Vector2(224, 126)
+	tex.custom_minimum_size = Vector2(384, 216)
+	tex.pivot_offset = Vector2(192, 108)
 	tex.rotation = deg_to_rad(2.5)
 	_add(tex)
-	var save := _button(tr("Сохранить фото"))
+	var save := _button(tr("Сохранить фото"), true)
 	save.pressed.connect(func() -> void:
 		DirAccess.make_dir_recursive_absolute("user://photos")
 		var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
@@ -165,6 +165,8 @@ func _add_photo() -> void:
 ## with creases and a torn edge (paper.gdshader), in handwriting.
 func _receipt() -> void:
 	var center: Node = _col.get_parent()
+	# Leave room for the action bar at the bottom.
+	(center as Control).offset_bottom = -92.0
 	var paper := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = PAPER
@@ -182,7 +184,21 @@ func _receipt() -> void:
 		theme.default_font = load(HAND_FONT)
 	paper.theme = theme
 	center.remove_child(_col)
-	paper.add_child(_col)
+	# Taller than the screen (photo, order, review, week): the paper scrolls,
+	# the action bar below stays put.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(540, 0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# As tall as the receipt, at most the screen above the action bar.
+	var fit := func() -> void:
+		var vh: float = get_viewport_rect().size.y
+		scroll.custom_minimum_size.y = minf(_col.get_combined_minimum_size().y, vh - 200.0)
+	_col.minimum_size_changed.connect(fit)
+	fit.call_deferred()
+	scroll.add_child(_col)
+	_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	paper.add_child(scroll)
 	center.add_child(paper)
 	paper.rotation = deg_to_rad(-1.2)
 	paper.resized.connect(func() -> void:
@@ -223,9 +239,36 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	return l
 
 
-func _button(text: String) -> Button:
+## A button: the actions go to the bar at the bottom of the screen (always in
+## view, however long the receipt is); `on_receipt` puts it on the paper.
+func _button(text: String, on_receipt: bool = false) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 46)
-	_col.add_child(b)
+	b.custom_minimum_size = Vector2(0, 46) if on_receipt else Vector2(170, 52)
+	if on_receipt:
+		_col.add_child(b)
+	else:
+		_bar().add_child(b)
 	return b
+
+
+var _action_bar: HBoxContainer
+
+
+func _bar() -> HBoxContainer:
+	if _action_bar == null:
+		var panel := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.06, 0.07, 0.12, 0.92)
+		sb.set_corner_radius_all(14)
+		sb.set_content_margin_all(12)
+		panel.add_theme_stylebox_override(&"panel", sb)
+		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		panel.offset_bottom = -18
+		_action_bar = HBoxContainer.new()
+		_action_bar.add_theme_constant_override(&"separation", 12)
+		panel.add_child(_action_bar)
+		add_child(panel)
+	return _action_bar
