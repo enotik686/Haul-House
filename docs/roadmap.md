@@ -74,7 +74,7 @@ colour (`MonsterData.glow_color`).
 
 **Shapes and shading:**
 - Chunky, rounded, exaggerated props; slightly oversized hands and heads.
-- Thick ink outline (`View3D.INK_WIDTH` 0.02) on players, loot and monsters;
+- Thick ink outline (`View3D.INK_WIDTH` 0.02) on loot and monsters (players have none: the owner removed it);
   hard toon ramp; saturation 1.35; little grain (0.015), soft SSAO.
 - No thin details that shimmer at a distance.
 - UI: mid-century signage (rounded panels, starbursts, bold display font).

@@ -92,8 +92,6 @@ var _lane_z: float = INF
 var _geo: Array[GeometryInstance3D] = []
 var _faded: float = -1.0
 var _torch: SpotLight3D
-## Meshes with the outline in the player colour (collected after dressing).
-var _outlined: Array[MeshInstance3D] = []
 
 
 func setup(p_mover: MoverState, p_color: Color, p_name: String) -> void:
@@ -313,7 +311,6 @@ func _dress() -> void:
 	if _parts.is_empty():
 		return
 	_geo.clear()
-	_outlined.clear()
 	_faded = -1.0
 	for space: Node3D in [_head_space, _torso_space]:
 		for c: Node in space.get_children():
@@ -536,10 +533,6 @@ func _apply_fade(lane: int, extra: float = 0.0) -> void:
 		for g: Node in find_children("*", "GeometryInstance3D", true, false):
 			if not (g is Label3D):
 				_geo.append(g)
-	# The outline goes while the row fades (a hull would show through).
-	if _outlined.is_empty():
-		_outlined = View3D.outline_targets(self)
-	View3D.set_outline(_outlined, View3D.outline(color) if f <= 0.0 else null)
 	for g: GeometryInstance3D in _geo:
 		if is_instance_valid(g):
 			g.transparency = f
