@@ -1,17 +1,17 @@
 class_name Character3D
 extends Node3D
-## A mover as a little toy figure: a Kenney Mini Character (CC0, rigged and
-## animated; the outfit's "look" picks which one: face and hair) recoloured by
-## character.gdshader for the outfit's top and bottom, with hats and glasses
-## on the head bone and hood / tie / kilt on the torso bone. Follows a
+## A mover as a cartoon adult: a Quaternius Ultimate Modular character (CC0,
+## PeopleModel; the outfit's "look" picks which one) with the shirt and trousers
+## in the outfit colours, hats and glasses on the head bone and hood / tie /
+## skirt on the chest bone. Follows a
 ## MoverState: idle, walk, sprint, jump, fall, carry (arms from the kit's
 ## holding pose over the walk), stun; landing squash. Name, pace pips, talk
 ## marks and speech bubbles float above. No gameplay logic here.
 
 ## Turn towards the walking direction, but keep the face a bit to the camera.
 const FACE_ANGLE: float = 36.0
-## The kit's figures are ~0.67 m tall; movers stand ~0.87 m.
-const MODEL_SCALE: float = 1.3
+## The Quaternius people are ~1.85 m tall; movers stand ~1.0 m in the house.
+const MODEL_SCALE: float = 0.55
 const DEFAULT_LOOK: String = "male-a"
 ## Ground speed (m/s) at which walk and sprint play at normal speed, and the
 ## speed from which the figure sprints.
@@ -73,7 +73,8 @@ var _model: Node3D
 var _look: String = ""
 var _skel: Skeleton3D
 var _anim: AnimationPlayer
-var _mat: ShaderMaterial
+## The model's recolourable materials (PeopleModel.dress_parts).
+var _parts: Dictionary = {}
 var _head_space: Node3D
 var _torso_space: Node3D
 var _arm_bones: PackedInt32Array = PackedInt32Array()
@@ -119,13 +120,13 @@ func _build() -> void:
 	add_child(_body)
 	# Floating labels.
 	_name_label = _label(0.0024, 26)
-	_name_label.position = Vector3(0, 1.02, 0)
+	_name_label.position = Vector3(0, 1.2, 0)
 	_name_label.text = display_name
 	_pace_label = _label(0.0022, 24)
-	_pace_label.position = Vector3(0, 0.92, 0)
+	_pace_label.position = Vector3(0, 1.1, 0)
 	_pace_label.modulate = Color(1.0, 0.72, 0.28)
 	_bubble_label = _label(0.003, 30)
-	_bubble_label.position = Vector3(0, 1.16, 0)
+	_bubble_label.position = Vector3(0, 1.36, 0)
 	# Flashlight (a tool with light_radius_mul > 1): a beam in the walking
 	# direction, visible in the volumetric haze.
 	_torch = SpotLight3D.new()
@@ -135,64 +136,52 @@ func _build() -> void:
 	_torch.spot_attenuation = 0.8
 	_torch.light_volumetric_fog_energy = 2.5
 	_torch.shadow_enabled = SettingsManager.quality == "high"
-	_torch.position = Vector3(0, 0.42, 0.12)
+	_torch.position = Vector3(0, 0.6, 0.12)
 	_torch.visible = false
 	add_child(_torch)
 
 
-## Loads the figure for a look ("male-a" ... "female-f"): shared baked meshes,
-## an own material, the animation player driven by hand (so the carry pose can
-## go on top of the walk), and the head / torso spaces for outfit pieces.
+## Loads the figure for a look ("male-a" ... "female-f" -> PeopleModel.LOOKS:
+## a Quaternius Ultimate Modular character, CC0): own per-surface materials
+## (toon; the shirt and trousers take the outfit colours in _dress), the
+## animation player driven by hand with the kit's clips under the names this
+## script uses, a computed carry pose, and the head / torso spaces for hats,
+## glasses and pieces.
 func _load_look(look: String) -> void:
-	var data: Dictionary = CharacterModel.prepared(look)
-	if data.is_empty():
+	if not PeopleModel.LOOKS.has(look):
 		look = DEFAULT_LOOK
-		data = CharacterModel.prepared(look)
-	if data.is_empty() or look == _look:
+	if look == _look:
 		return
 	_look = look
 	if _model != null:
 		_model.queue_free()
-	_model = (load(CharacterModel.DIR + "character-%s.glb" % look) as PackedScene).instantiate()
+	_model = PeopleModel.instantiate(look)
 	_model.scale = Vector3.ONE * MODEL_SCALE
 	_body.add_child(_model)
-	_mat = ShaderMaterial.new()
-	_mat.shader = preload("res://assets/shaders/character.gdshader")
-	_mat.set_shader_parameter(&"colormap", data["colormap"])
-	_mat.set_shader_parameter(&"skin_color", data["skin"])
-	var meshes: Dictionary = data["meshes"]
-	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
-		var mi: MeshInstance3D = n
-		if meshes.has(String(mi.name)):
-			mi.mesh = meshes[String(mi.name)]
-		mi.material_override = _mat
+	_parts = PeopleModel.dress_parts(_model)
 	_skel = _model.find_children("*", "Skeleton3D", true, false)[0]
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for a: String in LOOPED:
-		if _anim.has_animation(a):
-			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	PeopleModel.alias_animations(_anim)
 	_anim.play(&"idle")
-	_arm_bones = PackedInt32Array([_skel.find_bone(CharacterModel.ARMS[0]), _skel.find_bone(CharacterModel.ARMS[1])])
-	_torso_bone = _skel.find_bone(CharacterModel.TORSO)
-	_hold_pose = _pose_of(&"holding-both", _arm_bones)
-	_caricature = CharacterModel.caricature_pose(_skel)
-	# Outfit spaces on the bones.
+	_arm_bones = PackedInt32Array([_skel.find_bone(PeopleModel.UPPER_ARMS[0]), _skel.find_bone(PeopleModel.UPPER_ARMS[1])])
+	_torso_bone = _skel.find_bone(PeopleModel.TORSO)
+	_hold_pose = PeopleModel.hold_pose(_skel)
+	_caricature = CharacterModel.caricature_pose(_skel, PeopleModel.CARICATURE)
+	# Outfit spaces on the bones: the pieces were designed around a head
+	# sphere and a torso box (OLD_*), mapped onto this model's head and chest.
+	var spaces: Dictionary = PeopleModel.spaces(_model, _skel, OLD_HEAD_CENTER, OLD_HEAD_R, OLD_TORSO_CENTER, OLD_TORSO_HALF)
 	var head := BoneAttachment3D.new()
-	head.bone_name = CharacterModel.HEAD
+	head.bone_name = PeopleModel.HEAD
 	_skel.add_child(head)
 	_head_space = Node3D.new()
-	var hs: Vector3 = HEAD_HALF / OLD_HEAD_R
-	_head_space.scale = hs
-	_head_space.position = HEAD_CENTER - (data["head_origin"] as Vector3) - OLD_HEAD_CENTER * hs
+	_head_space.transform = spaces["head"]
 	head.add_child(_head_space)
 	var torso := BoneAttachment3D.new()
-	torso.bone_name = CharacterModel.TORSO
+	torso.bone_name = PeopleModel.TORSO
 	_skel.add_child(torso)
 	_torso_space = Node3D.new()
-	var ts: Vector3 = TORSO_HALF / OLD_TORSO_HALF
-	_torso_space.scale = ts
-	_torso_space.position = TORSO_CENTER - (data["torso_origin"] as Vector3) - OLD_TORSO_CENTER * ts
+	_torso_space.transform = spaces["torso"]
 	torso.add_child(_torso_space)
 
 
@@ -323,7 +312,7 @@ func _update_labels() -> void:
 func _dress() -> void:
 	var look: CosmeticData = pieces.get(&"look")
 	_load_look(String(look.style) if look != null else DEFAULT_LOOK)
-	if _mat == null:
+	if _parts.is_empty():
 		return
 	_geo.clear()
 	_outlined.clear()
@@ -337,16 +326,11 @@ func _dress() -> void:
 	var glasses: CosmeticData = pieces.get(&"glasses")
 	var top_col: Color = _cloth(top)
 	var top_style: StringName = top.style if top != null else &"tee"
-	_mat.set_shader_parameter(&"top_color", top_col)
-	_mat.set_shader_parameter(&"top_color2", top.color2 if top != null else top_col.darkened(0.3))
-	_mat.set_shader_parameter(&"sleeve_color", color)
-	_mat.set_shader_parameter(&"top_style", TOP_STYLES.get(top_style, 0))
-	_mat.set_shader_parameter(&"sleeve_len", 0.4 if top_style == &"tee" else 0.72)
 	var bot_style: StringName = bottom.style if bottom != null else &"jeans"
-	_mat.set_shader_parameter(&"bottom_color", _cloth(bottom) if bottom != null else Color(0.2, 0.3, 0.55))
-	_mat.set_shader_parameter(&"bottom_color2", bottom.color2 if bottom != null else Color(0.1, 0.1, 0.12))
-	_mat.set_shader_parameter(&"bottom_style", BOTTOM_STYLES.get(bot_style, 0))
-	_mat.set_shader_parameter(&"pant_len", 0.55 if bot_style == &"shorts" else (0.8 if bot_style == &"kilt" else 0.0))
+	# The shirt takes the top colours, the trousers the bottom's; faces, hair,
+	# skin and shoes stay the model's own.
+	PeopleModel.recolor(_parts, top_col, top.color2 if top != null else top_col.darkened(0.3),
+			_cloth(bottom) if bottom != null else Color(0.2, 0.3, 0.55), bottom.color2 if bottom != null else Color(0.1, 0.1, 0.12))
 	match top_style:
 		&"hoodie":
 			_cloth_mesh(_torso_space, _sphere(0.11), Vector3(0, 0.33, -0.08), top_col.darkened(0.15)).scale = Vector3(1.2, 0.8, 0.8)

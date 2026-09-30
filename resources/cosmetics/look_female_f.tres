@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"look_female_f"
-display_name = "Образ 12"
+display_name = "Путешественник"
 kind = &"look"
 style = &"female-f"
 color = Color(0.72, 0.6, 0.48, 1)

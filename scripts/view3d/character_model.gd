@@ -32,16 +32,16 @@ const CARICATURE: Dictionary = {
 
 
 ## Bone index -> pose scale that gives CARICATURE on this skeleton.
-static func caricature_pose(skel: Skeleton3D) -> Dictionary:
+static func caricature_pose(skel: Skeleton3D, table: Dictionary = CARICATURE) -> Dictionary:
 	var out: Dictionary = {}
-	for bone: String in CARICATURE:
+	for bone: String in table:
 		var b: int = skel.find_bone(bone)
 		if b < 0:
 			continue
-		var want: Vector3 = CARICATURE[bone]
+		var want: Vector3 = table[bone]
 		var p: int = skel.get_bone_parent(b)
-		if p >= 0 and CARICATURE.has(skel.get_bone_name(p)):
-			want /= CARICATURE[skel.get_bone_name(p)] as Vector3
+		if p >= 0 and table.has(skel.get_bone_name(p)):
+			want /= table[skel.get_bone_name(p)] as Vector3
 		out[b] = want
 	return out
 

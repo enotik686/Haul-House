@@ -1234,3 +1234,39 @@ msgstr "Full (Forward+)"
 
 msgid "Лёгкий (Mobile, ноутбук и Deck)"
 msgstr "Light (Mobile, laptop and Deck)"
+
+msgid "Сосед"
+msgstr "Neighbour"
+
+msgid "В толстовке"
+msgstr "Hoodie guy"
+
+msgid "Клерк"
+msgstr "Clerk"
+
+msgid "Работяга"
+msgstr "Handyman"
+
+msgid "Фермер"
+msgstr "Farmer"
+
+msgid "Пляжник"
+msgstr "Beach dude"
+
+msgid "Соседка"
+msgstr "Neighbour lady"
+
+msgid "Дама"
+msgstr "Lady"
+
+msgid "В камуфляже"
+msgstr "Camo"
+
+msgid "Ведьма"
+msgstr "Witch"
+
+msgid "Панк"
+msgstr "Punk"
+
+msgid "Путешественник"
+msgstr "Adventurer"

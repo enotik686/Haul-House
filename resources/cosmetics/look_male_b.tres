@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"look_male_b"
-display_name = "Образ 2"
+display_name = "В толстовке"
 kind = &"look"
 style = &"male-b"
 color = Color(0.72, 0.6, 0.48, 1)
