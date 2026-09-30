@@ -35,6 +35,8 @@ var _pause: Control
 var _settings: SettingsPanel
 var _title_card: Control
 var _talkers: VBoxContainer
+## Hold the emote key: the wheel (House reads what was picked).
+var emote_wheel: EmoteWheel
 
 
 func _ready() -> void:
@@ -330,6 +332,9 @@ func _build() -> void:
 	_talkers.position.x -= 220
 	_talkers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_talkers)
+	emote_wheel = EmoteWheel.new()
+	emote_wheel.names = Character3D.EMOTE_NAMES
+	root.add_child(emote_wheel)
 	_pause = _overlay(root)
 	var pcol := _overlay_column(_pause)
 	pcol.add_child(_title_label(tr("Пауза")))

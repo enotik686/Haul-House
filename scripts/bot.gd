@@ -179,6 +179,11 @@ func _walk_to(target: Vector2, target_stairs: bool, target_lane: int = 0) -> voi
 		body.move = signf(target.x - body.pos.x) * 0.5
 
 
+## A line said on request (a player's "Тсс!" makes Bob whisper back).
+func react(text: String, time: float) -> void:
+	_say(text, time)
+
+
 func _next_trip() -> float:
 	return _rng.randf_range(data.trip_interval_min, data.trip_interval_max)
 

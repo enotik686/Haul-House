@@ -18,7 +18,8 @@ const INTEREST: Dictionary[StringName, float] = {
 }
 const CLIP_DIR: String = "user://clips"
 ## Floats per mover / item in a frame.
-const MOVER_F: int = 9
+## (clips before emotes have 9; a clip says its own in "mf")
+const MOVER_F: int = 10
 const ITEM_F: int = 7
 ## Floats per monster: active, x, y, face, mood, lane.
 const MONSTER_F: int = 6
@@ -73,14 +74,14 @@ static func save(clip_data: Dictionary, prefix: String = "clip") -> String:
 
 ## A copy of the current window, ready to watch or save.
 func clip(house_id: StringName) -> Dictionary:
-	return {"house": String(house_id), "rate": RATE, "frames": frames.duplicate(true)}
+	return {"house": String(house_id), "rate": RATE, "mf": MOVER_F, "frames": frames.duplicate(true)}
 
 
 static func capture(sim: CarrySim, monsters: Array[MonsterSim], noise: float, time_left: float) -> Dictionary:
 	var m := PackedFloat32Array()
 	for mv: MoverState in sim.movers:
 		m.append_array([mv.pos.x, mv.pos.y, mv.face, mv.vel.x, mv.stun, float(mv.present),
-			float(mv.item.id if mv.item != null else -1), mv.speed_mul, float(mv.lane)])
+			float(mv.item.id if mv.item != null else -1), mv.speed_mul, float(mv.lane), float(mv.emote)])
 	var i := PackedFloat32Array()
 	for it: ItemState in sim.items:
 		i.append_array([it.center.x, it.center.y, it.angle, float(it.delivered), it.integrity, it.tension, float(it.lane)])
@@ -122,11 +123,12 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 	var b: Dictionary = fr[mini(j + 1, fr.size() - 1)]
 	var span: float = float(b["t"]) - float(a["t"])
 	var k: float = clampf((target - float(a["t"])) / span, 0.0, 1.0) if span > 0.0 else 0.0
+	var stride: int = int(clip_data.get("mf", 9))
 	var ma := PackedFloat32Array(a["m"])
 	var mb := PackedFloat32Array(b["m"])
 	for n: int in sim.movers.size():
-		var o: int = n * MOVER_F
-		if o + MOVER_F > mb.size() or o + MOVER_F > ma.size():
+		var o: int = n * stride
+		if o + stride > mb.size() or o + stride > ma.size():
 			continue
 		var mv: MoverState = sim.movers[n]
 		mv.pos = Vector2(lerpf(ma[o], mb[o], k), lerpf(ma[o + 1], mb[o + 1], k))
@@ -138,6 +140,7 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		mv.item = sim.items[item_id] if item_id >= 0 and item_id < sim.items.size() else null
 		mv.speed_mul = mb[o + 7]
 		mv.lane = int(mb[o + 8])
+		mv.emote = int(mb[o + 9]) if stride > 9 else -1
 	var ia := PackedFloat32Array(a["i"])
 	var ib := PackedFloat32Array(b["i"])
 	for n: int in sim.items.size():

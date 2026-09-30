@@ -97,6 +97,8 @@ var _van_drive: float = 0.0
 var _flash: float = 0.0
 ## Music layers and the house ambience.
 var music: MusicDirector
+## Seconds the local player's emote still shows.
+var _emote_left: float = 0.0
 
 @onready var _hud: Hud = $Hud
 
@@ -208,11 +210,11 @@ func _ready() -> void:
 		_replay_titles()
 		return
 	if local_players.size() > 1:
-		_hud.set_status(tr("Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      F8 — клип   Esc — пауза"))
+		_hud.set_status(tr("Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      T — эмоции   F8 — клип   Esc — пауза"))
 	elif bob != null:
-		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   F8 — клип   Esc — пауза"))
+		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   T — эмоции   F8 — клип   Esc — пауза"))
 	else:
-		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   F8 — клип   Esc — пауза"))
+		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   T — эмоции   F8 — клип   Esc — пауза"))
 	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
 	if not house.rule_text.is_empty():
 		_hud.toast(tr(house.rule_text), Hud.COL_LAMP)
@@ -349,6 +351,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_view(delta)
+	_emotes(delta)
 	_update_voices()
 	if music != null:
 		music.noise = NoiseManager.level
@@ -521,7 +524,7 @@ func _replay_clip_now() -> Dictionary:
 
 func _clip_movers() -> int:
 	var fr: Array = replay_clip.get("frames", [])
-	return 0 if fr.is_empty() else floori(PackedFloat32Array(fr[0]["m"]).size() / float(Replay.MOVER_F))
+	return 0 if fr.is_empty() else floori(PackedFloat32Array(fr[0]["m"]).size() / float(int(replay_clip.get("mf", 9))))
 
 
 ## Replay mode: seat colors from the clip, camera on the recorded local player.
@@ -565,6 +568,30 @@ func _play_replay(delta: float) -> void:
 		_replay_arrow.modulate.a = 1.0 if fmod(_replay_t, 0.8) < 0.55 else 0.4
 	time_left = info["time_left"]
 	NoiseManager.set_level(info["noise"])
+
+
+## The emote key: hold for the wheel, let go to show the pick. Cosmetic only
+## (MoverState.emote goes out with the net state and into replays).
+func _emotes(delta: float) -> void:
+	if player == null or not replay_clip.is_empty():
+		return
+	if _emote_left > 0.0:
+		_emote_left -= delta
+		if _emote_left <= 0.0:
+			player.emote = -1
+	if over or director.intro_active():
+		return
+	var wheel: EmoteWheel = _hud.emote_wheel
+	if Input.is_action_just_pressed(&"emote"):
+		wheel.open()
+	elif wheel.visible and not Input.is_action_pressed(&"emote"):
+		wheel.visible = false
+		if wheel.selected >= 0:
+			player.emote = wheel.selected
+			_emote_left = Character3D.EMOTES[wheel.selected]["time"]
+			# Bob answers a hush in a whisper.
+			if wheel.selected == 0 and bob != null and bob.body.pos.distance_to(player.pos) < 400.0:
+				bob.react("Шёпотом: понял…", 2.0)
 
 
 ## The clip key: the last seconds go to user://clips (watch and render them

@@ -17,7 +17,7 @@ extends Node
 const SEND_RATE: float = 30.0
 const INTERP_DELAY: float = 0.1
 ## Snapshot strides (floats / ints per mover or item).
-const MOVER_F: int = 11
+const MOVER_F: int = 12
 const ITEM_F: int = 12
 const MONSTER_F: int = 8
 
@@ -107,6 +107,7 @@ func pre_step() -> void:
 			var s: Dictionary = _states[peer].sample(t)
 			if not s.is_empty():
 				_apply_mover(sim.movers[mover_of[peer]], s["a"]["s"], s["b"]["s"], s["k"], 0)
+				sim.movers[mover_of[peer]].emote = int(s["b"].get("e", -1))
 		return
 	_apply_snapshot(t)
 
@@ -141,7 +142,7 @@ func post_step(delta: float) -> void:
 			_pending_events.clear()
 	else:
 		var m: MoverState = sim.movers[local_index]
-		NetService.send(1, &"state", {"t": NetService.now(), "s": _mover_floats(m)}, false)
+		NetService.send(1, &"state", {"t": NetService.now(), "s": _mover_floats(m), "e": m.emote}, false)
 
 
 ## Host: tells clients the shift is over (with stats only the host knows).
@@ -225,6 +226,7 @@ func _snapshot() -> Dictionary:
 		mf.append_array(_mover_floats(m))
 		mf.append(m.stun)
 		mf.append(float(m.present))
+		mf.append(float(m.emote))
 		mh.append(m.item.id if m.item != null else -1)
 		mh.append(m.grip)
 	var itf := PackedFloat32Array()
@@ -299,6 +301,7 @@ func _apply_snapshot(t: float) -> void:
 			_apply_mover(m, mf_a, mf_b, k, i * MOVER_F)
 			m.stun = mf_b[i * MOVER_F + 9]
 			m.present = mf_b[i * MOVER_F + 10] > 0.5
+			m.emote = int(mf_b[i * MOVER_F + 11])
 		if i != local_index:
 			var outfit_ids: PackedStringArray = latest.get("outfits", PackedStringArray())
 			if i < outfit_ids.size() and not outfit_ids[i].is_empty() and outfits.get(i, "") != outfit_ids[i]:

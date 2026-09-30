@@ -33,10 +33,22 @@ const OLD_TORSO_HALF := Vector3(0.13, 0.17, 0.104)
 ## Eye height in head space (glasses).
 const EYE_Y: float = 0.11
 ## Loops in the kit are exported without a loop flag.
-const LOOPED: PackedStringArray = ["idle", "walk", "sprint", "fall", "holding-both"]
+const LOOPED: PackedStringArray = ["idle", "walk", "sprint", "fall", "holding-both", "attack-kick-right"]
 ## Top styles the shader draws (others are plain + pieces on the torso).
 const TOP_STYLES: Dictionary[StringName, int] = {&"stripes": 1, &"overalls": 2, &"vest": 3}
 const BOTTOM_STYLES: Dictionary[StringName, int] = {&"plaid": 1, &"track": 2, &"cargo": 3}
+## Emotes (MoverState.emote indexes this): the kit animation, the bubble and
+## how long it shows. Russian message ids.
+const EMOTES: Array[Dictionary] = [
+	{"anim": &"interact-right", "text": "Тсс!", "time": 2.0},
+	{"anim": &"holding-right-shoot", "text": "Туда →", "time": 2.0},
+	{"anim": &"interact-left", "text": "Привет!", "time": 1.8},
+	{"anim": &"emote-yes", "text": "Сюда!", "time": 2.0},
+	{"anim": &"die", "text": "…", "time": 3.0},
+	{"anim": &"attack-kick-right", "text": "♪", "time": 3.0},
+]
+## Their names in the emote wheel.
+const EMOTE_NAMES: PackedStringArray = ["Тсс!", "Указать", "Помахать", "Сюда!", "Обморок", "Танец"]
 
 var mover: MoverState
 var color: Color = Color(0.31, 0.63, 1.0)
@@ -223,6 +235,8 @@ func _process(delta: float) -> void:
 	var rate: float = 1.0
 	if not forced_anim.is_empty():
 		anim = forced_anim
+	elif mover.emote >= 0 and mover.emote < EMOTES.size() and mover.item == null and mover.stun <= 0.0 and speed < 0.3:
+		anim = EMOTES[mover.emote]["anim"]
 	elif mover.stun > 0.0:
 		anim = &"die"
 	elif not mover.grounded:
@@ -288,6 +302,8 @@ func _update_labels() -> void:
 	_pace_label.text = pips
 	if not bubble.is_empty():
 		_bubble_label.text = bubble
+	elif mover.emote >= 0 and mover.emote < EMOTES.size():
+		_bubble_label.text = tr(EMOTES[mover.emote]["text"])
 	elif talking > 0.05:
 		_bubble_label.text = ")))" if talking > 0.5 else "))"
 	else:
