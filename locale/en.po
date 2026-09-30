@@ -883,3 +883,27 @@ msgstr " %s:In the house: %s"
 
 msgid "Музыка"
 msgstr "Music"
+
+msgid "уронил: %s"
+msgstr "dropped: %s"
+
+msgid "шёл не в ногу — угол упал"
+msgstr "walked out of step — the corner fell"
+
+msgid "не удержал: %s"
+msgstr "lost the grip on: %s"
+
+msgid "разбудил дом"
+msgstr "woke the house"
+
+msgid "попался"
+msgstr "got caught"
+
+msgid "Виновник: %s — %s"
+msgstr "Culprit: %s — %s"
+
+msgid "▼ здесь"
+msgstr "▼ here"
+
+msgid "ПОВТОР"
+msgstr "REPLAY"

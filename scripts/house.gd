@@ -66,6 +66,10 @@ var recorder := Replay.new()
 var replay_clip: Dictionary = {}
 var _highlight: Dictionary = {}
 var _highlight_at: float = -1.0
+## Who is to blame for the highlight (see _mark_highlight), kept in the clip.
+var _hl_blame: Dictionary = {}
+## Replay titles: the arrow over where it happened.
+var _replay_arrow: Label3D
 var _elapsed: float = 0.0
 var _replay_t: float = 0.0
 var _replay_frame: int = -1
@@ -191,6 +195,7 @@ func _ready() -> void:
 	_update_view(0.0)
 	if replaying:
 		_hud.set_status(tr("ПОВТОР — последние секунды перед провалом"))
+		_replay_titles()
 		return
 	if local_players.size() > 1:
 		_hud.set_status(tr("Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      Esc — пауза"))
@@ -370,6 +375,9 @@ func _update_view(delta: float) -> void:
 			focus_lane = maxf(focus_lane, m.lane)
 		focus_p = box.get_center()
 		zoom = clampf(COUCH_SPREAD / maxf(box.size.x, box.size.y * 1.8 + 1.0), COUCH_MIN_ZOOM, 1.0)
+	if not replay_clip.is_empty():
+		# The replay leans in slowly, like a TV replay.
+		zoom *= 1.0 + 0.3 * clampf(_replay_t / maxf(Replay.duration(replay_clip), 0.1), 0.0, 1.0)
 	_zoom = lerpf(_zoom, zoom, minf(1.0, delta * 3.0)) if delta > 0.0 else zoom
 	var dawn: float = 0.0
 	if house.shift_duration > 0.0:
@@ -486,6 +494,8 @@ func _replay_clip_now() -> Dictionary:
 	c["outfits"] = outfits
 	c["names"] = Array(seat_names())
 	c["local"] = player.id
+	for k: String in _hl_blame:
+		c[k] = _hl_blame[k]
 	return c
 
 
@@ -531,14 +541,53 @@ func _play_replay(delta: float) -> void:
 		else:
 			Sfx.play(self, StringName(fx[0]), View3D.world(at, lane), fx[3])
 	_replay_frame = info["frame"]
+	if _replay_arrow != null:
+		_replay_arrow.modulate.a = 1.0 if fmod(_replay_t, 0.8) < 0.55 else 0.4
 	time_left = info["time_left"]
 	NoiseManager.set_level(info["noise"])
 
 
+## The mover who made the most noise this shift (who woke the house).
+func _loudest() -> int:
+	var best: int = -1
+	var most: float = 0.0
+	for m: MoverState in sim.movers:
+		if m.noise_made > most:
+			most = m.noise_made
+			best = m.id
+	return best
+
+
+## The replay's titles, like a sports replay: the REPLAY banner, who is to
+## blame and what they did, an arrow over the spot.
+func _replay_titles() -> void:
+	var names: Array = replay_clip.get("names", [])
+	var who: int = int(replay_clip.get("culprit", -1))
+	var line: String = ""
+	if who >= 0 and who < names.size():
+		line = tr("Виновник: %s — %s") % [names[who], String(replay_clip.get("what", ""))]
+	_hud.show_replay_banner(line)
+	var where: Array = replay_clip.get("where", [])
+	if where.size() == 3:
+		_replay_arrow = Label3D.new()
+		_replay_arrow.text = tr("▼ здесь")
+		_replay_arrow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_replay_arrow.pixel_size = 0.004
+		_replay_arrow.font_size = 44
+		_replay_arrow.modulate = Hud.COL_DANGER
+		_replay_arrow.outline_size = 12
+		_replay_arrow.no_depth_test = true
+		_replay_arrow.render_priority = 4
+		_replay_arrow.position = View3D.world(Vector2(where[0], where[1]), int(where[2])) + Vector3(0, 1.3, 0.2)
+		_actors.add_child(_replay_arrow)
+
+
 ## A fail worth replaying just happened: keep the clip a moment later, so the
 ## aftermath is in it too.
-func _mark_highlight() -> void:
+func _mark_highlight(who: int = -1, what: String = "", at: Vector2 = Vector2.INF, lane: int = 0) -> void:
 	if _highlight_at < 0.0:
+		# The replay's titles: who did it, what, where.
+		_hl_blame = {"culprit": who, "what": what, "where": [at.x, at.y, lane]} if at != Vector2.INF else {}
 		_highlight_at = _elapsed + HIGHLIGHT_AFTER
 
 
@@ -606,14 +655,15 @@ func dispatch(events: Array[Dictionary]) -> void:
 				var it: ItemState = sim.items[e["item"]]
 				EventBus.item_damaged.emit(e["item"], e["amount"], e["integrity"])
 				if e["amount"] >= BIG_DAMAGE:
-					_mark_highlight()
+					var dm: MoverState = sim._blame(it)
+					_mark_highlight(dm.id if dm != null else -1, tr("уронил: %s") % tr(it.data.display_name), it.center, it.lane)
 				Fx3D.popup(_actors, View3D.world(it.center, it.lane), "-%d%%" % roundi(e["amount"]), Hud.COL_DANGER)
 				_debris(e["item"], e["amount"])
 				if it.data.price * e["amount"] / 100.0 >= GameManager.balance.moment_money:
 					_moment(View3D.world(it.center, it.lane))
 			&"corner_drop":
 				_sfx(&"thud", e["position"], Sfx.volume_for_noise(GameManager.balance.corner_drop_noise), sim.movers[e["mover"]].lane)
-				_mark_highlight()
+				_mark_highlight(e["mover"], tr("шёл не в ногу — угол упал"), e["position"], sim.movers[e["mover"]].lane)
 				var who: String = seat_names()[e["mover"]]
 				_hud.toast(tr("Не в ногу! Угол упал у: %s") % who, Hud.COL_DANGER)
 			&"gear":
@@ -623,7 +673,9 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_sfx(&"grab", e["position"], -14.0, e["lane"])
 			&"grip_broken":
 				EventBus.grip_broken.emit(e["item"])
-				_mark_highlight()
+				var gi: ItemState = sim.items[e["item"]]
+				var gb: MoverState = sim._blame(gi)
+				_mark_highlight(gb.id if gb != null else -1, tr("не удержал: %s") % tr(gi.data.display_name), gi.center, gi.lane)
 				_hud.toast(tr("Хватка сорвалась!"), Hud.COL_DANGER)
 			&"delivered":
 				var it: ItemState = sim.items[e["item"]]
@@ -638,7 +690,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 			&"woke":
 				var ms: MonsterSim = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)]
 				EventBus.monster_woke.emit(e["position"])
-				_mark_highlight()
+				_mark_highlight(_loudest(), tr("разбудил дом"), e["position"], ms.body.lane)
 				_sfx(&"wake", e["position"], 0.0, ms.body.lane)
 				_hud.toast(tr("Проснулся: %s!") % tr(ms.data.display_name), Hud.COL_DANGER)
 				if not ms.data.trick_text.is_empty():
@@ -661,7 +713,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 					if SettingsManager.camera_flashes:
 						_flash = 1.0
 				EventBus.mover_caught.emit(e["mover"], e["position"])
-				_mark_highlight()
+				_mark_highlight(e["mover"], tr("попался"), e["position"], cm.lane)
 				_sfx(&"catch", e["position"], Sfx.volume_for_noise(10.0), cm.lane)
 				EventBus.money_changed.emit(sim.money)
 				if e["fine"] > 0:

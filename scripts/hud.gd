@@ -170,6 +170,27 @@ func show_title(title: String, lines: PackedStringArray, accent: Color, delay: f
 	_title_card = center
 
 
+## The replay's banner: a blinking red REC dot and REPLAY in the corner, the
+## culprit line under it.
+func show_replay_banner(line: String) -> void:
+	var box := VBoxContainer.new()
+	box.position = Vector2(24, 110)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var top := _label("●  " + tr("ПОВТОР"), 40, COL_DANGER)
+	top.add_theme_color_override(&"font_outline_color", Color(0.02, 0.02, 0.05, 0.9))
+	top.add_theme_constant_override(&"outline_size", 12)
+	box.add_child(top)
+	if not line.is_empty():
+		var who := _label(line, 22, COL_INK)
+		who.add_theme_color_override(&"font_outline_color", Color(0.02, 0.02, 0.05, 0.9))
+		who.add_theme_constant_override(&"outline_size", 8)
+		box.add_child(who)
+	add_child(box)
+	var tw: Tween = top.create_tween().set_loops()
+	tw.tween_property(top, ^"modulate:a", 0.35, 0.5)
+	tw.tween_property(top, ^"modulate:a", 1.0, 0.5)
+
+
 ## Removes the title card at once (the intro was skipped).
 func hide_title() -> void:
 	if is_instance_valid(_title_card):
