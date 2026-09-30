@@ -164,6 +164,8 @@ func _on_shift_ended(result: ShiftResult) -> void:
 	state = State.RESULTS
 	SaveManager.record_shift(result)
 	SteamService.on_shift_result(result)
+	if current_house != null and current_house.daily_day >= 0:
+		SteamService.submit_daily(current_house.daily_day, result.money)
 
 
 ## Joined a friend's lobby (invite, "Join game" or launch argument): connect

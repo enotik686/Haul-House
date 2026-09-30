@@ -11,6 +11,8 @@ extends Resource
 ## A generated house (HouseGenerator): its seed and theme (-1 / null = hand-made).
 @export var generated_seed: int = -1
 @export var theme: ThemeData
+## House of the day: its UTC day number (-1 = not one).
+@export var daily_day: int = -1
 ## The house's own colour (wallpaper tint, title card, the plinth plaque).
 @export var accent: Color = Color(0.85, 0.66, 0.25)
 ## The house's own monster: wakes first and decides how noise is heard.

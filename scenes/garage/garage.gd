@@ -62,12 +62,19 @@ func _rebuild() -> void:
 	# The last line: a random address (HouseGenerator, a new seed each pick).
 	var random_i: int = catalog.houses.size()
 	pick.add_item(tr("Случайный адрес"))
-	var generated: bool = GameManager.selected_house.generated_seed >= 0
-	if not generated and not _company.house_unlocked(GameManager.selected_house):
+	# And the house of the day: one seed for everyone today (UTC).
+	var daily_i: int = random_i + 1
+	pick.add_item(tr("Дом дня"))
+	var is_daily: bool = GameManager.selected_house.daily_day >= 0
+	var generated: bool = GameManager.selected_house.generated_seed >= 0 and not is_daily
+	if not generated and not is_daily and not _company.house_unlocked(GameManager.selected_house):
 		GameManager.selected_house = catalog.houses[0]
-	pick.select(random_i if generated else catalog.houses.find(GameManager.selected_house))
+	pick.select(daily_i if is_daily else random_i if generated else catalog.houses.find(GameManager.selected_house))
 	pick.item_selected.connect(func(i: int) -> void:
-		GameManager.selected_house = _random_house() if i == random_i else catalog.houses[i]
+		if i == daily_i:
+			GameManager.selected_house = HouseGenerator.daily(HouseGenerator.day_number(Time.get_unix_time_from_system()), load(HouseGenerator.DEFAULT_THEME) as ThemeData)
+		else:
+			GameManager.selected_house = _random_house() if i == random_i else catalog.houses[i]
 		_rebuild())
 	_col.add_child(pick)
 	if generated:
@@ -80,6 +87,8 @@ func _rebuild() -> void:
 			_rebuild())
 		row.add_child(again)
 		_col.add_child(row)
+	if is_daily:
+		_daily_board(save)
 	if not GameManager.selected_house.rule_text.is_empty():
 		_col.add_child(_label(tr(GameManager.selected_house.rule_text), 13, COL_MUTE, false))
 	_job_board(save)
@@ -310,6 +319,27 @@ func _build_wardrobe() -> void:
 			flow.add_child(b)
 		slots.add_child(flow)
 
+
+## The house of the day: its address, our best today and the Steam top 5.
+func _daily_board(save: SaveData) -> void:
+	var h: HouseData = GameManager.selected_house
+	var text: String = tr("Дом дня: %s") % tr(h.display_name)
+	var best: int = save.best_scores.get(h.id, 0)
+	if best > 0:
+		text += "   " + tr("рекорд 0d") % best
+	_col.add_child(_label(text, 13, COL_INK, false))
+	var top := _label(tr("Таблица дня: нужен Steam") if not SteamService.available else tr("Таблица дня: загрузка…"), 13, COL_MUTE, false)
+	_col.add_child(top)
+	if not SteamService.available:
+		return
+	SteamService.daily_scores.connect(func(day: int, entries: Array) -> void:
+		if not is_instance_valid(top) or day != h.daily_day:
+			return
+		var lines := PackedStringArray()
+		for e: Dictionary in entries:
+			lines.append("%d. %s  0d" % [e["rank"], e["name"], e["money"]])
+		top.text = tr("Таблица дня") + ":  " + ("   ".join(lines) if not lines.is_empty() else tr("пока никого")), CONNECT_ONE_SHOT)
+	SteamService.request_daily(h.daily_day)
 
 ## A new random address from the default neighbourhood.
 func _random_house() -> HouseData:

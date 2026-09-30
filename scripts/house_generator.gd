@@ -23,11 +23,18 @@ const DEFAULT_THEME: String = "res://resources/themes/old_town.tres"
 static func ref(h: HouseData) -> String:
 	if h.generated_seed < 0 or h.theme == null:
 		return h.resource_path
+	if h.daily_day >= 0:
+		return "day:%d:%s" % [h.daily_day, h.theme.resource_path]
 	return "gen:%d:%s" % [h.generated_seed, h.theme.resource_path]
 
 
 ## The house `ref` names (a generated one is rebuilt from its seed), or null.
 static func from_ref(r: String) -> HouseData:
+	if r.begins_with("day:"):
+		var d: PackedStringArray = r.split(":", true, 2)
+		if d.size() < 3 or not ResourceLoader.exists(d[2]):
+			return null
+		return daily(int(d[1]), load(d[2]) as ThemeData)
 	if r.begins_with("gen:"):
 		var parts: PackedStringArray = r.split(":", true, 2)
 		if parts.size() < 3 or not ResourceLoader.exists(parts[2]):
@@ -36,6 +43,20 @@ static func from_ref(r: String) -> HouseData:
 	if r.is_empty() or not ResourceLoader.exists(r):
 		return null
 	return load(r) as HouseData
+
+
+## The UTC day number of a unix time (a new house of the day at 00:00 UTC).
+static func day_number(unix: float) -> int:
+	return floori(unix / 86400.0)
+
+
+## House of the day: the same house for everyone on that UTC day; it keeps a
+## best score per day ("daily_<day>") and goes to the day's Steam leaderboard.
+static func daily(day: int, theme: ThemeData) -> HouseData:
+	var h: HouseData = house(day * 7919 + 101, theme)
+	h.id = StringName("daily_%d" % day)
+	h.daily_day = day
+	return h
 
 
 ## A HouseData ready to play (scene, layout, items, monsters) for `seed`.

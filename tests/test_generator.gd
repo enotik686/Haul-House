@@ -30,3 +30,18 @@ func test_same_seed_same_house() -> void:
 	assert_eq(a.display_name, b.display_name)
 	var c: HouseData = HouseGenerator.house(54321, theme)
 	assert_true(c.item_positions != a.item_positions or c.layout.rooms.size() != a.layout.rooms.size(), "another seed, another house")
+
+
+func test_house_of_the_day() -> void:
+	var day: int = HouseGenerator.day_number(1790000000.0)
+	assert_eq(HouseGenerator.day_number(1790000000.0 + 60.0), day, "a minute later: the same day")
+	var a: HouseData = HouseGenerator.daily(day, theme)
+	var b: HouseData = HouseGenerator.daily(day, theme)
+	assert_eq(a.item_positions, b.item_positions, "one house for everyone")
+	assert_eq(String(a.id), "daily_%d" % day, "a best score per day")
+	var back: HouseData = HouseGenerator.from_ref(HouseGenerator.ref(a))
+	assert_eq(back.id, a.id, "travels by ref")
+	assert_eq(back.item_positions, a.item_positions)
+	var g: HouseData = HouseGenerator.house(777, theme)
+	assert_eq(HouseGenerator.from_ref(HouseGenerator.ref(g)).item_positions, g.item_positions, "a random address too")
+	assert_true(HouseGenerator.daily(day + 1, theme).item_positions != a.item_positions, "tomorrow another house")

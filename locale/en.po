@@ -1168,3 +1168,21 @@ msgstr "Random address"
 
 msgid "Другой адрес"
 msgstr "Another address"
+
+msgid "Дом дня"
+msgstr "House of the day"
+
+msgid "Дом дня: %s"
+msgstr "House of the day: %s"
+
+msgid "Таблица дня: нужен Steam"
+msgstr "Daily board: needs Steam"
+
+msgid "Таблица дня: загрузка…"
+msgstr "Daily board: loading…"
+
+msgid "Таблица дня"
+msgstr "Daily board"
+
+msgid "пока никого"
+msgstr "nobody yet"

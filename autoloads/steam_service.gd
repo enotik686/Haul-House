@@ -49,6 +49,8 @@ func _ready() -> void:
 	_steam.lobby_chat_update.connect(func(id: int, _changed: int, _by: int, _state: int) -> void:
 		if id == lobby_id:
 			EventBus.steam_lobby_members_changed.emit(id))
+	_steam.leaderboard_find_result.connect(_on_board_found)
+	_steam.leaderboard_scores_downloaded.connect(_on_board_scores)
 	_join_from_command_line.call_deferred()
 
 
@@ -155,6 +157,55 @@ func on_shift_result(r: ShiftResult) -> void:
 		unlock_achievement(ACH_THREE_STARS)
 	if r.won and r.wakes == 0:
 		unlock_achievement(ACH_QUIET_NIGHT)
+
+
+## House of the day leaderboards ("daily_<day>", biggest money first).
+## Steam answers asynchronously: find the board, then upload or download.
+signal daily_scores(day: int, entries: Array)
+var _board_day: int = -1
+var _board_handle: int = 0
+var _board_then: Callable
+
+
+func submit_daily(day: int, money: int) -> void:
+	_with_board(day, func() -> void:
+		_steam.uploadLeaderboardScore(money, true, PackedInt32Array(), _board_handle))
+
+
+## Asks for the top `count` of the day; answers with `daily_scores`
+## [{name, money, rank}] (nothing without Steam).
+func request_daily(day: int, count: int = 5) -> void:
+	_with_board(day, func() -> void:
+		_steam.downloadLeaderboardEntries(1, count, 0, _board_handle))
+
+
+func _with_board(day: int, then: Callable) -> void:
+	if not available:
+		return
+	if day == _board_day and _board_handle != 0:
+		then.call()
+		return
+	_board_day = day
+	_board_handle = 0
+	_board_then = then
+	# Descending (2), numeric (1).
+	_steam.findOrCreateLeaderboard("daily_%d" % day, 2, 1)
+
+
+func _on_board_found(handle: int, found: int) -> void:
+	if found == 0 or handle == 0:
+		return
+	_board_handle = handle
+	if _board_then.is_valid():
+		_board_then.call()
+		_board_then = Callable()
+
+
+func _on_board_scores(_message: String, _handle: int, result: Array) -> void:
+	var out: Array = []
+	for e: Dictionary in result:
+		out.append({"name": friend_name(int(e.get("steam_id", 0))), "money": int(e.get("score", 0)), "rank": int(e.get("global_rank", 0))})
+	daily_scores.emit(_board_day, out)
 
 
 ## Adds a picture (a PNG on disk) to the player's Steam screenshot library.
