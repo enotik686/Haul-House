@@ -420,8 +420,9 @@ func hide_spots() -> Array[Dictionary]:
 			if _hide_fits(r, x, y, base):
 				out.append({"x": x, "y": y, "lane": r.lane, "kind": &"wardrobe"})
 				break
-	# Bushes: between the van and the house, and in the back yard if there is one.
-	out.append({"x": house_x0() - 170.0, "y": floor_y[0], "lane": 0, "kind": &"bush"})
+	# Bushes: in the yard past the van (clear of the gear rack between the van
+	# and the house), and in the back yard if there is one.
+	out.append({"x": van_x() - 125.0 - 110.0, "y": floor_y[0], "lane": 0, "kind": &"bush"})
 	if not throw_windows_right.is_empty():
 		out.append({"x": house_x1() + 170.0, "y": floor_y[0], "lane": 0, "kind": &"bush"})
 	_hide_cache = out

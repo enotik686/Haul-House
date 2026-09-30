@@ -31,6 +31,9 @@ var _gains: Array[float] = []
 ## client walks to the fuse box and holds E through the network, both sides
 ## report the event state they see.
 var events: bool = false
+## Hiding check (hide=1): the client walks to the yard bush and hides with E;
+## both report whether the host counts its mover as hidden.
+var hide: bool = false
 ## Optional screenshot "path@seconds" (needs a window, not --headless).
 var shot_path: String = ""
 var shot_time: float = -1.0
@@ -62,6 +65,8 @@ func _initialize() -> void:
 					duration = kv[1].to_float()
 				"voice":
 					voice = kv[1] == "1"
+				"hide":
+					hide = kv[1] == "1"
 				"events":
 					events = kv[1] == "1"
 				"dropin":
@@ -104,7 +109,9 @@ func _run() -> void:
 		await process_frame
 	_house = current_scene as Node3D
 	await process_frame
-	if events:
+	if hide:
+		_house.set(&"autopilot", _hide_pilot)
+	elif events:
 		_house.set(&"autopilot", _events_pilot)
 	elif role == "host":
 		_house.set(&"autopilot", _host_pilot)
@@ -246,6 +253,7 @@ func _report() -> void:
 		"voice_gain_max": _gains.max() if not _gains.is_empty() else -1.0,
 		"voice_gain_min": _gains.min() if not _gains.is_empty() else -1.0,
 		"house_events": _events_summary() if events else {},
+		"client_hide": (_house.get(&"sim") as CarrySim).movers[1].hide if hide and (_house.get(&"sim") as CarrySim).movers.size() > 1 else -2,
 	}
 	var path: String = "user://net_test_%s.json" % role
 	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
@@ -281,3 +289,28 @@ func _events_summary() -> Dictionary:
 		return {}
 	var pt: Dictionary = _house.get(&"_playtest")
 	return {"pack": Array(hev.pack()), "events": pt.get("events", []), "done": pt.get("events_done", [])}
+
+
+## hide=1: the client walks to the yard bush and presses E once there.
+var _hide_pressed: bool = false
+
+func _hide_pilot(h: Node3D, _dt: float) -> void:
+	var p: MoverState = h.get(&"player")
+	p.move = 0.0
+	p.climb = false
+	p.grab = false
+	if role != "client" or _hide_pressed:
+		return
+	var sim: CarrySim = h.get(&"sim")
+	var bush: Dictionary = {}
+	for s: Dictionary in sim.hides:
+		if s["kind"] == &"bush":
+			bush = s
+	if bush.is_empty():
+		return
+	var dx: float = float(bush["x"]) - p.pos.x
+	if absf(dx) > 15.0:
+		p.move = signf(dx)
+	elif _t > 3.0:
+		p.grab = true
+		_hide_pressed = true

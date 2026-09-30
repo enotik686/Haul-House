@@ -632,6 +632,8 @@ and be replayable through the host-authoritative simulation.
 - [~] Keep hunt target, suspicion, hiding state and reveal events consistent
   between host, clients and replay. Check solo, couch co-op, online latency and
   drop-in; playtest whether hiding creates tense choices instead of waiting.
+  Snapshots and clips carry them; online at 150 ms tools/net_test.gd hide=1
+  (a client hides, host and client agree). Play-tests still to do.
 
 ### 15A.4 Roles, rescue and cargo stories
 - [ ] Give spare movers useful jobs while two carry: hold a door, light the

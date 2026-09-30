@@ -267,8 +267,12 @@ func _react_to_monsters(dt: float) -> bool:
 			best_d = d
 			best = i
 	if best < 0:
-		# Nowhere to hide: freeze and keep quiet (a blind hunter walks past).
-		_say("Замираю…", 0.6)
+		# Nowhere to hide: run from it (it loses you out of reach).
+		_say("Бегу!", 0.6)
+		body.pace = 1.0
+		for ms: MonsterSim in monsters:
+			if ms.active and ms.hunt_target == body.id:
+				body.move = 1.0 if body.pos.x >= ms.body.pos.x else -1.0
 		return true
 	_say("Прячусь!", 0.6)
 	body.pace = 1.0
