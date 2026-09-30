@@ -150,3 +150,36 @@ func test_bob_follows_through_the_door() -> void:
 		if body.lane == 1 and absf(body.pos.x - p.pos.x) < balance.bot.follow_near + 10.0:
 			break
 	assert_eq(body.lane, 1, "Bob came into the back room")
+
+
+func test_furniture_and_room_walls_block_in_depth() -> void:
+	var s := WalkSurfaces.new()
+	s.add_floor(Vector2(-1000, 0), Vector2(1000, 0))
+	s.add_block(100, 200, 0.5, 2.0, 0.0)
+	var sim := CarrySim.new(balance, s)
+	var m: MoverState = sim.add_mover(Vector2(0, 0))
+	m.depth = 0.8
+	m.move = 1.0
+	for i: int in 90:
+		sim.step(DT)
+	assert_true(m.pos.x < 100.0, "the wardrobe stops you at the back (x %.0f)" % m.pos.x)
+	m.move = 0.0
+	_press(sim, m, &"back")
+	m.move = 1.0
+	for i: int in 25:
+		sim.step(DT)
+	m.move = 0.0
+	assert_true(m.pos.x > 110.0 and m.pos.x < 190.0, "in front of it you walk on (x %.0f)" % m.pos.x)
+	_press(sim, m, &"climb")
+	assert_true(m.depth < 0.5, "and cannot walk into it from the front (%.2f)" % m.depth)
+
+
+func test_house_furniture_blocks_match_the_rooms() -> void:
+	var h: HouseData = load("res://resources/houses/family_house.tres") as HouseData
+	var blocks: Array[Array] = h.layout.blocks()
+	assert_true(blocks.size() > 10, "furniture, room walls and stairs (%d)" % blocks.size())
+	var s: WalkSurfaces = h.layout.build_surfaces()
+	for d: DoorData in h.layout.doors:
+		var y: float = h.layout.floor_y[d.storey]
+		assert_true(not s.blocked(d.x, 0.97, y, d.lane, 6.0), "the doorway at %d is clear to the back wall" % d.x)
+		assert_true(not s.blocked(d.x, 0.0, y, d.lane + 1, 6.0), "and clear behind it at %d" % d.x)

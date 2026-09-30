@@ -132,6 +132,81 @@ func back_yard_x1() -> float:
 	return house_x1() + yard_extra
 
 
+## Depth (MoverState.depth) geometry, shared with the 3D view: depth 0 is the
+## walking line, 1 is DEPTH_UNIT_M further in (just before the back wall).
+const M_PER_PX: float = 0.007
+const DEPTH_UNIT_M: float = 1.62
+## Furniture stands against the back wall at most this deep (the view squeezes it).
+const PROP_DEPTH_M: float = 1.25
+## The opening between two rooms of a row reaches this deep; the rest is wall.
+const SIDE_OPEN: float = 0.5
+## A staircase fills the back of the room from this depth.
+const STAIR_BAND: float = 0.5
+## Props that never block: flat, small or on the wall.
+const NO_BLOCK: PackedStringArray = ["rug", "Upper", "Mirror", "lamp", "Wall", "bear", "plant", "trashcan", "speaker"]
+static var _prop_sizes: Dictionary = {}
+
+
+static func prop_size(model: String) -> Array:
+	if _prop_sizes.is_empty():
+		var f := FileAccess.open("res://resources/prop_sizes.json", FileAccess.READ)
+		if f != null:
+			_prop_sizes = JSON.parse_string(f.get_as_text())
+	return _prop_sizes.get(model, [])
+
+
+## Doorway gaps in a room's back wall (px); furniture keeps out of them.
+func door_gaps(r: RoomData) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for d: DoorData in doors:
+		if d.lane == r.lane and d.storey == r.storey and d.x > r.x0 and d.x < r.x1:
+			out.append(Vector2(d.x - d.half_width - 17.0, d.x + d.half_width + 17.0))
+	return out
+
+
+## What stops a walker in depth: [x0, x1, depth0, depth1, floor y, lane] for
+## furniture (from resources/prop_sizes.json, as the view places it), the walls
+## between rooms of a row (open only near the front) and the space under a
+## staircase.
+func blocks() -> Array[Array]:
+	var out: Array[Array] = []
+	for r: RoomData in rooms:
+		var y: float = floor_y[r.storey]
+		var gaps: Array[Vector2] = door_gaps(r)
+		for spec: String in r.props:
+			var parts: PackedStringArray = spec.split("@")
+			var skip: bool = false
+			for n: String in NO_BLOCK:
+				skip = skip or parts[0].containsn(n)
+			var size: Array = prop_size(parts[0])
+			if skip or size.size() < 4 or float(size[2]) < 0.15:
+				continue
+			var sc: float = float(parts[2]) if parts.size() > 2 else 1.0
+			var x0: float = r.x0 + float(parts[1]) + float(size[0]) * sc / M_PER_PX
+			var x1: float = x0 + float(size[1]) * sc / M_PER_PX
+			var in_gap: bool = false
+			for g: Vector2 in gaps:
+				in_gap = in_gap or (x0 < g.y and x1 > g.x)
+			if in_gap:
+				continue
+			var depth_m: float = minf(float(size[3]) * sc, PROP_DEPTH_M)
+			out.append([x0, x1, 1.0 - depth_m / DEPTH_UNIT_M + 0.08, 2.0, y, r.lane])
+		# The wall to the next room of the row.
+		for o: RoomData in rooms:
+			if o.lane == r.lane and o.storey == r.storey and is_equal_approx(o.x0, r.x1):
+				out.append([r.x1 - 8.0, r.x1 + 8.0, SIDE_OPEN, 2.0, y, r.lane])
+	for st: StairData in stairs:
+		var a: float = minf(st.x_bottom, st.x_top)
+		var b: float = maxf(st.x_bottom, st.x_top)
+		# Open at the foot: that is where you step on.
+		if st.x_bottom < st.x_top:
+			a += 14.0
+		else:
+			b -= 14.0
+		out.append([a, b, STAIR_BAND, 2.0, floor_y[st.storey], st.lane])
+	return out
+
+
 func build_surfaces() -> WalkSurfaces:
 	var s := WalkSurfaces.new()
 	var yard_x0: float = van_x() - 125.0 - yard_extra
@@ -167,6 +242,8 @@ func build_surfaces() -> WalkSurfaces:
 		s.add_stairs(Vector2(st.x_bottom, floor_y[st.storey]), Vector2(st.x_top, floor_y[st.storey + 1]), st.lane)
 	for d: DoorData in doors:
 		s.add_door(d.x, floor_y[d.storey], d.lane, d.lane + 1, d.half_width)
+	for b: Array in blocks():
+		s.add_block(b[0], b[1], b[2], b[3], b[4], b[5])
 	return s
 
 

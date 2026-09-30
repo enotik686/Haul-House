@@ -378,11 +378,11 @@ func _room(i: int) -> void:
 	room_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	group.add_child(room_sign)
 	var taken: Array[Vector2] = []
-	# Doorways in this room's back wall stay clear (people walk through them).
+	# Doorways in this room's back wall stay clear (people walk through them;
+	# the sim drops the same props, HouseLayout.blocks).
 	var door_gaps: Array[Vector2] = []
-	for d: DoorData in layout.doors:
-		if d.lane == r.lane and d.storey == r.storey and d.x > r.x0 and d.x < r.x1:
-			door_gaps.append(Vector2(View3D.m(d.x - d.half_width) - 0.12, View3D.m(d.x + d.half_width) + 0.12))
+	for g: Vector2 in layout.door_gaps(r):
+		door_gaps.append(Vector2(View3D.m(g.x), View3D.m(g.y)))
 	taken.append_array(door_gaps)
 	# Props along the back wall.
 	for spec: String in r.props:
@@ -551,9 +551,13 @@ func _side_wall(group: Node3D, r: RoomData, x: float, fy: float, h: float, zf: f
 		var half: float = DOOR_W * 0.5 if inner else 0.42
 		# A window opens from the floor up to WINDOW_H (things go out at feet level).
 		var top: float = fy + (View3D.m(HouseLayout.WINDOW_H) if window else DOOR_H)
-		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h, walk - half), mat)
-		View3D.box(group, Vector3(xa, fy, walk + half), Vector3(xb, fy + h, zf), mat)
-		View3D.box(group, Vector3(xa, top, walk - half), Vector3(xb, fy + h, walk + half), mat)
+		# Between rooms the opening reaches HouseLayout.SIDE_OPEN deep (walkers
+		# go round the furniture through it); doors and windows stay narrow.
+		var back_edge: float = View3D.depth_z(r.lane, HouseLayout.SIDE_OPEN) if inner else walk - half
+		var front_edge: float = walk + 0.45 if inner else walk + half
+		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h, back_edge), mat)
+		View3D.box(group, Vector3(xa, fy, front_edge), Vector3(xb, fy + h, zf), mat)
+		View3D.box(group, Vector3(xa, top, back_edge), Vector3(xb, fy + h, front_edge), mat)
 		if window:
 			_window_frame(group, x, fy, top, walk, half)
 	else:

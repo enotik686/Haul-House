@@ -318,6 +318,11 @@ func _step_mover(m: MoverState, dt: float) -> void:
 
 	m.pos.x += m.vel.x * dt
 	m.pos.x = surfaces.clamp_x(m.prev_x, m.pos.x, m.pos.y, balance.body_margin, m.lane)
+	# Furniture, the walls between rooms and the stairs stop you (entering, not
+	# leaving: nobody gets trapped).
+	if m.grounded and not m.on_stairs and surfaces.blocked(m.pos.x, m.depth, m.pos.y, m.lane) and not surfaces.blocked(m.prev_x, m.depth, m.pos.y, m.lane):
+		m.pos.x = m.prev_x
+		m.vel.x = 0.0
 	# Deep in a doorway the door frame holds you in.
 	if m.depth > balance.depth_free_max + 0.01:
 		var in_door: int = surfaces.door_at(Vector2(m.prev_x, m.pos.y), m.lane)
@@ -354,8 +359,8 @@ func _mishaps(m: MoverState, dt: float, pushing: float) -> void:
 			m.stun = maxf(m.stun, balance.exhausted_stun)
 			_noise(balance.exhausted_noise, m.pos, true, &"bump", m)
 			return
-		# Rushing with a load: now and then a foot catches.
-		if m.stun <= 0.0 and m.grounded and absf(m.vel.x) > 20.0 and m.pace >= balance.trip_min_pace:
+		# Rushing with a load when tired: now and then a foot catches.
+		if m.stun <= 0.0 and m.grounded and absf(m.vel.x) > 20.0 and m.pace >= balance.trip_min_pace and m.stamina < balance.trip_below_stamina:
 			var chance: float = balance.trip_chance * (balance.trip_stairs_mul if m.on_stairs else 1.0) * dt
 			if rng.randf() < chance:
 				events.append({"type": &"tripped", "mover": m.id, "position": m.pos})
@@ -399,11 +404,14 @@ func _step_depth(m: MoverState, dt: float) -> void:
 			want -= 1.0
 	var door: int = surfaces.door_at(m.pos, m.lane) if m.grounded and not m.on_stairs else -1
 	var cap: float = 1.0 if door >= 0 else balance.depth_free_max
+	var before: float = m.depth
 	if m.depth > cap:
 		# Walked out of a doorway while deep in it: step back into the room.
 		m.depth = maxf(cap, m.depth - balance.depth_speed * dt)
 	else:
-		m.depth = clampf(m.depth + want * balance.depth_speed * dt, 0.0, cap)
+		m.depth = clampf(m.depth + want * balance.depth_speed * dt, balance.depth_min, cap)
+	if m.grounded and not m.on_stairs and surfaces.blocked(m.pos.x, m.depth, m.pos.y, m.lane) and not surfaces.blocked(m.pos.x, before, m.pos.y, m.lane):
+		m.depth = before
 	if door < 0 or want == 0.0:
 		return
 	var to: int = surfaces.through(door, m.lane)
@@ -491,7 +499,7 @@ func walk_body(m: MoverState, dt: float) -> float:
 	if m.grounded:
 		# Holding "climb" at a stair foot lets the stairs into the query.
 		var stairs_ok: bool = m.on_stairs
-		if not stairs_ok and m.climb and surfaces.stairs_foot_near(m.pos, balance.stairs_entry_radius, m.lane) != null:
+		if not stairs_ok and (m.climb or m.depth >= HouseLayout.STAIR_BAND - 0.1) and surfaces.stairs_foot_near(m.pos, balance.stairs_entry_radius, m.lane) != null:
 			stairs_ok = true
 		var s: WalkSurfaces.Hit = surfaces.surface_at(m.pos.x, m.pos.y - balance.step_up, -INF if stairs_ok else INF, m.lane)
 		if s == null or s.y - m.pos.y > balance.snap_down:
@@ -501,6 +509,9 @@ func walk_body(m: MoverState, dt: float) -> float:
 			m.pos.y = s.y
 			m.vel.y = 0.0
 			m.on_stairs = s.stairs
+			if s.stairs:
+				# On a flight you are at the back, where the stairs are.
+				m.depth = HouseLayout.STAIR_BAND + 0.25
 		else:
 			m.grounded = false
 			m.on_stairs = false

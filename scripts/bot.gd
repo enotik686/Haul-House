@@ -174,6 +174,9 @@ func _walk_to(target: Vector2, target_stairs: bool, target_lane: int = 0) -> voi
 		# Hold W / S: walk into the doorway and through it.
 		body.climb = step["depth"] > 0
 		body.back = step["depth"] < 0
+	# Otherwise walk on the walking line (clear of furniture).
+	if step["depth"] == 0 and not body.on_stairs and not body.climb:
+		body.back = body.depth > 0.05
 	if step["dir"] == 0 and step["depth"] == 0 and absf(target.x - body.pos.x) > 1.0:
 		# Same segment but inside the arrive margin: creep the last pixels.
 		body.move = signf(target.x - body.pos.x) * 0.5

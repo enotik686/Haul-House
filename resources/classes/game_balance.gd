@@ -190,6 +190,8 @@ extends Resource
 @export var trip_chance: float = 0.02
 @export var trip_stairs_mul: float = 3.0
 @export var trip_min_pace: float = 0.95
+## Only a tired mover trips (stamina below this).
+@export var trip_below_stamina: float = 0.6
 @export var trip_stun: float = 1.1
 @export var trip_noise: float = 10.0
 ## Walking into a wall this fast (px/s) stubs a toe: a hop and an "ouch".
@@ -201,5 +203,7 @@ extends Resource
 ## W / S walk into the room and back (MoverState.depth, 0 = the walking line
 ## near the open front, 1 = the back wall), this share of the room per second.
 @export var depth_speed: float = 0.55
-## Outside a doorway only this far in (the back of the room is furniture).
-@export var depth_free_max: float = 0.45
+## The back wall: only a doorway lets you further (and through).
+@export var depth_free_max: float = 0.95
+## How close to the camera (the open front of the row) you can walk.
+@export var depth_min: float = -0.25

@@ -87,11 +87,12 @@ func test_rushing_with_a_load_trips_sometimes() -> void:
 	sim.try_grab(m)
 	m.move = 1.0
 	m.pace = 1.0
-	m.stamina = 1000.0
+	m.stamina = 0.5
 	var trips: int = 0
 	for i: int in roundi(120.0 / DT):
 		if m.item == null and m.stun <= 0.0:
 			sim.try_grab(m)
+		m.stamina = 0.5
 		if m.pos.x > 2700.0:
 			m.move = -1.0
 		elif m.pos.x < -2700.0:
