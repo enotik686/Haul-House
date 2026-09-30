@@ -170,9 +170,13 @@ func _walk_to(target: Vector2, target_stairs: bool, target_lane: int = 0) -> voi
 	var step: Dictionary = nav.next_step(body.pos, body.on_stairs, target, target_stairs, body.lane, target_lane)
 	body.move = step["dir"]
 	body.climb = step["climb"] or (target_stairs and not body.on_stairs)
-	# The stairs are at the back of the room: walk in to them first.
+	# The stairs are at the back of the room: at the foot, walk in to them
+	# first; on the way to the foot stay on the walking line (under the flight).
 	if body.climb and not body.on_stairs and body.depth < HouseLayout.STAIR_BAND - 0.1:
-		body.move = 0.0
+		if sim.surfaces.stairs_foot_near(body.pos, 12.0, body.lane) != null:
+			body.move = 0.0
+		else:
+			body.climb = false
 	if step["depth"] != 0:
 		# Hold W / S: walk into the doorway and through it.
 		body.climb = step["depth"] > 0

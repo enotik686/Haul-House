@@ -71,7 +71,7 @@ func add_block(x0: float, x1: float, d0: float, d1: float, y: float, lane: int =
 
 ## True when a body at feet x (half width rx) and depth (half depth rd) on the
 ## floor at feet_y overlaps furniture, a wall between rooms or the stairs.
-func blocked(x: float, depth: float, feet_y: float, lane: int, rx: float = 10.0, rd: float = 0.06) -> bool:
+func blocked(x: float, depth: float, feet_y: float, lane: int, rx: float = 16.0, rd: float = 0.08) -> bool:
 	for b: Array in _blocks:
 		if b[5] == lane and feet_y < b[4] + 4.0 and feet_y > b[4] - b[6] and x + rx > b[0] and x - rx < b[1] and depth + rd > b[2] and depth - rd < b[3]:
 			return true

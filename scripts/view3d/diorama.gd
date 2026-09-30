@@ -21,6 +21,17 @@ const DOOR_OPEN: float = 1.75
 ## Unlit rooms: dimmed, but the cartoon night still reads (was 0.9).
 ## How far the stairs reach out from the back wall (m).
 const STAIR_DEPTH: float = 0.8
+## The roof: shown in the intro and the outro (CameraDirector sets
+## roof_shown), faded away while playing: the 3/4 camera looks down through it.
+var roof_shown: bool = false
+var _roof_node: MeshInstance3D
+var roof_fade: float = 1.0
+
+## Play camera angles (degrees): CAM_YAW > 0 turns the view left, < 0 right;
+## CAM_PITCH looks down.
+const CAM_YAW: float = -10.0
+const CAM_PITCH: float = 22.0
+
 const VEIL: float = 0.72
 const LIGHT_RATE: float = 3.0
 ## Cutaway: front rows fade to this.
@@ -125,6 +136,10 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 	environment.ambient_light_color = View3D.NIGHT.lerp(View3D.MOON, 0.35).lerp(View3D.DAWN_LIGHT, dawn)
 	moon.light_color = View3D.MOON.lerp(View3D.DAWN, dawn)
 	moon.light_energy = lerpf(0.35, 0.9, dawn)
+	if _roof_node != null:
+		roof_fade = move_toward(roof_fade, 0.0 if roof_shown else 1.0, delta * 2.5)
+		_roof_node.transparency = roof_fade
+		_roof_node.visible = roof_fade < 0.99
 	# Camera: a 3/4 view from above (like a top-down action game), so walking
 	# into the room (W / S) reads on screen as well as walking along it.
 	_cam_target = _cam_target.lerp(focus, minf(1.0, delta * 5.0)) if _cam_target != Vector3.ZERO else focus
@@ -134,8 +149,13 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 	var z_shift: float = 0.0
 	# Aim at the middle of the room's floor, not the walking line.
 	var mid: Vector3 = _cam_target + Vector3(0.0, 0.0, -0.55)
-	camera.position = mid + Vector3(0.0, 3.4 / zoom + 0.4, dist + z_shift)
-	camera.look_at(mid + Vector3(0.0, 0.45, z_shift), Vector3.UP)
+	# Orbit: CAM_YAW degrees to the left (the camera stands to the right of the
+	# target), CAM_PITCH degrees looking down.
+	var look_at_p: Vector3 = mid + Vector3(0.0, 0.45, z_shift)
+	var yaw: float = deg_to_rad(CAM_YAW)
+	var pitch: float = deg_to_rad(CAM_PITCH)
+	camera.position = look_at_p + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
+	camera.look_at(look_at_p, Vector3.UP)
 	# Tilt-shift: sharp around what the camera looks at, blurred edges, so the
 	# house reads as a miniature on a table.
 	if _cam_attr.dof_blur_far_enabled:
@@ -781,6 +801,7 @@ func _roof() -> void:
 	roof.mesh = st.commit()
 	roof.material_override = _textured("roof", "res://assets/textures/roof_tiles_14_diff.jpg", layout.roof_color.lightened(0.35), 1.2)
 	add_child(roof)
+	_roof_node = roof
 	# A chimney.
 	View3D.box(self, Vector3(x1 - 1.0, y, mid - 0.2), Vector3(x1 - 0.7, ridge + 0.4, mid + 0.1), _textured("brick", "res://assets/textures/brick_wall_001_diff.jpg", Color(0.8, 0.7, 0.7), 2.0))
 

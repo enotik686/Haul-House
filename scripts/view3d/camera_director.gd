@@ -37,6 +37,8 @@ func _init(p_diorama: Diorama, p_layout: HouseLayout) -> void:
 
 
 func start_intro(seconds: float) -> void:
+	diorama.roof_shown = true
+	diorama.roof_fade = 0.0
 	_intro_len = seconds
 	_intro_t = 0.0
 	# The windows go dark in a shuffled but fixed order.
@@ -114,6 +116,9 @@ func cut_to(at: Vector3, seconds: float) -> void:
 ## Moves the camera from where Diorama.update put it (the follow shot).
 func apply(delta: float) -> void:
 	var cam: Camera3D = diorama.camera
+	# The roof is on for the fly-arounds, off while playing (the camera looks
+	# down into the rooms through it).
+	diorama.roof_shown = _intro_t >= 0.0 or _outro_t >= 0.0
 	_t += delta
 	var follow: Transform3D = cam.global_transform
 	var t: Transform3D = follow

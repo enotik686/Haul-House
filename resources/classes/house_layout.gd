@@ -209,9 +209,9 @@ func blocks() -> Array[Array]:
 		var rise: float = floor_y[st.storey] - floor_y[st.storey + 1]
 		var low: float = absf(st.x_top - st.x_bottom) * clampf(HEADROOM / rise, 0.0, 1.0)
 		if st.x_bottom < st.x_top:
-			out.append([st.x_bottom + 14.0, st.x_bottom + low, STAIR_BAND, 2.0, floor_y[st.storey], st.lane, WALL_H])
+			out.append([st.x_bottom + 26.0, st.x_bottom + low, STAIR_BAND - 0.12, 2.0, floor_y[st.storey], st.lane, WALL_H])
 		else:
-			out.append([st.x_bottom - low, st.x_bottom - 14.0, STAIR_BAND, 2.0, floor_y[st.storey], st.lane, WALL_H])
+			out.append([st.x_bottom - low, st.x_bottom - 26.0, STAIR_BAND - 0.12, 2.0, floor_y[st.storey], st.lane, WALL_H])
 		# Upstairs a railing along the stairwell: the flight is reached at the back.
 		out.append([minf(st.x_bottom, st.x_top), maxf(st.x_bottom, st.x_top), -2.0, STAIR_BAND - 0.12, floor_y[st.storey + 1], st.lane, WALL_H])
 	return out
