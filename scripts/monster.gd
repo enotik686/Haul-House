@@ -70,6 +70,7 @@ var _contact: float = 0.0
 var last_seen: Vector2 = Vector2.INF
 var last_lane: int = 0
 var _stomp: float = 0.0
+var _creep: float = 0.0
 ## The night gets worse: the house multiplies the chase speed by this (every
 ## wake so far adds GameBalance.rage_per_wake; the final rush more).
 var rage: float = 1.0
@@ -269,6 +270,13 @@ func step(dt: float, noise: float) -> void:
 			body.lane = sim.surfaces.through(door, body.lane)
 
 	_carry_along()
+	# Creaking floorboards under a monster that is still looking (the hunt
+	# stomps instead): the house tells you it moves.
+	if hunt_target < 0 and dir != 0 and data.creep_interval > 0.0:
+		_creep -= dt
+		if _creep <= 0.0:
+			_creep = data.creep_interval * sim.rng.randf_range(0.7, 1.3)
+			events.append({"type": &"creep", "position": body.pos, "monster": index})
 	if cooldown <= 0.0 and not data.tidy:
 		for m: MoverState in sim.movers:
 			if m.stun > 0.0 or not m.present or m.hidden or m.down or m.lane != body.lane:

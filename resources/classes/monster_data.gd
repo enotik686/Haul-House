@@ -66,6 +66,9 @@ extends Resource
 @export var lose_time: float = 3.0
 ## While hunting it stomps this often (s): heard as it approaches.
 @export var stomp_interval: float = 0.7
+## Awake but with nobody noticed, it creaks the floor this often while it
+## moves (s): heard through walls and ceilings before it is seen.
+@export var creep_interval: float = 1.6
 ## Ambush: having lost the trail and searched, it may slip into the walls
 ## (lurk_chance) for lurk_time seconds and come out in a room near the crew;
 ## emerge_warning seconds before, that room's lamp flickers and something

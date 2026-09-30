@@ -1072,6 +1072,13 @@ func dispatch(events: Array[Dictionary]) -> void:
 			&"emerge":
 				_sfx(&"growl", e["position"], 0.0, e["lane"])
 				director.shake(0.3)
+				# Out of the wall right next to you: a jolt.
+				if player != null and View3D.world(player.pos, player.lane).distance_to(View3D.world(e["position"], e["lane"])) < 3.0:
+					director.punch(View3D.world(e["position"], e["lane"]))
+					if SettingsManager.camera_flashes:
+						_flash = maxf(_flash, 0.45)
+			&"creep":
+				_sfx(&"creak", e["position"], -12.0, _monster_lane(e))
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
