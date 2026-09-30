@@ -528,6 +528,17 @@ func _dim_lights() -> void:
 		_room_centers = layout.room_centers()
 	for i: int in _views.size():
 		_views[i].torch_scale = 1.0
+	# Something next door: an awake monster in a room beside a lit one makes
+	# that room's lamp shiver (dread, and a warning).
+	for ms: MonsterSim in monsters:
+		if not ms.active or ms.mood == MonsterSim.Mood.LURK or ms.data.tidy:
+			continue
+		var mr: int = layout.room_at(ms.body.pos, ms.body.lane)
+		if mr < 0:
+			continue
+		for r: int in layout.rooms.size():
+			if layout.rooms_adjacent(mr, r):
+				diorama.dim_room(r, 0.8)
 	# An ambush about to come out: that room's lamp flickers.
 	for fr: int in _flicker_rooms.keys():
 		_flicker_rooms[fr] -= get_process_delta_time()
