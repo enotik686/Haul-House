@@ -1878,6 +1878,8 @@ func _crew_out() -> bool:
 	return any
 
 
+var _slick_said: Dictionary[int, float] = {}
+
 ## Spare-mover jobs show at once: whoever lights the way for a carrier says so
 ## over their head (the carrier walks faster on the stairs, never stumbles).
 func _helper_marks() -> void:
@@ -1886,6 +1888,10 @@ func _helper_marks() -> void:
 	for m: MoverState in sim.movers:
 		if m.item == null:
 			continue
+		# Tiles under a load: say so once in a while.
+		if sim.surfaces.slick_at(m.pos, m.lane) and _elapsed - float(_slick_said.get(m.id, -100.0)) > 12.0:
+			_slick_said[m.id] = _elapsed
+			_say(m.id, tr("Ой, скользко!"), 1.2)
 		var o: int = sim.lit_by(m)
 		if o >= 0:
 			_say(o, tr("💡 Свечу!"), 0.3)

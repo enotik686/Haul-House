@@ -102,3 +102,31 @@ func test_rushing_with_a_load_trips_sometimes() -> void:
 			if e["type"] == &"tripped":
 				trips += 1
 	assert_true(trips >= 1, "a foot caught at least once in two minutes of rushing (%d)" % trips)
+
+
+## Tiles: stopping with a load takes a slide.
+func test_tiles_make_a_loaded_mover_slide() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var box: ItemData = load("res://resources/items/box.tres")
+	var slides: Array[float] = []
+	for slick: bool in [false, true]:
+		var s := WalkSurfaces.new()
+		s.add_floor(Vector2(-2000, 0), Vector2(2000, 0))
+		if slick:
+			s.add_slick(-2000, 2000, 0.0, 0)
+		var sim := CarrySim.new(GameManager.balance, s)
+		var m: MoverState = sim.add_mover(Vector2(0.0, 0.0))
+		m.grounded = true
+		m.pace = 0.6
+		var it: ItemState = sim.add_item(box, Vector2(0.0, 0.0))
+		m.pos.x = sim.grip_pos(it, 0).x
+		sim.try_grab(m)
+		m.move = 1.0
+		for i: int in 60:
+			sim.step(1.0 / 60.0)
+		m.move = 0.0
+		var from: float = m.pos.x
+		for i: int in 60:
+			sim.step(1.0 / 60.0)
+		slides.append(m.pos.x - from)
+	assert_true(slides[1] > slides[0] * 2.0, "a slide on tiles (%.0f vs %.0f px)" % [slides[1], slides[0]])

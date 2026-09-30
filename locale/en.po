@@ -1684,3 +1684,6 @@ msgstr "Honk! Everything that hears it heads for the van"
 
 msgid "T → «Сюда!» — гудок-приманка"
 msgstr "T → «Over here!» — honk as a decoy"
+
+msgid "Ой, скользко!"
+msgstr "Whoa, slippery!"

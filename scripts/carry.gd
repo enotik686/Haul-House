@@ -613,6 +613,9 @@ func _step_mover(m: MoverState, dt: float) -> void:
 		# about the same one (see the slip in _pose_held).
 		var target: Vector2 = input * balance.base_walk_speed * mul * clampf(m.pace, balance.pace_min, 1.0)
 		var acc: float = (balance.accel if input != Vector2.ZERO else balance.decel) * maxf(balance.accel_min_factor, mul)
+		# Tiles: stopping (or turning) with a load takes a slide.
+		if m.grounded and not m.on_stairs and m.item != null and surfaces.slick_at(m.pos, m.lane):
+			acc *= balance.slick_grip
 		if not m.grounded:
 			# Steering in the air is weaker.
 			acc *= balance.air_control
@@ -685,6 +688,8 @@ func _mishaps(m: MoverState, dt: float, pushing: float) -> void:
 		# A mate lighting the way (lit_by): no stumbling.
 		if m.stun <= 0.0 and m.grounded and absf(m.vel.x) > 20.0 and m.pace >= balance.trip_min_pace and m.stamina < balance.trip_below_stamina and lit_by(m) < 0:
 			var chance: float = balance.trip_chance * (balance.trip_stairs_mul if m.on_stairs else 1.0) * dt
+			if surfaces.slick_at(m.pos, m.lane):
+				chance *= balance.slick_trip_mul
 			if rng.randf() < chance:
 				events.append({"type": &"tripped", "mover": m.id, "position": m.pos})
 				m.mishap = &"trip"

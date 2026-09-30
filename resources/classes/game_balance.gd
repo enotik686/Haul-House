@@ -279,6 +279,10 @@ extends Resource
 ## Tripping while carrying at full pace (chance per second, x on stairs).
 @export var trip_chance: float = 0.02
 @export var trip_stairs_mul: float = 3.0
+## Tiled floors: with a load you slide (acceleration and braking x slick_grip)
+## and trip this many times more often.
+@export var slick_grip: float = 0.3
+@export var slick_trip_mul: float = 2.5
 @export var trip_min_pace: float = 0.95
 ## Only a tired mover trips (stamina below this).
 @export var trip_below_stamina: float = 0.6

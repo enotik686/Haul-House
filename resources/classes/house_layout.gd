@@ -293,6 +293,10 @@ func build_surfaces() -> WalkSurfaces:
 		s.add_door(d.x, floor_y[d.storey], d.lane, d.lane + 1, d.half_width)
 	for b: Array in blocks():
 		s.add_block(b[0], b[1], b[2], b[3], b[4], b[5], b[6])
+	# Tiled floors are slippery (kitchens, bathrooms): WalkSurfaces.slick_at.
+	for r: RoomData in rooms:
+		if r.floor_style == &"tiles":
+			s.add_slick(r.x0, r.x1, floor_y[r.storey], r.lane)
 	return s
 
 

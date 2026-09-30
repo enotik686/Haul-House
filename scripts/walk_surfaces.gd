@@ -98,6 +98,20 @@ func add_door(x: float, y: float, lane_a: int, lane_b: int, half_width: float = 
 	_doors.append([x, y, lane_a, lane_b, half_width])
 
 
+## Slippery floor spans (tiles): [x0, x1, floor y, lane].
+var _slick: Array[Array] = []
+
+func add_slick(x0: float, x1: float, y: float, lane: int) -> void:
+	_slick.append([x0, x1, y, lane])
+
+
+func slick_at(feet: Vector2, lane: int) -> bool:
+	for s: Array in _slick:
+		if int(s[3]) == lane and feet.x >= float(s[0]) and feet.x <= float(s[1]) and absf(feet.y - float(s[2])) < 4.0:
+			return true
+	return false
+
+
 func set_jammed(i: int, on: bool) -> void:
 	if on:
 		jammed[i] = true
