@@ -15,6 +15,12 @@ extends Resource
 @export var rooms: Array[RoomData] = []
 @export var stairs: Array[StairData] = []
 @export var doors: Array[DoorData] = []
+## Storeys (above the ground floor) with a window in the house's outer wall on
+## the van side, front row: things (and people) can go out of it into the yard.
+@export var throw_windows: PackedInt32Array = PackedInt32Array()
+## The same on the far side of the house; the ground floor then gets a back
+## door into a yard there too (so whoever jumps out can come back in).
+@export var throw_windows_right: PackedInt32Array = PackedInt32Array()
 @export_group("Yard")
 ## The van stands this far left of the house; players start at spawn_gap.
 @export var van_gap: float = 420.0
@@ -29,6 +35,8 @@ extends Resource
 
 ## Floor scraps narrower than this (next to a stairwell) are left out.
 const MIN_FLOOR: float = 100.0
+## How high a throw window is from its floor (px): feet in it pass the wall.
+const WINDOW_H: float = 150.0
 
 
 func storeys() -> int:
@@ -117,6 +125,11 @@ func floor_spans(storey: int, lane: int) -> Array[Vector2]:
 ## Floors, stairs, walls and doorways for CarrySim. Rows are open inside
 ## (rooms side by side share a doorway); a row ends in a wall, except the
 ## front row of the ground floor, which opens to the yard (the front door).
+## The far end of the back yard (only with windows on the far side).
+func back_yard_x1() -> float:
+	return house_x1() + yard_extra
+
+
 func build_surfaces() -> WalkSurfaces:
 	var s := WalkSurfaces.new()
 	var yard_x0: float = van_x() - 125.0 - yard_extra
@@ -128,14 +141,26 @@ func build_surfaces() -> WalkSurfaces:
 			if r.x > r.y:
 				continue
 			var open_front: bool = storey == 0 and lane == 0
+			var open_back: bool = open_front and not throw_windows_right.is_empty()
 			for span: Vector2 in floor_spans(storey, lane):
 				var from_x: float = yard_x0 if open_front and is_equal_approx(span.x, r.x) else span.x
-				s.add_floor(Vector2(from_x, y), Vector2(span.y, y), lane)
+				var to_x: float = back_yard_x1() if open_back and is_equal_approx(span.y, r.y) else span.y
+				s.add_floor(Vector2(from_x, y), Vector2(to_x, y), lane)
 			if open_front:
 				s.add_wall(yard_x0, y - h, y + 10.0, lane)
+			elif lane == 0 and throw_windows.has(storey):
+				# A throw window: only the wall above it blocks.
+				s.add_wall(r.x, y - h, y - WINDOW_H, lane)
+				s.add_window(r.x, y, lane)
 			else:
 				s.add_wall(r.x, y - h, y + 10.0, lane)
-			s.add_wall(r.y, y - h, y + 10.0, lane)
+			if open_back:
+				s.add_wall(back_yard_x1(), y - h, y + 10.0, lane)
+			elif lane == 0 and throw_windows_right.has(storey):
+				s.add_wall(r.y, y - h, y - WINDOW_H, lane)
+				s.add_window(r.y, y, lane)
+			else:
+				s.add_wall(r.y, y - h, y + 10.0, lane)
 	for st: StairData in stairs:
 		s.add_stairs(Vector2(st.x_bottom, floor_y[st.storey]), Vector2(st.x_top, floor_y[st.storey + 1]), st.lane)
 	for d: DoorData in doors:

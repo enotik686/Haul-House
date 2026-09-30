@@ -162,3 +162,15 @@ extends Resource
 @export var catch_closeup_seconds: float = 0.6
 ## The replay window: the last seconds kept for the auto replay and the clip key.
 @export var replay_seconds: float = 30.0
+
+@export_group("Windows")
+## A mover this close to a throw window (px) lets go out of it.
+@export var window_radius: float = 60.0
+## Let go at a window: thrown out this fast (px/s) and a little up.
+@export var window_throw_speed: float = 180.0
+@export var window_throw_lift: float = 150.0
+## Rope: the fall speed cap going down (px/s) and the noise per second.
+@export var rope_speed: float = 90.0
+@export var rope_noise_per_sec: float = 0.5
+## A landing on a cushion (a mattress) keeps this share of its speed.
+@export var cushion_keep: float = 0.12

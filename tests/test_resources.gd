@@ -32,9 +32,9 @@ func test_house_setup() -> void:
 	assert_true(house != null, "house loads")
 	if house == null:
 		return
-	assert_eq(house.items.size(), 5)
+	assert_eq(house.items.size(), 6)
 	assert_eq(house.item_positions.size(), house.items.size(), "one position per item")
-	assert_eq(house.max_money(), 80 + 600 + 300 + 400 + 80)
+	assert_eq(house.max_money(), 80 + 600 + 300 + 400 + 80 + 40, "box, piano, sofa, wardrobe, box, mattress")
 	assert_true(house.monster != null, "house has a monster")
 	assert_near(house.creak_noise(0.0), 18.0)
 	assert_near(house.creak_noise(house.shift_duration), 40.0)

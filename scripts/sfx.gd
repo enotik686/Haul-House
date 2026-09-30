@@ -58,6 +58,8 @@ static func stream(name: StringName) -> AudioStreamWAV:
 			# The sad trombone: an empty van leaves at dawn.
 			s = _concat(_concat(_tone(233.0, 226.0, 0.42, 0.45, &"saw"), _tone(220.0, 213.0, 0.42, 0.45, &"saw")),
 				_concat(_tone(208.0, 201.0, 0.42, 0.45, &"saw"), _tone(196.0, 170.0, 1.1, 0.45, &"saw")))
+		&"whoosh":
+			s = _mix([_noise(0.45, 0.4, 0.5), _tone(300.0, 120.0, 0.45, 0.2, &"sine")])
 		&"heartbeat":
 			s = _concat(_tone(58.0, 44.0, 0.12, 0.9, &"sine"), _tone(52.0, 40.0, 0.16, 0.7, &"sine"))
 		_:

@@ -20,6 +20,9 @@ extends Resource
 ## Speed multiplier on stairs (a cart does not climb well).
 @export var stairs_speed_mul: float = 1.0
 ## Radio: your voice reaches every player in the house, walls or not...
+## Rope: an item let go at a throw window goes down on the rope, slowly,
+## quietly and in one piece.
+@export var rope: bool = false
 @export var voice_everywhere: bool = false
 ## ...but the monster hears it more (x MonsterData.voice_noise_per_sec, and a
 ## minimum for monsters that normally ignore voice).
@@ -45,6 +48,7 @@ static func combine(tools: Array[ToolData]) -> ToolData:
 		t.grip_break_mul *= x.grip_break_mul
 		t.stairs_speed_mul *= x.stairs_speed_mul
 		t.voice_everywhere = t.voice_everywhere or x.voice_everywhere
+		t.rope = t.rope or x.rope
 		t.voice_noise_mul *= x.voice_noise_mul
 		t.voice_noise_min_per_sec = maxf(t.voice_noise_min_per_sec, x.voice_noise_min_per_sec)
 	t.id = StringName("+".join(ids))

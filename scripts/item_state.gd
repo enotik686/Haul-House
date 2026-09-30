@@ -29,6 +29,8 @@ var scrape_timer: float = 0.0
 var chime_timer: float = 0.0
 ## Mover who last held it: gets the blame for its falls.
 var last_holder: int = -1
+## Going down a rope from a throw window (see CarrySim.release).
+var roped: bool = false
 
 
 func holder_count() -> int:

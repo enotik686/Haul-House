@@ -759,6 +759,11 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_sfx(&"grab", it.center, -10.0, it.lane)
 			&"release":
 				EventBus.item_released.emit(e["item"], e["mover"])
+			&"thrown":
+				_sfx(&"whoosh", e["position"], -2.0, sim.items[e["item"]].lane)
+				_hud.toast(tr("%s летит в окно!") % tr(sim.items[e["item"]].data.display_name), Hud.COL_LAMP)
+			&"rope":
+				_sfx(&"gear", e["position"], -6.0, sim.items[e["item"]].lane)
 			&"damage":
 				var it: ItemState = sim.items[e["item"]]
 				EventBus.item_damaged.emit(e["item"], e["amount"], e["integrity"])
@@ -1089,7 +1094,14 @@ func _update_hints() -> void:
 		var m: MoverState = local_players[i]
 		var l: Label3D = _hints[i]
 		l.text = ""
-		if over or not replay_clip.is_empty() or not m.present or m.item != null:
+		if over or not replay_clip.is_empty() or not m.present:
+			continue
+		if m.item != null:
+			# Carrying at a throw window: out it goes (or down on the rope).
+			if not is_nan(sim.surfaces.window_near(m.pos, m.lane, GameManager.balance.window_radius)):
+				var roped: bool = m.tool != null and m.tool.rope
+				l.text = tr("E — спустить на верёвке") if roped else tr("E — в окно!")
+				l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.1, 0)
 			continue
 		var found: Vector2i = sim.nearest_free_grip(m, GameManager.balance.grip_hint_radius)
 		if found.x >= 0:

@@ -10,7 +10,7 @@ var catalog: Catalog = load("res://resources/catalog.tres") as Catalog
 
 func test_catalog_size() -> void:
 	assert_true(catalog.houses.size() >= 3, "3+ houses")
-	assert_eq(catalog.tools.size(), 5, "five tools")
+	assert_eq(catalog.tools.size(), 6, "six tools")
 	var item_ids: Dictionary = {}
 	var monsters: Dictionary = {}
 	for h: HouseData in catalog.houses:

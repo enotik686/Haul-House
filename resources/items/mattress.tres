@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mattress"
+debris = &"fluff"
+debris_color = Color(0.95, 0.94, 0.9, 1)
+display_name = "Матрас"
+color = Color(0.86, 0.84, 0.95, 1)
+length = 130.0
+height = 22.0
+grips = 2
+speed_factor = 0.9
+carry_noise_per_sec = 0.6
+price = 40
+fragility = 0.2
+cushion = true

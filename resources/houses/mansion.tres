@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://resources/items/lamp.tres" id="20"]
 [ext_resource type="Resource" path="res://resources/monsters/shadow.tres" id="m10"]
 [ext_resource type="Resource" path="res://resources/monsters/fiddler.tres" id="m11"]
+[ext_resource type="Resource" path="res://resources/items/mattress.tres" id="mat"]
 [ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="mds"]
 
 [resource]
@@ -27,14 +28,14 @@ display_name = "Особняк с оранжереей"
 scene = ExtResource("18_e8cr7")
 layout = ExtResource("16_t2idh")
 accent = Color(0.55, 0.12, 0.18, 1)
-ambience = &"rain"
 monster = ExtResource("2")
 extra_monsters = Array[ExtResource("mds")]([ExtResource("m10"), ExtResource("m11")])
 monster_count = 2
 shift_duration = 300.0
 rule_text = "Хозяйка идёт на свет: с фонарём она найдёт вас быстрее. Эхо держит шум дольше."
 noise_decay_mul = 0.8
+ambience = &"rain"
 min_week = 3
-items = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20")])
-item_positions = PackedVector2Array(650, 0, 750, 0, 1350, 0, 250, 0, 1600, -280, 1700, 0, 1500, -280, 300, -540, 620, -280, 960, -280, 1500, -540)
-item_lanes = PackedInt32Array(1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0)
+items = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("mat")])
+item_positions = PackedVector2Array(650, 0, 750, 0, 1350, 0, 250, 0, 1600, -280, 1700, 0, 1500, -280, 300, -540, 620, -280, 960, -280, 1500, -540, 600, -540)
+item_lanes = PackedInt32Array(1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0)

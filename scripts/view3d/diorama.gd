@@ -477,20 +477,43 @@ func _side_wall(group: Node3D, r: RoomData, x: float, fy: float, h: float, zf: f
 	var inner: bool = _row_neighbor(r, px)
 	# The ground floor's front row opens to the yard: the front door.
 	var front_door: bool = left and r.storey == 0 and r.lane == 0 and is_equal_approx(r.x0, layout.house_x0())
+	# With windows on the far side the ground floor has a back door there too.
+	var back_door: bool = not left and r.storey == 0 and r.lane == 0 and is_equal_approx(r.x1, layout.house_x1()) \
+			and not layout.throw_windows_right.is_empty()
+	# A throw window in the outer wall (HouseLayout.throw_windows[_right]).
+	var window: bool = r.lane == 0 and not inner and (
+		(left and layout.throw_windows.has(r.storey) and is_equal_approx(r.x0, layout.house_x0()))
+		or (not left and layout.throw_windows_right.has(r.storey) and is_equal_approx(r.x1, layout.house_x1())))
 	if inner and not left:
 		return # the neighbor builds the shared wall
 	var t: float = WALL_T * (0.5 if inner else 1.0)
 	var xa: float = x - t if left else x
 	var xb: float = x + t if left else x + t
 	var mat: Material = paper if inner else _flat("outer_%s" % layout.facade_color.to_html(), layout.facade_color)
-	if inner or front_door:
+	if inner or front_door or back_door or window:
 		var walk: float = View3D.lane_z(r.lane)
 		var half: float = DOOR_W * 0.5 if inner else 0.42
+		# A window opens from the floor up to WINDOW_H (things go out at feet level).
+		var top: float = fy + (View3D.m(HouseLayout.WINDOW_H) if window else DOOR_H)
 		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h, walk - half), mat)
 		View3D.box(group, Vector3(xa, fy, walk + half), Vector3(xb, fy + h, zf), mat)
-		View3D.box(group, Vector3(xa, fy + DOOR_H, walk - half), Vector3(xb, fy + h, walk + half), mat)
+		View3D.box(group, Vector3(xa, top, walk - half), Vector3(xb, fy + h, walk + half), mat)
+		if window:
+			_window_frame(group, x, fy, top, walk, half)
 	else:
 		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h, zf), mat)
+
+
+## The frame of a throw window: posts, a lintel and open shutters.
+func _window_frame(group: Node3D, x: float, fy: float, top: float, walk: float, half: float) -> void:
+	var wood := _flat("wframe", Color(0.85, 0.83, 0.78))
+	for z: float in [walk - half, walk + half]:
+		View3D.box(group, Vector3(x - 0.05, fy, z - 0.03), Vector3(x + 0.05, top, z + 0.03), wood)
+	View3D.box(group, Vector3(x - 0.05, top - 0.04, walk - half), Vector3(x + 0.05, top, walk + half), wood)
+	var shutter := _flat("shutter", Color(0.3, 0.42, 0.34))
+	for side: float in [-1.0, 1.0]:
+		var z0: float = walk + side * half
+		View3D.box(group, Vector3(x - 0.02, fy + 0.1, minf(z0, z0 + side * 0.4)), Vector3(x + 0.02, top - 0.1, maxf(z0, z0 + side * 0.4)), shutter)
 
 
 func _wall_with_holes(group: Node3D, x0: float, x1: float, y0: float, y1: float, z: float, holes: Array[float], mat: Material) -> void:

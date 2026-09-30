@@ -41,6 +41,10 @@ extends Resource
 @export var chime_interval_min: float = 25.0
 @export var chime_interval_max: float = 45.0
 
+## Soft: things (and people) landing on it while it lies on the floor land
+## softly (a mattress under a window).
+@export var cushion: bool = false
+
 @export_group("Breakage")
 ## What flies off when it is hit (view only): &"splinters", &"shards", &"fluff",
 ## &"water", &"sparks" or &"paper"; see Fx3D.debris.

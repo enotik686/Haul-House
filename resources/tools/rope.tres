@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ToolData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/tool_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rope"
+color = Color(0.78, 0.66, 0.42, 1)
+display_name = "Верёвка"
+description = "Отпусти вещь у окна наверху: спустится во двор тихо и целой. Медленно."
+shop_price = 160
+rope = true

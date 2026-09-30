@@ -90,6 +90,8 @@ func _family() -> void:
 	l.facade_color = Color(0.55, 0.45, 0.38)
 	l.roof_color = Color(0.3, 0.2, 0.2)
 	l.yard_props = PackedStringArray(["tree_oak_dark@-900", "plant_bushLarge@-160", "fence_simple@-1250", "grass_large@-700", "tree_simple_dark@1560", "plant_bush@1480"])
+	# A window upstairs on the far side (and a back door below, to come back in).
+	l.throw_windows_right = PackedInt32Array([1])
 	# Ground, front row: hall with the stairs, living room, kitchen.
 	_room(l, "Прихожая", 0, 0, 0, 320, &"stripes", GREEN, &"planks", ["coatRackStanding@40", "rugDoormat@150"])
 	_room(l, "Гостиная", 0, 0, 320, 880, &"damask", ROSE, &"worn", ["bookcaseOpen@30", "lampRoundFloor@200", "rugRectangle@260", "pottedPlant@520"], 0.55)
@@ -110,9 +112,9 @@ func _family() -> void:
 		_door(l, 0, 0, x)
 	for x: float in [430.0, 760.0, 1200.0]:
 		_door(l, 0, 1, x)
-	# box, piano, sofa, wardrobe, box
+	# box, piano, sofa, wardrobe, box, mattress
 	_place("res://resources/houses/family_house.tres", l, OUT + "family_house.tres", [
-		[250.0, 0, 1], [760.0, 1, 1], [620.0, 0, 0], [180.0, 1, 1], [1250.0, 1, 0],
+		[250.0, 0, 1], [760.0, 1, 1], [620.0, 0, 0], [180.0, 1, 1], [1250.0, 1, 0], [700.0, 1, 0],
 	])
 
 
@@ -126,6 +128,8 @@ func _attic() -> void:
 	l.facade_color = Color(0.4, 0.37, 0.42)
 	l.roof_color = Color(0.2, 0.18, 0.24)
 	l.yard_props = PackedStringArray(["tree_pineTallA@-1000", "rock_largeA@-700", "stump_old@-260", "tree_thin_dark@1250", "mushroom_tanGroup@-420"])
+	# A window in the attic's outer wall: three storeys down to the yard.
+	l.throw_windows = PackedInt32Array([2])
 	_room(l, "Прихожая", 0, 0, 0, 380, &"wood", WOOD, &"planks", ["coatRackStanding@30", "rugDoormat@170"])
 	_room(l, "Гостиная", 0, 0, 380, 1100, &"damask", RED, &"worn", ["loungeSofa@40", "lampSquareFloor@260", "bookcaseClosedWide@480"], 0.4)
 	_room(l, "Мастерская", 1, 0, 0, 1100, &"plain", GREY, &"planks", ["desk@80", "cardboardBoxOpen@300", "bookcaseOpen@700", "cardboardBoxClosed@950"], 0.5)
@@ -143,9 +147,9 @@ func _attic() -> void:
 	for x: float in [400.0, 700.0]:
 		_door(l, 0, 1, x)
 	_door(l, 0, 2, 300)
-	# box, lamp, portrait, tv, aquarium, clock, chair, box
+	# box, lamp, portrait, tv, aquarium, clock, chair, box, mattress
 	_place("res://resources/houses/collector_attic.tres", l, OUT + "collector_attic.tres", [
-		[600.0, 0, 1], [900.0, 0, 0], [300.0, 1, 1], [800.0, 1, 0], [650.0, 1, 1], [420.0, 2, 0], [900.0, 2, 1], [300.0, 2, 1],
+		[600.0, 0, 1], [900.0, 0, 0], [300.0, 1, 1], [800.0, 1, 0], [650.0, 1, 1], [420.0, 2, 0], [900.0, 2, 1], [300.0, 2, 1], [180.0, 2, 0],
 	])
 
 
@@ -160,6 +164,8 @@ func _mansion() -> void:
 	l.roof_color = Color(0.18, 0.2, 0.26)
 	l.van_gap = 480.0
 	l.yard_props = PackedStringArray(["tree_fat_darkh@-1100", "tree_pineRoundA@-820", "fence_planks@-300", "flower_purpleA@-200", "flower_redA@-230", "tree_default_dark@2150", "plant_bushLarge@2080"])
+	# A window in the loft's outer wall, three storeys up.
+	l.throw_windows = PackedInt32Array([2])
 	_room(l, "Холл", 0, 0, 0, 420, &"damask", RED, &"tiles", ["coatRackStanding@30", "rugRectangle@160", "pottedPlant@360"])
 	_room(l, "Гостиная", 0, 0, 420, 1100, &"stripes", GREEN, &"worn", ["loungeDesignSofa@60", "lampRoundFloor@300", "bookcaseClosedWide@420", "rugRound@520"], 0.5)
 	_room(l, "Кухня", 0, 0, 1100, 1500, &"tiles", WHITE, &"tiles", ["kitchenCabinet@20", "kitchenStove@90", "kitchenSink@160", "kitchenCabinetUpper@90"])
@@ -180,8 +186,8 @@ func _mansion() -> void:
 		_door(l, 0, 0, x)
 	for x: float in [450.0, 1000.0, 1500.0]:
 		_door(l, 0, 1, x)
-	# piano, sofa, fridge, box, dresser, tv, clock, chair, bed, wardrobe, lamp
+	# piano, sofa, fridge, box, dresser, tv, clock, chair, bed, wardrobe, lamp, mattress
 	_place("res://resources/houses/mansion.tres", l, OUT + "mansion.tres", [
 		[650.0, 0, 1], [750.0, 0, 0], [1350.0, 0, 0], [250.0, 0, 0], [1600.0, 1, 1], [1700.0, 0, 1],
-		[1500.0, 1, 0], [300.0, 2, 0], [620.0, 1, 0], [960.0, 1, 0], [1500.0, 2, 0],
+		[1500.0, 1, 0], [300.0, 2, 0], [620.0, 1, 0], [960.0, 1, 0], [1500.0, 2, 0], [600.0, 2, 0],
 	])

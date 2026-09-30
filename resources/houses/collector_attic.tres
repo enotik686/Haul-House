@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://resources/items/grandfather_clock.tres" id="15"]
 [ext_resource type="Resource" path="res://resources/items/chair.tres" id="16"]
 [ext_resource type="Resource" path="res://resources/monsters/shadow.tres" id="m10"]
+[ext_resource type="Resource" path="res://resources/items/mattress.tres" id="mat"]
 [ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="mds"]
 
 [resource]
@@ -22,12 +23,12 @@ display_name = "Чердак коллекционера"
 scene = ExtResource("13_mdkuo")
 layout = ExtResource("11_8vf8s")
 accent = Color(0.52, 0.6, 0.42, 1)
-ambience = &"clock"
 monster = ExtResource("2")
 extra_monsters = Array[ExtResource("mds")]([ExtResource("m10")])
 shift_duration = 240.0
 rule_text = "Скрипач слышит голоса, а не шаги. Говорите шёпотом."
+ambience = &"clock"
 min_week = 2
-items = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("10")])
-item_positions = PackedVector2Array(600, 0, 900, 0, 300, -250, 800, -250, 650, -250, 420, -470, 900, -470, 300, -470)
-item_lanes = PackedInt32Array(1, 0, 1, 0, 1, 0, 1, 1)
+items = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("10"), ExtResource("mat")])
+item_positions = PackedVector2Array(600, 0, 900, 0, 300, -250, 800, -250, 650, -250, 420, -470, 900, -470, 300, -470, 180, -470)
+item_lanes = PackedInt32Array(1, 0, 1, 0, 1, 0, 1, 1, 0)

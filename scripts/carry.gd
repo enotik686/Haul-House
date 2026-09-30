@@ -220,6 +220,19 @@ func release(m: MoverState) -> void:
 		it.base = it.center - up * it.data.height * 0.5
 		it.vel = Vector2(m.vel.x, minf(0.0, m.vel.y)) * balance.release_velocity_keep
 		it.grounded = false
+		# Let go at a throw window: out it goes, thrown into the yard; with a rope
+		# it goes down slowly instead.
+		var wx: float = surfaces.window_near(m.pos, m.lane, balance.window_radius)
+		if not is_nan(wx):
+			var out_dir: float = -1.0 if m.pos.x >= wx else 1.0
+			if m.tool == null or not m.tool.rope:
+				it.vel = Vector2(out_dir * balance.window_throw_speed, -balance.window_throw_lift)
+				events.append({"type": &"thrown", "item": it.id, "position": it.base})
+			else:
+				it.base.x = wx + out_dir * (it.data.length * 0.5 + 6.0)
+				it.vel = Vector2.ZERO
+				it.roped = true
+				events.append({"type": &"rope", "item": it.id, "position": it.base})
 	events.append({"type": &"release", "item": it.id, "mover": m.id, "grip": idx})
 
 
@@ -335,6 +348,8 @@ func _sync_lanes(it: ItemState, m0: MoverState, m1: MoverState) -> void:
 
 ## A hard landing is loud; with an item in hands it is louder still.
 func _land_noise(m: MoverState, landing: float) -> void:
+	if cushion_at(m.pos.x, m.pos.y, m.lane):
+		return
 	var amount: float = 0.0
 	if landing > balance.land_noise_speed:
 		amount += balance.land_noise
@@ -537,13 +552,18 @@ func _step_free(it: ItemState, dt: float) -> void:
 	# Items see stairs only at or below their own height (see WalkSurfaces).
 	if not it.grounded:
 		it.vel.y += balance.gravity * dt
+		if it.roped:
+			it.vel = Vector2(0.0, minf(it.vel.y, balance.rope_speed))
+			_noise(balance.rope_noise_per_sec * dt, it.center, false, &"rope", _blame(it), it.lane)
 		var nb: float = it.base.y + it.vel.y * dt
 		it.base.x += it.vel.x * dt
 		var landed: bool = false
 		if it.vel.y >= 0.0:
 			var s: WalkSurfaces.Hit = surfaces.surface_at(it.base.x, it.base.y - 2.0, it.base.y - 2.0, it.lane)
 			if s != null and nb >= s.y:
-				_impact(it, it.vel.y)
+				var hit: float = it.vel.y * (balance.cushion_keep if cushion_at(it.base.x, s.y, it.lane, it) else 1.0)
+				_impact(it, hit)
+				it.roped = false
 				it.base.y = s.y
 				it.vel.y = 0.0
 				it.vel.x *= balance.landing_keep
@@ -582,6 +602,16 @@ func _step_free(it: ItemState, dt: float) -> void:
 		it.vel.x = 0.0
 	it.angle = lerp_angle(it.angle, target_angle, minf(1.0, dt * balance.item_turn_rate))
 	_layout_free(it)
+
+
+## A cushion item (a mattress) lying on the floor at `y` under `x` in `lane`.
+func cushion_at(x: float, y: float, lane: int, except: ItemState = null) -> bool:
+	for c: ItemState in items:
+		if c == except or not c.data.cushion or c.delivered or c.is_held() or not c.grounded or c.lane != lane:
+			continue
+		if absf(c.base.y - y) < 6.0 and absf(x - c.center.x) < c.data.length * 0.5 + 10.0:
+			return true
+	return false
 
 
 func _impact(it: ItemState, speed: float) -> void:

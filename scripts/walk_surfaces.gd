@@ -41,6 +41,8 @@ var _stairs_lanes: PackedInt32Array = PackedInt32Array()
 var _wall_lanes: PackedInt32Array = PackedInt32Array()
 ## Each door: [x, floor y, lane a, lane b, half width].
 var _doors: Array[Array] = []
+## Throw windows in outer walls: [wall x, floor y, lane] (see HouseLayout).
+var _windows: Array[Array] = []
 
 
 func add_floor(a: Vector2, b: Vector2, lane: int = 0) -> void:
@@ -56,6 +58,20 @@ func add_stairs(a: Vector2, b: Vector2, lane: int = 0) -> void:
 func add_wall(x: float, y_top: float, y_bottom: float, lane: int = 0) -> void:
 	_walls.append(Vector3(x, minf(y_top, y_bottom), maxf(y_top, y_bottom)))
 	_wall_lanes.append(lane)
+
+
+## A window in an outer wall at `x` whose sill is the floor at `y` (the wall
+## itself is added above it by the caller).
+func add_window(x: float, y: float, lane: int = 0) -> void:
+	_windows.append([x, y, lane])
+
+
+## The wall x of a throw window within `radius` of `feet` in `lane`, or NAN.
+func window_near(feet: Vector2, lane: int, radius: float) -> float:
+	for w: Array in _windows:
+		if w[2] == lane and absf(feet.y - w[1]) < 8.0 and absf(feet.x - w[0]) <= radius:
+			return w[0]
+	return NAN
 
 
 ## A doorway between two lanes at `x` on the floor at height `y`.

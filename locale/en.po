@@ -1045,3 +1045,21 @@ msgstr "Fine. The sofa is a slightly different shape now, but I'll get used to i
 
 msgid "Вежливые, быстрые, только очень громко топают."
 msgstr "Polite, fast, just very loud on their feet."
+
+msgid "E — спустить на верёвке"
+msgstr "E — lower on the rope"
+
+msgid "E — в окно!"
+msgstr "E — out the window!"
+
+msgid "%s летит в окно!"
+msgstr "%s flies out the window!"
+
+msgid "Матрас"
+msgstr "Mattress"
+
+msgid "Верёвка"
+msgstr "Rope"
+
+msgid "Отпусти вещь у окна наверху: спустится во двор тихо и целой. Медленно."
+msgstr "Let go of a thing at an upstairs window: it goes down to the yard quietly and in one piece. Slowly."
