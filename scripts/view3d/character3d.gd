@@ -10,8 +10,9 @@ extends Node3D
 
 ## Turn towards the walking direction, but keep the face a bit to the camera.
 const FACE_ANGLE: float = 36.0
-## The Quaternius people are ~1.85 m tall; movers stand ~1.0 m in the house.
-const MODEL_SCALE: float = 0.55
+## The Quaternius people are ~1.85 m tall; movers stand ~0.85 m, so a storey
+## (~2 m) reads as a roomy room around them.
+const MODEL_SCALE: float = 0.46
 const DEFAULT_LOOK: String = "male-a"
 ## Ground speed (m/s) at which walk and sprint play at normal speed, and the
 ## speed from which the figure sprints.
@@ -120,13 +121,13 @@ func _build() -> void:
 	add_child(_body)
 	# Floating labels.
 	_name_label = _label(0.0024, 26)
-	_name_label.position = Vector3(0, 1.2, 0)
+	_name_label.position = Vector3(0, 1.04, 0)
 	_name_label.text = display_name
 	_pace_label = _label(0.0022, 24)
-	_pace_label.position = Vector3(0, 1.1, 0)
+	_pace_label.position = Vector3(0, 0.95, 0)
 	_pace_label.modulate = Color(1.0, 0.72, 0.28)
 	_bubble_label = _label(0.003, 30)
-	_bubble_label.position = Vector3(0, 1.36, 0)
+	_bubble_label.position = Vector3(0, 1.18, 0)
 	# Flashlight (a tool with light_radius_mul > 1): a beam in the walking
 	# direction, visible in the volumetric haze.
 	_torch = SpotLight3D.new()
@@ -136,7 +137,7 @@ func _build() -> void:
 	_torch.spot_attenuation = 0.8
 	_torch.light_volumetric_fog_energy = 2.5
 	_torch.shadow_enabled = SettingsManager.quality == "high"
-	_torch.position = Vector3(0, 0.6, 0.12)
+	_torch.position = Vector3(0, 0.5, 0.12)
 	_torch.visible = false
 	add_child(_torch)
 

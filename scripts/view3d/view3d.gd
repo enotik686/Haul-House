@@ -7,11 +7,12 @@ extends RefCounted
 
 ## Meters (Kenney units) per house pixel: a 140 px sofa is the 0.98 u model.
 const S: float = 0.007
-## Depth of one row of rooms.
-const LANE_DEPTH: float = 1.5
-## Bodies and items walk this far in front of a lane's middle (props stand
-## behind them along the back wall).
-const WALK_Z: float = 0.15
+## Depth of one row of rooms (deep enough for furniture behind the walkers).
+const LANE_DEPTH: float = 2.4
+## Bodies and items walk this far behind a row's open front; furniture stands
+## against the back wall and never reaches past PROP_DEPTH from it.
+const WALK_FRONT: float = 0.6
+const PROP_DEPTH: float = 1.25
 
 ## The style palette ("cartoon suburbia at night", see docs/roadmap.md): a
 ## bright mid-century cartoon (Neighbors: Suburban Warfare) where night is a
@@ -42,7 +43,7 @@ static func lane_back(lane: int) -> float:
 
 ## Where bodies walk in a lane.
 static func lane_z(lane: float) -> float:
-	return -(lane + 0.5) * LANE_DEPTH + WALK_Z
+	return -lane * LANE_DEPTH - WALK_FRONT
 
 
 static func world(p: Vector2, lane: float = 0.0) -> Vector3:

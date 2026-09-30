@@ -387,6 +387,10 @@ func _room(i: int) -> void:
 			# Kenney models grow from their front-left corner into -z: rugs lie in
 			# the middle of the room, the rest stand with their back to the wall.
 			var depth: float = model_box(node).size.z
+			# Keep deep furniture (bunk beds, wardrobes) off the walkers' line.
+			if not flat and depth > View3D.PROP_DEPTH:
+				node.scale.z *= View3D.PROP_DEPTH / depth
+				depth = View3D.PROP_DEPTH
 			node.position.z = (zf + zb) * 0.5 + depth * 0.5 if flat else zb + WALL_T + 0.02 + depth
 			if not flat:
 				var pb: AABB = model_box(node)
