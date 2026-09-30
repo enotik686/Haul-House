@@ -21,10 +21,15 @@ func _ready() -> void:
 	_company = SaveManager.company()
 	_rebuild()
 	if GameManager.mode == GameManager.Mode.ONLINE:
+		VoiceService.enter_hub()
 		for s: Signal in [EventBus.net_peer_joined, EventBus.net_peer_left, EventBus.steam_lobby_members_changed, EventBus.steam_lobby_created]:
 			s.connect(func(_a: Variant = null) -> void: _rebuild.call_deferred())
 		EventBus.net_connected.connect(_rebuild.call_deferred)
 		EventBus.steam_lobby_failed.connect(func() -> void: _status = tr("Steam: не удалось создать или открыть лобби"); _rebuild.call_deferred())
+
+
+func _exit_tree() -> void:
+	VoiceService.leave_hub()
 
 
 func _rebuild() -> void:

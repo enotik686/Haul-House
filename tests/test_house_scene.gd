@@ -58,3 +58,17 @@ func test_room_lookup() -> void:
 	assert_eq(l.room_at(mid, r.lane), 1)
 	assert_eq(l.room_at(mid, r.lane + 5), -1, "no such lane")
 	assert_eq(l.room_at(l.spawn_point(), 0), -1, "the yard is outside")
+
+
+func test_rooms_adjacent() -> void:
+	for path: String in HOUSES:
+		var l: HouseLayout = (load(path) as HouseData).layout
+		var pairs: int = 0
+		for i: int in l.rooms.size():
+			assert_true(not l.rooms_adjacent(i, i), "a room is not its own neighbour")
+			for j: int in l.rooms.size():
+				assert_eq(l.rooms_adjacent(i, j), l.rooms_adjacent(j, i), "%s: adjacency is mutual" % l.rooms[i].name)
+				if l.rooms_adjacent(i, j):
+					pairs += 1
+					assert_eq(l.rooms[i].storey, l.rooms[j].storey, "neighbours share a storey")
+		assert_true(pairs >= l.rooms.size(), "%s: rooms have neighbours (%d pairs)" % [path.get_file(), pairs / 2])

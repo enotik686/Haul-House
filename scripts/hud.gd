@@ -34,6 +34,7 @@ var _toasts: VBoxContainer
 var _pause: Control
 var _settings: SettingsPanel
 var _title_card: Control
+var _talkers: VBoxContainer
 
 
 func _ready() -> void:
@@ -135,6 +136,24 @@ func toast(text: String, color: Color = COL_INK) -> void:
 	tw.tween_interval(TOAST_TIME)
 	tw.tween_property(l, ^"modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
+
+
+## The players talking right now, each with a mic mark.
+func set_talkers(names: PackedStringArray) -> void:
+	if _talkers == null:
+		return
+	while _talkers.get_child_count() > names.size():
+		_talkers.get_child(_talkers.get_child_count() - 1).free()
+	while _talkers.get_child_count() < names.size():
+		_talkers.add_child(_label("", 15, COL_OK))
+	for i: int in names.size():
+		(_talkers.get_child(i) as Label).text = "◉ " + names[i]
+
+
+## Names of the other players, for their volume sliders in the settings.
+func set_crew(names: PackedStringArray) -> void:
+	if _settings != null:
+		_settings.crew_names = names
 
 
 ## The shift's title card during the intro: the house name big in its colour,
@@ -305,6 +324,12 @@ func _build() -> void:
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_status)
 
+	# Who is talking: a mark per voice, right side.
+	_talkers = VBoxContainer.new()
+	_talkers.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_talkers.position.x -= 220
+	_talkers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_talkers)
 	_pause = _overlay(root)
 	var pcol := _overlay_column(_pause)
 	pcol.add_child(_title_label(tr("Пауза")))

@@ -117,3 +117,14 @@ func test_monsters_per_crew() -> void:
 	assert_eq(mansion.monsters_for(2).size(), 2, "the mansion has two")
 	assert_eq(mansion.monsters_for(4).size(), 3, "and three for a full crew")
 	assert_eq(mansion.monsters_for(4)[0].id, &"mistress", "the house's own wakes first")
+
+
+func test_screaming_draws_every_monster() -> void:
+	for path: String in ["res://resources/monsters/shadow.tres", "res://resources/monsters/fiddler.tres", "res://resources/monsters/mistress.tres"]:
+		var d: MonsterData = load(path)
+		assert_true(d.voice_noise(1.0) > 0.0, "%s hears a scream" % d.id)
+		assert_true(d.voice_noise(0.9) >= d.voice_noise(0.3), "%s: louder is not quieter" % d.id)
+	var shadow: MonsterData = load("res://resources/monsters/shadow.tres")
+	var mistress: MonsterData = load("res://resources/monsters/mistress.tres")
+	assert_true(shadow.voice_noise(0.9) > mistress.voice_noise(0.9), "the blind Shadow hears a scream best")
+	assert_near(mistress.voice_noise(0.2), mistress.voice_noise_per_sec * 0.2, 0.001, "quiet talk: only the monster's own voice hearing")

@@ -50,3 +50,11 @@ func test_pcm16_decode() -> void:
 	var f: PackedFloat32Array = VoiceMath.pcm16_to_float(bytes)
 	assert_near(f[0], 0.5)
 	assert_near(f[1], -1.0)
+
+
+func test_neighbour_room_is_muffled_not_silent() -> void:
+	var same: float = VoiceMath.proximity_gain(Vector2.ZERO, Vector2(200, 0), 1, 1, 150.0, 900.0)
+	var wall: float = VoiceMath.proximity_gain(Vector2.ZERO, Vector2(200, 0), 1, 2, 150.0, 900.0, true, 0.35)
+	var far: float = VoiceMath.proximity_gain(Vector2.ZERO, Vector2(200, 0), 1, 3, 150.0, 900.0, false, 0.35)
+	assert_near(wall, same * 0.35, 0.001, "through one wall at the wall share")
+	assert_near(far, 0.0, 0.001, "two rooms away: silence")

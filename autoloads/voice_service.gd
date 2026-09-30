@@ -30,6 +30,8 @@ var packets_received: int = 0
 var last_received_rms: float = 0.0
 ## Local talk level 0..1 (for the "you are talking" indicator).
 var local_level: float = 0.0
+## True while the local player holds the radio key: packets are marked "r".
+var radio: bool = false
 
 var _speakers: Dictionary[int, VoiceSpeaker] = {}
 var _capture: AudioEffectCapture
@@ -38,6 +40,10 @@ var _pending := PackedFloat32Array()
 var _gate: float = 0.0
 var _tone_phase: float = 0.0
 var _recording: bool = false
+var _testing: bool = false
+## The garage hub online: everyone heard at full volume, no rooms.
+var _hub: bool = false
+var _hub_listener: AudioListener3D
 
 
 func _ready() -> void:
@@ -71,6 +77,13 @@ func _start() -> void:
 	codec = &"mulaw"
 	if DisplayServer.get_name() == "headless" or test_tone_hz > 0.0:
 		return
+	_open_mic()
+
+
+## Godot's own mic capture on the muted Mic bus (mulaw codec and mic test).
+func _open_mic() -> void:
+	if _mic != null:
+		return
 	var bus: int = AudioBus.ensure_bus(&"Mic", true)
 	_capture = null
 	for i: int in AudioServer.get_bus_effect_count(bus):
@@ -84,6 +97,68 @@ func _start() -> void:
 	_mic.bus = &"Mic"
 	add_child(_mic)
 	_mic.play()
+
+
+## The online garage (hub): a speaker per other peer at full volume, not
+## placed anywhere; follows peers joining and leaving. House takes over with
+## its own speakers when the shift starts (leave_hub from the garage).
+func enter_hub() -> void:
+	if _hub:
+		return
+	_hub = true
+	_hub_listener = AudioListener3D.new()
+	add_child(_hub_listener)
+	_hub_listener.make_current()
+	EventBus.net_peer_joined.connect(_hub_sync)
+	EventBus.net_peer_left.connect(_hub_sync)
+	_hub_sync()
+
+
+func leave_hub() -> void:
+	if not _hub:
+		return
+	_hub = false
+	EventBus.net_peer_joined.disconnect(_hub_sync)
+	EventBus.net_peer_left.disconnect(_hub_sync)
+	for peer: int in _speakers.keys():
+		var s: VoiceSpeaker = _speakers[peer]
+		if s.get_parent() == self:
+			unregister_speaker(peer)
+			s.queue_free()
+	if _hub_listener != null:
+		_hub_listener.queue_free()
+		_hub_listener = null
+
+
+func _hub_sync(_peer: int = 0) -> void:
+	if not _hub:
+		return
+	var peers: PackedInt32Array = NetService.peer_ids() if NetService.is_online() else PackedInt32Array()
+	var me: int = multiplayer.get_unique_id() if NetService.is_online() else 0
+	for peer: int in _speakers.keys():
+		if not peers.has(peer) and _speakers[peer].get_parent() == self:
+			var gone: VoiceSpeaker = _speakers[peer]
+			unregister_speaker(peer)
+			gone.queue_free()
+	for peer: int in peers:
+		if peer == me or _speakers.has(peer):
+			continue
+		var s := VoiceSpeaker.new()
+		s.peer_id = peer
+		s.gain = SettingsManager.player_voice_gain(SteamService.friend_name(peer) if SteamService.available else "")
+		s.panning_strength = 0.0
+		add_child(s)
+		register_speaker(peer, s)
+
+
+## The settings' mic test: capture without sending, local_level shows it.
+func mic_test(on: bool) -> void:
+	_testing = on
+	if on and DisplayServer.get_name() != "headless":
+		_open_mic()
+	elif not on and not _recording and _mic != null:
+		_mic.queue_free()
+		_mic = null
 
 
 func _stop() -> void:
@@ -100,9 +175,15 @@ func _stop() -> void:
 
 func _process(delta: float) -> void:
 	local_level = maxf(0.0, local_level - delta * 2.0)
+	if _testing and not _recording and _capture != null:
+		var frames: PackedVector2Array = _capture.get_buffer(_capture.get_frames_available())
+		if not frames.is_empty():
+			local_level = maxf(local_level, minf(1.0, VoiceMath.rms(VoiceMath.to_mono_rate(frames, AudioServer.get_mix_rate(), RATE)) * 4.0))
 	if not _recording or not NetService.is_online():
 		return
-	var talking: bool = SettingsManager.voice_mode == "open" \
+	# The radio key (B) talks over the radio even in push-to-talk mode.
+	radio = SettingsManager.voice_mode != "off" and Input.is_action_pressed(&"radio_talk")
+	var talking: bool = SettingsManager.voice_mode == "open" or radio \
 		or (SettingsManager.voice_mode == "ptt" and Input.is_action_pressed(&"push_to_talk"))
 	if codec == &"steam":
 		_send_steam(talking)
@@ -123,7 +204,7 @@ func _send_steam(talking: bool) -> void:
 	if written <= 0:
 		return
 	local_level = 1.0
-	NetService.send(0, &"voice", {"c": &"steam", "d": data.slice(0, written)}, false)
+	NetService.send(0, &"voice", {"c": &"steam", "d": data.slice(0, written), "r": radio}, false)
 	packets_sent += 1
 
 
@@ -154,7 +235,7 @@ func _send_mulaw(delta: float, talking: bool) -> void:
 	while _pending.size() >= CHUNK:
 		var chunk: PackedFloat32Array = _pending.slice(0, CHUNK)
 		_pending = _pending.slice(CHUNK)
-		NetService.send(0, &"voice", {"c": &"mulaw", "d": VoiceMath.mulaw_encode(chunk)}, false)
+		NetService.send(0, &"voice", {"c": &"mulaw", "d": VoiceMath.mulaw_encode(chunk), "r": radio}, false)
 		packets_sent += 1
 
 
@@ -177,4 +258,6 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 		samples = VoiceMath.mulaw_decode(data["d"])
 	packets_received += 1
 	last_received_rms = VoiceMath.rms(samples)
+	if data.get("r", false):
+		speaker.radio_ms = Time.get_ticks_msec()
 	speaker.push_samples(samples)

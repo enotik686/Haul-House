@@ -11,6 +11,11 @@ var music_volume: float = 0.8
 var voice_mode: String = "open"
 ## Mic level (RMS) that opens the voice gate in open mode.
 var mic_gate: float = 0.02
+## Microphone device (AudioServer.input_device); empty = the system default.
+var mic_device: String = ""
+## Per-player voice volume by display name (0 = muted), remembered between
+## sessions; players not listed are at 1.
+var player_volumes: Dictionary = {}
 var fullscreen: bool = false
 ## Graphics preset: "low" (no volumetric fog, SSAO, dust; small shadows),
 ## "medium" or "high". Read by Diorama and the views when a house is built.
@@ -41,6 +46,8 @@ func load_settings() -> void:
 	music_volume = cfg.get_value("audio", "music", music_volume)
 	voice_mode = cfg.get_value("audio", "voice_mode", voice_mode)
 	mic_gate = cfg.get_value("audio", "mic_gate", mic_gate)
+	mic_device = cfg.get_value("audio", "mic_device", mic_device)
+	player_volumes = cfg.get_value("audio", "player_volumes", player_volumes)
 	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
 	quality = cfg.get_value("video", "quality", quality)
 	tilt_shift = cfg.get_value("video", "tilt_shift", tilt_shift)
@@ -58,6 +65,8 @@ func save_settings() -> void:
 	cfg.set_value("audio", "music", music_volume)
 	cfg.set_value("audio", "voice_mode", voice_mode)
 	cfg.set_value("audio", "mic_gate", mic_gate)
+	cfg.set_value("audio", "mic_device", mic_device)
+	cfg.set_value("audio", "player_volumes", player_volumes)
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "tilt_shift", tilt_shift)
@@ -70,11 +79,19 @@ func save_settings() -> void:
 		push_error("Cannot write settings: %s" % error_string(err))
 
 
+## How loud one player's voice is for us (their slider in the pause menu).
+func player_voice_gain(player_name: String) -> float:
+	return float(player_volumes.get(player_name, 1.0))
+
+
 func apply() -> void:
 	AudioBus.set_bus_volume(&"Master", master_volume)
 	AudioBus.set_bus_volume(&"Voice", voice_volume)
 	AudioBus.set_bus_volume(&"SFX", sfx_volume)
 	AudioBus.set_bus_volume(&"Music", music_volume)
+	var mic: String = mic_device if not mic_device.is_empty() else "Default"
+	if DisplayServer.get_name() != "headless" and AudioServer.get_input_device_list().has(mic):
+		AudioServer.input_device = mic
 	TranslationServer.set_locale(locale if not locale.is_empty() else OS.get_locale_language())
 	if DisplayServer.get_name() != "headless":
 		var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED

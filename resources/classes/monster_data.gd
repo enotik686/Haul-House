@@ -17,6 +17,10 @@ extends Resource
 ## Noise per second a talking player makes for this monster (x voice level).
 ## 0 = voice is not a noise (it still carries to other players).
 @export var voice_noise_per_sec: float = 0.0
+## Screaming (voice level at or over voice_scream_level) is a noise for every
+## monster: panic draws them. Per second; the blind Shadow hears it most.
+@export_range(0.0, 1.0) var voice_scream_level: float = 0.6
+@export var voice_scream_noise_per_sec: float = 6.0
 
 @export_group("Chase")
 ## Speed = base_speed + speed_per_noise x noise, px/s.
@@ -79,6 +83,14 @@ extends Resource
 ## Leaves when noise stays below leave_noise for leave_time seconds.
 @export var leave_noise: float = 10.0
 @export var leave_time: float = 5.0
+
+
+## Noise per second a player talking at `level` (0..1) makes for this monster.
+func voice_noise(level: float) -> float:
+	var rate: float = voice_noise_per_sec * level
+	if level >= voice_scream_level:
+		rate = maxf(rate, voice_scream_noise_per_sec)
+	return rate
 
 
 func hearing(kind: StringName) -> float:

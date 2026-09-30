@@ -132,6 +132,8 @@ extends Resource
 ## Proximity chat: full volume up to this distance, silent at voice_max_distance.
 @export var voice_full_distance: float = 160.0
 @export var voice_max_distance: float = 900.0
+## A voice through one wall (a neighbouring room) at this share, muffled.
+@export var voice_wall_gain: float = 0.35
 
 @export_group("Fog")
 @export var light_radius: float = 230.0

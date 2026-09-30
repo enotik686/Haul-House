@@ -275,9 +275,6 @@ msgstr "Quieter steps. You walk slower."
 msgid "Рация"
 msgstr "Radio"
 
-msgid "Голос слышно на весь дом. И монстру тоже."
-msgstr "Your voice carries through the whole house. The monster hears it too."
-
 msgid "Скрипач"
 msgstr "The Fiddler"
 
@@ -952,3 +949,21 @@ msgstr "Photo saved"
 
 msgid "Неделя %d  ·  %s  ·  выручка $%d"
 msgstr "Week %d  ·  %s  ·  earned $%d"
+
+msgid " · рация"
+msgstr " · radio"
+
+msgid "Микрофон"
+msgstr "Microphone"
+
+msgid "Проверка микрофона"
+msgstr "Mic test"
+
+msgid "Проверить"
+msgstr "Test"
+
+msgid "Голоса бригады (0 — без звука)"
+msgstr "Crew voices (0 = muted)"
+
+msgid "Держи B: голос слышно по рации на весь дом. И монстру тоже."
+msgstr "Hold B: your voice goes over the radio to the whole house. The monster hears it too."

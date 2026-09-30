@@ -5,13 +5,17 @@ extends RefCounted
 ## Steam Voice is not available (local tests, non-Steam builds).
 
 
-## 0..1 gain of a speaker for a listener. Different rooms: silence (the design:
-## you cannot hear a friend yelling from another room). Same room (or both
+## 0..1 gain of a speaker for a listener. A neighbouring room (`adjacent`):
+## muffled, at wall_gain; rooms further away: silence (the design: you cannot
+## hear a friend yelling from across the house). Same room (or both
 ## outside, room -1): full up to `full_distance`, fading to 0 at `max_distance`.
 static func proximity_gain(listener: Vector2, speaker: Vector2, listener_room: int, speaker_room: int,
-		full_distance: float, max_distance: float) -> float:
+		full_distance: float, max_distance: float, adjacent: bool = false, wall_gain: float = 0.0) -> float:
 	if listener_room != speaker_room:
-		return 0.0
+		# Through one wall (a neighbouring room): muffled and quieter; further: nothing.
+		if not adjacent:
+			return 0.0
+		return wall_gain * proximity_gain(listener, speaker, 0, 0, full_distance, max_distance)
 	var d: float = listener.distance_to(speaker)
 	if d <= full_distance:
 		return 1.0

@@ -471,7 +471,7 @@ func _voice_noise(delta: float) -> void:
 			continue
 		var rate: float = 0.0
 		for ms: MonsterSim in monsters:
-			rate = maxf(rate, ms.data.voice_noise_per_sec * level)
+			rate = maxf(rate, ms.data.voice_noise(level))
 		if m.tool != null:
 			rate = maxf(rate * m.tool.voice_noise_mul, m.tool.voice_noise_min_per_sec * level)
 		if rate > 0.0:
@@ -642,22 +642,66 @@ func add_voice(peer_id: int, mover: MoverState) -> void:
 	add_child(speaker)
 	_voices[peer_id] = speaker
 	VoiceService.register_speaker(peer_id, speaker)
+	var others := PackedStringArray()
+	var names: PackedStringArray = seat_names()
+	for peer: int in _voices:
+		var vm: MoverState = _voices[peer].mover
+		if vm != null and vm.id < names.size():
+			others.append(names[vm.id])
+	_hud.set_crew(others)
 
 
-## Voice loudness per listener: distance and rooms (a wall = silence).
+## Voice loudness per listener: distance and rooms (one wall = muffled, more
+## = silence), the radio, each player's own volume, the room's echo.
 func _update_voices() -> void:
 	var b: GameBalance = GameManager.balance
 	var my_room: int = layout.room_at(player.pos, player.lane)
 	for peer: int in _voices:
 		var s: VoiceSpeaker = _voices[peer]
 		var m: MoverState = s.mover
-		s.gain = VoiceMath.proximity_gain(player.pos, m.pos, my_room, layout.room_at(m.pos, m.lane),
-			b.voice_full_distance, b.voice_max_distance) if m.present else 0.0
-		# Two radios: heard across the whole house.
-		if m.present and _has_radio(m) and _has_radio(player):
-			s.gain = maxf(s.gain, RADIO_GAIN)
+		var their_room: int = layout.room_at(m.pos, m.lane)
+		var near: bool = layout.rooms_adjacent(my_room, their_room)
+		s.gain = VoiceMath.proximity_gain(player.pos, m.pos, my_room, their_room,
+			b.voice_full_distance, b.voice_max_distance, near, b.voice_wall_gain) if m.present else 0.0
+		var bus: StringName = &"VoiceMuffled" if my_room != their_room else &"Voice"
+		# Radio key held and both carry a radio: heard across the whole house,
+		# thin and crackly (it still leaks in the room as a normal voice).
+		if m.present and s.on_radio() and _has_radio(m) and _has_radio(player) and s.gain < RADIO_GAIN:
+			s.gain = RADIO_GAIN
+			bus = &"VoiceRadio"
+		s.gain *= SettingsManager.player_voice_gain(seat_names()[m.id] if m.id < seat_names().size() else "")
+		if s.bus != bus:
+			s.bus = bus
 		_views[m.id].talking = s.level if s.gain > 0.0 else 0.0
 	_views[player.id].talking = VoiceService.local_level if net != null else 0.0
+	_room_echo(my_room)
+	_hud.set_talkers(_talkers())
+
+
+## The Voice bus echoes with the listener's room: a hall rings, a closet not.
+func _room_echo(room: int) -> void:
+	var rev: AudioEffectReverb = AudioBus.get_voice_reverb()
+	if rev == null:
+		return
+	var width: float = layout.rooms[room].x1 - layout.rooms[room].x0 if room >= 0 else 0.0
+	var k: float = clampf((width - 250.0) / 500.0, 0.0, 1.0)
+	rev.room_size = lerpf(0.2, 0.75, k)
+	rev.wet = lerpf(0.03, 0.22, k) if room >= 0 else 0.0
+
+
+## Names of the players talking right now (the HUD's talk marks).
+func _talkers() -> PackedStringArray:
+	var out := PackedStringArray()
+	if net == null:
+		return out
+	var names: PackedStringArray = seat_names()
+	if VoiceService.local_level > 0.1 and player.id < names.size():
+		out.append(names[player.id] + (tr(" · рация") if VoiceService.radio else ""))
+	for peer: int in _voices:
+		var s: VoiceSpeaker = _voices[peer]
+		if s.level > 0.1 and s.mover.id < names.size():
+			out.append(names[s.mover.id] + (tr(" · рация") if s.on_radio() else ""))
+	return out
 
 
 ## Turns sim/monster events into EventBus signals, sounds, toasts and effects.

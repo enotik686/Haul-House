@@ -180,6 +180,27 @@ func room_centers() -> PackedVector2Array:
 	return out
 
 
+## True when two rooms share a wall with a way through: side by side in one
+## row of one storey, or one behind the other with a doorway between them.
+## Voices carry muffled into such a room (VoiceMath.proximity_gain).
+func rooms_adjacent(a: int, b: int) -> bool:
+	if a < 0 or b < 0 or a == b or a >= rooms.size() or b >= rooms.size():
+		return false
+	var ra: RoomData = rooms[a]
+	var rb: RoomData = rooms[b]
+	if ra.storey != rb.storey:
+		return false
+	if ra.lane == rb.lane:
+		return absf(ra.x1 - rb.x0) < 1.0 or absf(rb.x1 - ra.x0) < 1.0
+	if absi(ra.lane - rb.lane) != 1:
+		return false
+	var front: int = mini(ra.lane, rb.lane)
+	for d: DoorData in doors:
+		if d.lane == front and d.storey == ra.storey and d.x >= maxf(ra.x0, rb.x0) and d.x <= minf(ra.x1, rb.x1):
+			return true
+	return false
+
+
 func room_lanes() -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for r: RoomData in rooms:

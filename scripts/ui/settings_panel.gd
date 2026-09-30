@@ -12,6 +12,11 @@ const QUALITIES: PackedStringArray = ["low", "medium", "high"]
 const VOICE_MODES: PackedStringArray = ["open", "ptt", "off"]
 
 var _first: Control
+## Other players in the session (set by the HUD): a volume slider each.
+var crew_names: PackedStringArray = PackedStringArray()
+var _crew_box: VBoxContainer
+var _mic_meter: ProgressBar
+var _mic_test: Button
 
 
 func _ready() -> void:
@@ -52,10 +57,32 @@ func _ready() -> void:
 	_slider(grid, tr("Голоса"), s.voice_volume, func(v: float) -> void: s.voice_volume = v)
 	_choice(grid, tr("Голосовой чат"), [tr("Открытый микрофон"), tr("Нажми и говори (V)"), tr("Выключен")],
 		VOICE_MODES.find(s.voice_mode), func(i: int) -> void: s.voice_mode = VOICE_MODES[i])
+	var devices: PackedStringArray = AudioServer.get_input_device_list() if DisplayServer.get_name() != "headless" else PackedStringArray(["Default"])
+	var current: int = maxi(0, devices.find(s.mic_device if not String(s.mic_device).is_empty() else "Default"))
+	_choice(grid, tr("Микрофон"), Array(devices), current, func(i: int) -> void:
+		s.mic_device = "" if devices[i] == "Default" else devices[i])
+	_row_label(grid, tr("Проверка микрофона"))
+	var mic_row := HBoxContainer.new()
+	_mic_test = Button.new()
+	_mic_test.text = tr("Проверить")
+	_mic_test.toggle_mode = true
+	_mic_test.toggled.connect(func(on: bool) -> void: VoiceService.mic_test(on))
+	mic_row.add_child(_mic_test)
+	_mic_meter = ProgressBar.new()
+	_mic_meter.max_value = 1.0
+	_mic_meter.show_percentage = false
+	_mic_meter.custom_minimum_size = Vector2(150, 16)
+	_mic_meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mic_meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mic_row.add_child(_mic_meter)
+	grid.add_child(mic_row)
 	_choice(grid, tr("Качество графики"), [tr("Низкое"), tr("Среднее"), tr("Высокое")],
 		QUALITIES.find(s.quality), func(i: int) -> void: s.quality = QUALITIES[i])
 	_choice(grid, tr("Язык"), [tr("Как в системе"), "Русский", "English"],
 		LOCALES.find(s.locale), func(i: int) -> void: s.locale = LOCALES[i])
+	# Per-player voice volume (0 = muted), filled on open() in a session.
+	_crew_box = VBoxContainer.new()
+	col.add_child(_crew_box)
 	_check(col, tr("Полный экран"), s.fullscreen, func(on: bool) -> void: s.fullscreen = on)
 	_check(col, tr("Эффект миниатюры (размытие краёв)"), s.tilt_shift, func(on: bool) -> void: s.tilt_shift = on)
 	_check(col, tr("Зерно плёнки"), s.film_grain, func(on: bool) -> void: s.film_grain = on)
@@ -76,12 +103,15 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
+	_fill_crew()
 	if _first != null:
 		_first.grab_focus()
 
 
 func close() -> void:
 	visible = false
+	if _mic_test != null and _mic_test.button_pressed:
+		_mic_test.button_pressed = false
 	closed.emit()
 
 
@@ -89,6 +119,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
+
+
+func _process(_delta: float) -> void:
+	if visible and _mic_meter != null:
+		_mic_meter.value = VoiceService.local_level
+
+
+## A slider per other player: how loud their voice is for you (0 = muted).
+func _fill_crew() -> void:
+	for c: Node in _crew_box.get_children():
+		c.queue_free()
+	if crew_names.is_empty():
+		return
+	var head := Label.new()
+	head.text = tr("Голоса бригады (0 — без звука)")
+	_crew_box.add_child(head)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	_crew_box.add_child(grid)
+	for n: String in crew_names:
+		var player_name: String = n
+		_slider(grid, player_name, SettingsManager.player_voice_gain(player_name), func(v: float) -> void:
+			SettingsManager.player_volumes[player_name] = v)
 
 
 func _changed() -> void:

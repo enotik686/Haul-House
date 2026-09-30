@@ -15,6 +15,8 @@ var mover: MoverState
 var gain: float = 0.0
 ## Recent loudness of what this speaker said (0..1), for the talk indicator.
 var level: float = 0.0
+## When this speaker last sent over the radio (ms), see on_radio().
+var radio_ms: int = -100000
 
 var _playback: AudioStreamGeneratorPlayback
 
@@ -29,6 +31,11 @@ func _init() -> void:
 	max_distance = 0.0
 	panning_strength = 0.6
 	unit_size = 100.0
+
+
+## Talking over the radio right now (a radio packet in the last 0.4 s).
+func on_radio() -> bool:
+	return Time.get_ticks_msec() - radio_ms < 400
 
 
 func push_samples(samples: PackedFloat32Array) -> void:
