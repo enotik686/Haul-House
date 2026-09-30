@@ -314,3 +314,25 @@ func _footprints(delta: float, shown: bool) -> void:
 	tw.tween_property(mat, ^"albedo_color:a", 0.0, FOOT_LIFE)
 	tw.parallel().tween_property(mat, ^"emission_energy_multiplier", 0.0, FOOT_LIFE)
 	tw.tween_callback(print_mesh.queue_free)
+
+
+var _whisper: Label3D
+
+## A muttered line by the monster, like a whisper (fades out).
+func mutter(text: String) -> void:
+	if _whisper == null:
+		_whisper = Label3D.new()
+		_whisper.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_whisper.pixel_size = 0.0026
+		_whisper.font_size = 30
+		_whisper.outline_size = 10
+		_whisper.outline_modulate = Color(0.0, 0.0, 0.02, 0.9)
+		_whisper.no_depth_test = true
+		_whisper.render_priority = 4
+		add_child(_whisper)
+	_whisper.text = text
+	_whisper.modulate = Color(monster.data.glow_color.lightened(0.3), 1.0)
+	_whisper.position = Vector3(0.0, _eye_height() + 0.45, 0.2)
+	var tw: Tween = _whisper.create_tween()
+	tw.tween_interval(2.0)
+	tw.tween_property(_whisper, ^"modulate:a", 0.0, 0.8)

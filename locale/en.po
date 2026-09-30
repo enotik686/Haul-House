@@ -1687,3 +1687,39 @@ msgstr "T → «Over here!» — honk as a decoy"
 
 msgid "Ой, скользко!"
 msgstr "Whoa, slippery!"
+
+msgid "Я слышу тебя…"
+msgstr "I can hear you…"
+
+msgid "Выходи-и…"
+msgstr "Come out-t…"
+
+msgid "Тук-тук…"
+msgstr "Knock, knock…"
+
+msgid "Где же ты, грузчик?"
+msgstr "Where are you, little mover?"
+
+msgid "Потанцуем?"
+msgstr "Shall we dance?"
+
+msgid "Ещё один куплет…"
+msgstr "One more verse…"
+
+msgid "Не прячься от музыки…"
+msgstr "Don't hide from the music…"
+
+msgid "Не смотри на меня…"
+msgstr "Don't look at me…"
+
+msgid "Кто трогал мои вещи?"
+msgstr "Who touched my things?"
+
+msgid "Я совсем рядом…"
+msgstr "I'm right here…"
+
+msgid "Садись… я мягкий…"
+msgstr "Sit down… I'm soft…"
+
+msgid "Возьми меня с собой…"
+msgstr "Take me with you…"

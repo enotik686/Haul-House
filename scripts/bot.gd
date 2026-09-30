@@ -256,7 +256,7 @@ func _react_to_monsters(dt: float) -> bool:
 	if not hunted and body.item == null and not partner.down:
 		# An awake monster close by in this row: freeze and keep quiet.
 		for ms: MonsterSim in monsters:
-			if ms.active and ms.body.lane == body.lane and absf(ms.body.pos.x - body.pos.x) < 260.0 and absf(ms.body.pos.y - body.pos.y) < 80.0:
+			if ms.active and ms.mood != MonsterSim.Mood.LURK and ms.body.lane == body.lane and absf(ms.body.pos.x - body.pos.x) < 260.0 and absf(ms.body.pos.y - body.pos.y) < 80.0:
 				_say("Замираю…", 0.6)
 				return true
 	if not hunted or body.item != null or partner.down:

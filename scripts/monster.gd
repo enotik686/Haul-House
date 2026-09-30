@@ -71,6 +71,7 @@ var last_seen: Vector2 = Vector2.INF
 var last_lane: int = 0
 var _stomp: float = 0.0
 var _creep: float = 0.0
+var _mutter: float = 3.0
 ## The night gets worse: the house multiplies the chase speed by this (every
 ## wake so far adds GameBalance.rage_per_wake; the final rush more).
 var rage: float = 1.0
@@ -270,6 +271,12 @@ func step(dt: float, noise: float) -> void:
 			body.lane = sim.surfaces.through(door, body.lane)
 
 	_carry_along()
+	# Searching or sniffing: it mutters (a whisper by it, scary and a tell).
+	if not data.mutters.is_empty() and (mood == Mood.SEARCH or suspect >= 0):
+		_mutter -= dt
+		if _mutter <= 0.0:
+			_mutter = data.mutter_interval * sim.rng.randf_range(0.8, 1.4)
+			events.append({"type": &"mutter", "position": body.pos, "monster": index, "line": sim.rng.randi() % data.mutters.size()})
 	# Creaking floorboards under a monster that is still looking (the hunt
 	# stomps instead): the house tells you it moves.
 	if hunt_target < 0 and dir != 0 and data.creep_interval > 0.0:
@@ -701,7 +708,7 @@ func _suspect_goal(dt: float) -> Dictionary:
 ## How scared mover `m` is of this monster (0..1): awake, in the row, close
 ## (fear_radius). The harmless tidy one scares nobody.
 func fear_of(m: MoverState) -> float:
-	if not active or data.tidy or not m.present or m.down or m.lane != body.lane or absf(m.pos.y - body.pos.y) > 120.0:
+	if not active or data.tidy or mood == Mood.LURK or not m.present or m.down or m.lane != body.lane or absf(m.pos.y - body.pos.y) > 120.0:
 		return 0.0
 	return clampf(1.0 - absf(m.pos.x - body.pos.x) / maxf(1.0, data.fear_radius), 0.0, 1.0)
 

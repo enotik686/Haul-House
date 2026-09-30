@@ -1104,6 +1104,12 @@ func dispatch(events: Array[Dictionary]) -> void:
 			&"horn":
 				_sfx(&"horn", e["position"], 0.0, 0)
 				_hud.toast(tr("Гудок! Всё, что слышит, идёт к фургону"), Hud.COL_LAMP)
+			&"mutter":
+				var mi: int = clampi(e.get("monster", 0), 0, monsters.size() - 1)
+				var lines: PackedStringArray = monsters[mi].data.mutters
+				if not lines.is_empty() and mi < _monster_views.size():
+					_monster_views[mi].mutter(tr(lines[int(e.get("line", 0)) % lines.size()]))
+					_sfx(&"whisper", e["position"], -4.0, monsters[mi].body.lane)
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":

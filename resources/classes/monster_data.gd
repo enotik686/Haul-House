@@ -69,6 +69,10 @@ extends Resource
 ## Awake but with nobody noticed, it creaks the floor this often while it
 ## moves (s): heard through walls and ceilings before it is seen.
 @export var creep_interval: float = 1.6
+## Muttered lines while it searches or sniffs (Russian message ids), every
+## mutter_interval seconds or so, shown as a whisper by the monster.
+@export var mutters: PackedStringArray = PackedStringArray()
+@export var mutter_interval: float = 5.0
 ## Ambush: having lost the trail and searched, it may slip into the walls
 ## (lurk_chance) for lurk_time seconds and come out in a room near the crew;
 ## emerge_warning seconds before, that room's lamp flickers and something
