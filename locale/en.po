@@ -1090,3 +1090,30 @@ msgstr "Unhooking… %d%%"
 
 msgid "E — снять"
 msgstr "E — unhook"
+
+msgid "Мимик"
+msgstr "Mimic"
+
+msgid "Горничная"
+msgstr "Maid"
+
+msgid "Ребёнок-призрак"
+msgstr "Ghost child"
+
+msgid "Мимик притворяется мебелью. Не хватайте то, что дышит."
+msgstr "The Mimic poses as furniture. Don't grab what breathes."
+
+msgid "Горничная уносит брошенные вещи на место. Не бросайте мебель посреди дома."
+msgstr "The Maid carries things left lying back where they were. Don't drop furniture in the middle of the house."
+
+msgid "Ребёнок-призрак ворует инструменты у тех, кто один и без фонарика."
+msgstr "The Ghost child steals tools from anyone alone without a flashlight."
+
+msgid "Это была не мебель!"
+msgstr "That wasn't furniture!"
+
+msgid "Горничная уносит на место: %s"
+msgstr "The Maid is putting it back: %s"
+
+msgid "Призрак утащил: %s. Оно снова у фургона"
+msgstr "The ghost took: %s. It's back at the van"

@@ -71,6 +71,29 @@ extends Resource
 @export var light_kill_radius: float = 0.0
 @export var light_kill_scale: float = 0.35
 
+@export_group("Trick: mimic")
+## Waits disguised as a piece of furniture (disguise_model, a Kenney furniture
+## model) until someone tries to pick it up (bitten at once) or a noise peak
+## wakes it; leaving, it turns back into furniture where it stands.
+@export var disguise: bool = false
+@export var disguise_model: String = "cabinetBedDrawer"
+
+@export_group("Trick: tidy")
+## Never catches anyone: walks to things left lying away from where they were
+## and carries them back (at least tidy_distance px off). Hums as she goes.
+@export var tidy: bool = false
+@export var tidy_distance: float = 150.0
+@export var hum_interval: float = 4.0
+
+@export_group("Trick: thief")
+## Sneaks up on a mover alone (nobody within lonely_radius) carrying a tool and
+## takes one back to the van rack instead of catching. Runs from a flashlight
+## within light_fear_radius.
+@export var steals_tools: bool = false
+@export var lonely_radius: float = 380.0
+@export var fears_light: bool = false
+@export var light_fear_radius: float = 240.0
+
 @export_group("Look")
 @export var color: Color = Color(0.1, 0.1, 0.14)
 ## Eyes, trick marks and the danger vignette: one colour per monster, so a

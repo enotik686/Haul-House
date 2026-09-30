@@ -69,6 +69,7 @@ func add_item(data: ItemData, floor_point: Vector2) -> ItemState:
 	it.base = floor_point
 	_layout_free(it)
 	it.attached = data.unhook_time
+	it.home = floor_point
 	if data.chime_noise > 0.0:
 		it.chime_timer = rng.randf_range(data.chime_interval_min, data.chime_interval_max)
 	items.append(it)
@@ -158,6 +159,8 @@ func try_grab(m: MoverState) -> bool:
 		return false
 	var found: Vector2i = nearest_free_grip(m, balance.grab_radius)
 	if found.x < 0:
+		# Nothing to hold here: the scene tells monsters (a mimic may be it).
+		events.append({"type": &"grab_miss", "mover": m.id, "position": hand(m)})
 		return false
 	var it: ItemState = items[found.x]
 	var i: int = found.y

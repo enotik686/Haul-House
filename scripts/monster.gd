@@ -19,6 +19,13 @@ extends RefCounted
 ##                 carry step, on every machine for its own movers).
 ##   statue        frozen while someone faces it, fast when nobody does; dims
 ##                 light circles around it (light_scale()).
+##   mimic         waits disguised as furniture (disguised); poke() from a
+##                 grab that found no item bites the grabber; leaving, it
+##                 turns back into furniture where it stands.
+##   tidy          never catches: carries things left lying away from home
+##                 back there (carrying), humming (event hum).
+##   thief         goes for a mover alone with a tool and puts one of their
+##                 tools back on the van rack (event stole); runs from light.
 
 enum Mood { HUNT, DASH, SEARCH, TUNE }
 
@@ -50,6 +57,11 @@ var sound_lane: int = 0
 var _search: float = 0.0
 ## Charm: time left in the current tune / rest.
 var _tune_timer: float = 0.0
+## Mimic: asleep in disguise (furniture) at body.pos.
+var disguised: bool = false
+## Tidy: the item being carried home (null = none) and the hum timer.
+var carrying: ItemState = null
+var _hum: float = 0.0
 
 
 func _init(p_data: MonsterData, p_sim: CarrySim, p_nav: NavGraph, p_index: int = 0) -> void:
@@ -58,6 +70,7 @@ func _init(p_data: MonsterData, p_sim: CarrySim, p_nav: NavGraph, p_index: int =
 	nav = p_nav
 	index = p_index
 	body.id = -1 - p_index
+	disguised = data.disguise
 
 
 func can_wake(noise: float) -> bool:
@@ -67,6 +80,11 @@ func can_wake(noise: float) -> bool:
 ## Appears at the spawn point farthest (by walking distance) from the nearest mover.
 ## `lanes` gives each spawn point's depth lane (missing = the front lane).
 func wake(spawns: PackedVector2Array, lanes: PackedInt32Array = PackedInt32Array()) -> void:
+	if disguised:
+		# A mimic comes to life where it stood as furniture.
+		spawns = PackedVector2Array([body.pos])
+		lanes = PackedInt32Array([body.lane])
+		disguised = false
 	var best: Vector2 = spawns[0] if not spawns.is_empty() else sim.respawn_point
 	var best_lane: int = lanes[0] if not lanes.is_empty() else 0
 	var best_d: float = -1.0
@@ -127,6 +145,8 @@ func step(dt: float, noise: float) -> void:
 	quiet = quiet + dt if noise < data.leave_noise else 0.0
 	if quiet >= data.leave_time:
 		active = false
+		disguised = data.disguise
+		_drop_carried()
 		if mood == Mood.TUNE:
 			events.append({"type": &"tune", "position": body.pos, "monster": index, "on": false})
 		mood = Mood.HUNT
@@ -150,6 +170,16 @@ func step(dt: float, noise: float) -> void:
 		depth = go.get("depth", 0)
 		if mood == Mood.DASH:
 			speed = data.dash_speed
+	elif data.tidy:
+		var go: Dictionary = _tidy_goal(dt)
+		dir = go["dir"]
+		climb = go["climb"]
+		depth = go.get("depth", 0)
+	elif data.steals_tools:
+		var go: Dictionary = _thief_goal()
+		dir = go["dir"]
+		climb = go["climb"]
+		depth = go.get("depth", 0)
 	else:
 		var target: MoverState = _nearest_mover()
 		if target != null:
@@ -183,14 +213,157 @@ func step(dt: float, noise: float) -> void:
 		if door >= 0:
 			body.lane = sim.surfaces.through(door, body.lane)
 
-	if cooldown <= 0.0:
+	_carry_along()
+	if cooldown <= 0.0 and not data.tidy:
 		for m: MoverState in sim.movers:
 			if m.stun > 0.0 or not m.present or m.lane != body.lane:
 				continue
 			var d: Vector2 = (m.pos - body.pos).abs()
 			if d.x < data.catch_reach.x and d.y < data.catch_reach.y:
-				_catch(m)
-				break
+				if data.steals_tools:
+					if _steal(m):
+						break
+				else:
+					_catch(m)
+					break
+
+
+## Mimic: puts it (asleep, disguised) at a spot in the house.
+func disguise_at(at: Vector2, lane: int) -> void:
+	body.pos = at
+	body.lane = lane
+	body.prev_x = at.x
+	disguised = true
+
+
+## A grab that found no item (CarrySim event grab_miss): if that was a
+## disguised mimic, it wakes and bites the grabber at once.
+func poke(m: MoverState, at: Vector2) -> void:
+	if not disguised or active or m.lane != body.lane:
+		return
+	if absf(at.x - body.pos.x) > data.catch_reach.x + 20.0 or absf(at.y - body.pos.y) > data.catch_reach.y + 40.0:
+		return
+	wake(PackedVector2Array(), PackedInt32Array())
+	events.append({"type": &"bite", "position": body.pos, "monster": index, "mover": m.id})
+	_catch(m)
+
+
+## Tidy: head for the carried item's home, or for the nearest thing lying far
+## from its own home; pick it up there. Hums now and then.
+func _tidy_goal(dt: float) -> Dictionary:
+	var none: Dictionary = {"dir": 0, "climb": false}
+	_hum -= dt
+	if _hum <= 0.0:
+		_hum = data.hum_interval
+		events.append({"type": &"hum", "position": body.pos, "monster": index})
+	if carrying != null and (carrying.is_held() or carrying.delivered):
+		carrying = null
+	var goal: Vector2
+	var goal_lane: int
+	if carrying != null:
+		goal = carrying.home
+		goal_lane = carrying.home_lane
+		if absf(goal.x - body.pos.x) < 14.0 and absf(goal.y - body.pos.y) < 30.0 and body.lane == goal_lane:
+			_drop_carried()
+			return none
+	else:
+		var best: ItemState = _untidy()
+		if best == null:
+			return none
+		if absf(best.base.x - body.pos.x) < 24.0 and absf(best.base.y - body.pos.y) < 30.0 and body.lane == best.lane:
+			carrying = best
+			events.append({"type": &"tidy", "position": body.pos, "monster": index, "item": best.id})
+			return none
+		goal = best.base
+		goal_lane = best.lane
+	var step_info: Dictionary = nav.next_step(body.pos, body.on_stairs, goal, false, body.lane, goal_lane)
+	return {"dir": step_info["dir"], "climb": step_info["climb"], "depth": step_info["depth"]}
+
+
+## The nearest thing lying far from its home (not in the van zone).
+func _untidy() -> ItemState:
+	var best: ItemState = null
+	var best_d: float = INF
+	for it: ItemState in sim.items:
+		if it.delivered or it.is_held() or not it.grounded or it.attached > 0.0 or it.data.flee_speed > 0.0:
+			continue
+		if it.center.distance_to(it.home) < data.tidy_distance and it.lane == it.home_lane:
+			continue
+		if sim.delivery_zone.has_point(it.center):
+			continue
+		var d: float = nav.distance(body.pos, body.on_stairs, it.base, false, body.lane, it.lane)
+		if d < best_d:
+			best_d = d
+			best = it
+	return best
+
+
+## The carried item rides above her hands.
+func _carry_along() -> void:
+	if carrying == null:
+		return
+	carrying.base = body.pos + Vector2(0.0, -30.0)
+	carrying.lane = body.lane
+	carrying.vel = Vector2.ZERO
+	carrying.grounded = true
+	carrying.angle = 0.0
+	sim._layout_free(carrying)
+
+
+func _drop_carried() -> void:
+	if carrying == null:
+		return
+	carrying.base = body.pos
+	carrying.grounded = false
+	carrying = null
+
+
+## Thief: go for a lonely mover with a tool; run from a flashlight.
+func _thief_goal() -> Dictionary:
+	var none: Dictionary = {"dir": 0, "climb": false}
+	if sim.rack == null:
+		return none
+	var best: MoverState = null
+	var best_d: float = INF
+	for m: MoverState in sim.movers:
+		if not m.present or m.stun > 0.0:
+			continue
+		var lit: bool = m.tool != null and m.tool.light_radius_mul > 1.0
+		if data.fears_light and lit and m.lane == body.lane and absf(m.pos.x - body.pos.x) < data.light_fear_radius:
+			# A flashlight near: away from it.
+			return {"dir": -1 if m.pos.x > body.pos.x else 1, "climb": false}
+		if sim.rack.count_of(m.id) == 0 or not _alone(m):
+			continue
+		var d: float = nav.distance(body.pos, body.on_stairs, m.pos, m.on_stairs, body.lane, m.lane)
+		if d < best_d:
+			best_d = d
+			best = m
+	if best == null:
+		return none
+	var step_info: Dictionary = nav.next_step(body.pos, body.on_stairs, best.pos, best.on_stairs, body.lane, best.lane)
+	return {"dir": step_info["dir"], "climb": step_info["climb"], "depth": step_info["depth"]}
+
+
+func _alone(m: MoverState) -> bool:
+	for o: MoverState in sim.movers:
+		if o != m and o.present and o.lane == m.lane and o.pos.distance_to(m.pos) < data.lonely_radius:
+			return false
+	return true
+
+
+## Thief: one of the mover's tools goes back on the van rack; then it vanishes
+## for a while (like leaving). False when they had nothing to take.
+func _steal(m: MoverState) -> bool:
+	var hook: int = sim.rack.holders.find(m.id)
+	if hook < 0:
+		return false
+	sim.rack.holders[hook] = -1
+	sim.apply_gear(m)
+	events.append({"type": &"stole", "position": body.pos, "monster": index, "mover": m.id, "tool": String(sim.rack.tools[hook].id)})
+	active = false
+	cooldown = data.attack_cooldown
+	events.append({"type": &"left", "position": body.pos, "monster": index})
+	return true
 
 
 ## Charm: the direction (-1, 0, 1) mover `m` is pulled while the tune plays.

@@ -35,6 +35,9 @@ var roped: bool = false
 ## unhook time) and who is doing it (-1 = nobody).
 var attached: float = 0.0
 var unhooker: int = -1
+## Where it stood at the start (the Maid carries things back there).
+var home: Vector2 = Vector2.ZERO
+var home_lane: int = 0
 
 
 func holder_count() -> int:

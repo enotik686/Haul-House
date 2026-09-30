@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"maid"
+display_name = "Горничная"
+base_speed = 70.0
+speed_per_noise = 0.3
+tidy = true
+tidy_distance = 150.0
+hum_interval = 4.0
+color = Color(0.16, 0.15, 0.2, 1)
+glow_color = Color(1, 0.7, 0.85, 1)
+leave_time = 8.0
+trick_text = "Горничная уносит брошенные вещи на место. Не бросайте мебель посреди дома."

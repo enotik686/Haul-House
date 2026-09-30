@@ -65,6 +65,11 @@ static func stream(name: StringName) -> AudioStreamWAV:
 			s = _concat(_noise(0.25, 0.3, 0.7), _noise(0.4, 0.25, 0.6))
 		&"meow":
 			s = _concat(_tone(520.0, 760.0, 0.18, 0.35, &"triangle"), _tone(760.0, 430.0, 0.4, 0.35, &"triangle"))
+		&"hum":
+			# A little tune hummed under the breath.
+			s = _concat(_concat(_tone(330.0, 330.0, 0.3, 0.2, &"sine"), _tone(392.0, 392.0, 0.3, 0.2, &"sine")), _tone(349.0, 340.0, 0.5, 0.2, &"sine"))
+		&"giggle":
+			s = _concat(_concat(_tone(880.0, 990.0, 0.09, 0.3, &"triangle"), _tone(990.0, 880.0, 0.09, 0.3, &"triangle")), _concat(_tone(880.0, 990.0, 0.09, 0.3, &"triangle"), _tone(1040.0, 780.0, 0.2, 0.3, &"triangle")))
 		&"heartbeat":
 			s = _concat(_tone(58.0, 44.0, 0.12, 0.9, &"sine"), _tone(52.0, 40.0, 0.16, 0.7, &"sine"))
 		_:

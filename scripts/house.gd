@@ -138,6 +138,7 @@ func _ready() -> void:
 	for i: int in house.items.size():
 		var state: ItemState = sim.add_item(house.items[i], house.item_positions[i])
 		state.lane = house.item_lanes[i] if i < house.item_lanes.size() else 0
+		state.home_lane = state.lane
 		var view := Item3D.new()
 		view.name = "Item%d_%s" % [i, house.items[i].id]
 		view.diorama = diorama
@@ -757,6 +758,20 @@ func dispatch(events: Array[Dictionary]) -> void:
 				var it: ItemState = sim.items[e["item"]]
 				EventBus.item_grabbed.emit(e["item"], e["mover"], e["grip"])
 				_sfx(&"grab", it.center, -10.0, it.lane)
+			&"grab_miss":
+				for ms: MonsterSim in monsters:
+					ms.poke(sim.movers[e["mover"]], e["position"])
+			&"bite":
+				_sfx(&"catch", e["position"], 0.0, sim.movers[e["mover"]].lane)
+				_hud.toast(tr("Это была не мебель!"), Hud.COL_DANGER)
+			&"hum":
+				_sfx(&"hum", e["position"], -8.0, _monster_lane(e))
+			&"tidy":
+				_hud.toast(tr("Горничная уносит на место: %s") % tr(sim.items[e["item"]].data.display_name), Hud.COL_LAMP)
+			&"stole":
+				var thief_tool: ToolData = GameManager.catalog.tool_by_id(StringName(e["tool"]))
+				_sfx(&"giggle", e["position"], -2.0, sim.movers[e["mover"]].lane)
+				_hud.toast(tr("Призрак утащил: %s. Оно снова у фургона") % (tr(thief_tool.display_name) if thief_tool != null else "?"), Hud.COL_DANGER)
 			&"release":
 				EventBus.item_released.emit(e["item"], e["mover"])
 			&"thrown":
@@ -1196,6 +1211,12 @@ func _build_monsters(replaying: bool, players: int) -> void:
 	for i: int in count:
 		var ms := MonsterSim.new(kinds[i], sim, nav, i)
 		monsters.append(ms)
+		if ms.data.disguise:
+			# A mimic stands as furniture in a room picked by the house (not the hall).
+			var centers: PackedVector2Array = layout.room_centers()
+			var lanes: PackedInt32Array = layout.room_lanes()
+			var k: int = 1 + absi(hash(house.id)) % maxi(1, centers.size() - 1)
+			ms.disguise_at(centers[k] + Vector2(60.0, 0.0), lanes[k])
 		var view := Monster3D.new()
 		view.diorama = diorama
 		view.name = "Monster%d" % i

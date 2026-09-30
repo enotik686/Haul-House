@@ -24,6 +24,8 @@ var _halo: OmniLight3D
 ## Body meshes with the outline in the glow colour, and whether it is on.
 var _outlined: Array[MeshInstance3D] = []
 var _outline_on: bool = false
+## Mimic: the furniture it poses as while asleep (breathes, blinks now and then).
+var _disguise: Node3D
 
 
 func setup(p_monster: MonsterSim, p_sleep: Vector3) -> void:
@@ -36,6 +38,12 @@ func setup(p_monster: MonsterSim, p_sleep: Vector3) -> void:
 			_fiddler()
 		&"mistress":
 			_mistress()
+		&"mimic":
+			_mimic()
+		&"maid":
+			_maid()
+		&"ghost_child":
+			_ghost_child()
 		_:
 			_shadow()
 	for g: Node in _body.find_children("*", "GeometryInstance3D", true, false):
@@ -96,13 +104,23 @@ func _process(delta: float) -> void:
 		if _outlined.is_empty():
 			_outlined = View3D.outline_targets(_body, 0.05, true)
 		View3D.set_outline(_outlined, View3D.outline(monster.data.glow_color, 0.012, 1.6) if want_outline else null)
+	if _disguise != null:
+		_disguise.visible = monster.disguised and not monster.active
+		_disguise.scale = Vector3(1.0, 1.0 + 0.025 * sin(_t * 1.3), 1.0)
+		if _disguise.visible:
+			for g: Node in _disguise.find_children("*", "GeometryInstance3D", true, false):
+				(g as GeometryInstance3D).transparency = cut
 	var still: bool = monster.seen
 	var sway: float = 0.0 if still else sin(_t * 3.0) * 0.06
 	_body.rotation_degrees.y = 55.0 * float(b.face)
 	_body.rotation.z = sway - (0.35 * float(b.face) if monster.mood == MonsterSim.Mood.DASH else 0.0)
 	# Eyes: on the face while awake; blinking in the attic while asleep.
 	var head: Vector3 = Vector3(0.05 * float(b.face), _eye_height(), 0.12)
-	if monster.active or sleep_point == Vector3.INF:
+	if _disguise != null and _disguise.visible:
+		# The tell: the "furniture" blinks once every few seconds.
+		_eyes.position = Vector3(0.0, 0.42, 0.25)
+		_set_eyes(1.0 if fmod(_t, 7.0) < 0.18 else 0.0)
+	elif monster.active or sleep_point == Vector3.INF:
 		_eyes.position = head
 		_set_eyes(_alpha * (0.8 + 0.2 * sin(_t * 5.0)))
 	else:
@@ -128,11 +146,57 @@ func _set_eyes(a: float) -> void:
 
 func _eye_height() -> float:
 	match monster.data.id:
+		&"mimic":
+			return 0.5
+		&"maid":
+			return 0.98
+		&"ghost_child":
+			return 0.62
 		&"fiddler":
 			return 0.8
 		&"mistress":
 			return 1.05
 	return 1.12
+
+
+## A cabinet with a mouth: the disguise model, and awake the same with teeth.
+func _mimic() -> void:
+	var path: String = "res://assets/models/furniture/%s.glb" % monster.data.disguise_model
+	if ResourceLoader.exists(path):
+		_disguise = (load(path) as PackedScene).instantiate()
+		_disguise.position = Vector3(-0.3, 0.0, 0.3)
+		add_child(_disguise)
+		View3D.set_outline(View3D.outline_targets(_disguise, 0.03), View3D.outline(View3D.LOOT, 0.014, 1.4))
+		var awake: Node3D = (load(path) as PackedScene).instantiate()
+		awake.position = Vector3(-0.3, 0.0, 0.3)
+		_body.add_child(awake)
+	var mouth := _part(Character3D._box(Vector3(0.5, 0.12, 0.05)), Vector3(0.0, 0.3, 0.32), _dark(Color(0.5, 0.05, 0.08)))
+	mouth.name = "Mouth"
+	for k: int in 6:
+		_part(Character3D._box(Vector3(0.04, 0.06, 0.02)), Vector3(-0.2 + k * 0.08, 0.35, 0.35), _dark(Color(0.95, 0.93, 0.85)))
+
+
+## A maid: long dark dress, white apron and cap, a feather duster.
+func _maid() -> void:
+	var dress := _dark(monster.data.color)
+	var white := _dark(Color(0.95, 0.94, 0.92))
+	_part(Character3D._cone(0.1, 0.28, 0.75), Vector3(0, 0.38, 0), dress)
+	_part(Character3D._box(Vector3(0.24, 0.5, 0.02)), Vector3(0, 0.4, 0.16), white)
+	_part(Character3D._capsule(0.09, 0.28), Vector3(0, 0.8, 0), dress)
+	_part(Character3D._sphere(0.1), Vector3(0, 0.98, 0.02), _dark(Color(0.85, 0.82, 0.86)))
+	_part(Character3D._box(Vector3(0.18, 0.04, 0.12)), Vector3(0, 1.08, 0.0), white)
+	var duster := _part(Character3D._capsule(0.012, 0.4), Vector3(0.22, 0.75, 0.08), _dark(Color(0.4, 0.28, 0.18)))
+	duster.rotation.z = -0.6
+	_part(Character3D._sphere(0.07), Vector3(0.36, 0.93, 0.08), _dark(Color(0.9, 0.55, 0.7)))
+
+
+## A child under a sheet: small, see-through, two dark eye holes.
+func _ghost_child() -> void:
+	var sheet := _dark(Color(monster.data.color, 0.7))
+	_part(Character3D._cone(0.05, 0.22, 0.6), Vector3(0, 0.3, 0), sheet)
+	_part(Character3D._sphere(0.13), Vector3(0, 0.62, 0), sheet)
+	for side: float in [-1.0, 1.0]:
+		_part(Character3D._sphere(0.025), Vector3(side * 0.05, 0.64, 0.12), _dark(Color(0.05, 0.05, 0.08)))
 
 
 func _shadow() -> void:

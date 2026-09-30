@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ghost_child"
+display_name = "Ребёнок-призрак"
+base_speed = 55.0
+speed_per_noise = 0.6
+steals_tools = true
+lonely_radius = 380.0
+fears_light = true
+light_fear_radius = 240.0
+attack_cooldown = 12.0
+color = Color(0.9, 0.93, 1, 1)
+glow_color = Color(0.6, 0.85, 1, 1)
+trick_text = "Ребёнок-призрак ворует инструменты у тех, кто один и без фонарика."
