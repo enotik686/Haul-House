@@ -125,14 +125,17 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 	environment.ambient_light_color = View3D.NIGHT.lerp(View3D.MOON, 0.35).lerp(View3D.DAWN_LIGHT, dawn)
 	moon.light_color = View3D.MOON.lerp(View3D.DAWN, dawn)
 	moon.light_energy = lerpf(0.35, 0.9, dawn)
-	# Camera: a little above, looking slightly down into the rooms.
+	# Camera: a 3/4 view from above (like a top-down action game), so walking
+	# into the room (W / S) reads on screen as well as walking along it.
 	_cam_target = _cam_target.lerp(focus, minf(1.0, delta * 5.0)) if _cam_target != Vector3.ZERO else focus
-	var dist: float = 5.6 / zoom
+	var dist: float = 5.4 / zoom
 	# The target is already in the row the camera looks into (View3D.world), so
 	# the camera keeps the same distance from it in every row.
 	var z_shift: float = 0.0
-	camera.position = _cam_target + Vector3(0.0, 1.3, dist + z_shift)
-	camera.look_at(_cam_target + Vector3(0.0, 0.82, z_shift - 1.0), Vector3.UP)
+	# Aim at the middle of the room's floor, not the walking line.
+	var mid: Vector3 = _cam_target + Vector3(0.0, 0.0, -0.55)
+	camera.position = mid + Vector3(0.0, 3.4 / zoom + 0.4, dist + z_shift)
+	camera.look_at(mid + Vector3(0.0, 0.45, z_shift), Vector3.UP)
 	# Tilt-shift: sharp around what the camera looks at, blurred edges, so the
 	# house reads as a miniature on a table.
 	if _cam_attr.dof_blur_far_enabled:

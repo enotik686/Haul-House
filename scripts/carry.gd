@@ -404,8 +404,8 @@ func _step_depth(m: MoverState, dt: float, want: float, mul: float) -> void:
 	m.take_depth_edge()
 	# The same walk speed and acceleration as along the row, in depth units.
 	var to_depth: float = HouseLayout.M_PER_PX / HouseLayout.DEPTH_UNIT_M
-	var target: float = want * balance.base_walk_speed * mul * clampf(m.pace, balance.pace_min, 1.0) * to_depth
-	var acc: float = (balance.accel if want != 0.0 else balance.decel) * maxf(balance.accel_min_factor, mul) * to_depth
+	var target: float = want * balance.base_walk_speed * mul * clampf(m.pace, balance.pace_min, 1.0) * to_depth * balance.depth_speed_mul
+	var acc: float = (balance.accel if want != 0.0 else balance.decel) * maxf(balance.accel_min_factor, mul) * to_depth * balance.depth_speed_mul
 	m.vdepth = move_toward(m.vdepth, target, acc * dt) if m.grounded and not m.on_stairs else 0.0
 	var door: int = surfaces.door_at(m.pos, m.lane) if m.grounded and not m.on_stairs else -1
 	var cap: float = 1.0 if door >= 0 else balance.depth_free_max

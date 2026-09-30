@@ -203,6 +203,9 @@ extends Resource
 ## W / S walk into the room and back (MoverState.depth, 0 = the walking line
 ## near the open front, 1 = the back wall) at the walk speed (CarrySim).
 ## The back wall: only a doorway lets you further (and through).
+## W / S walk this much faster than A / D (rooms are shallow; the owner found
+## the depth walk too slow at the same speed).
+@export var depth_speed_mul: float = 1.6
 @export var depth_free_max: float = 0.95
 ## How close to the camera (the open front of the row) you can walk.
 @export var depth_min: float = -0.25
