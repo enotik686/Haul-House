@@ -69,6 +69,9 @@ var diorama: Diorama
 ## An animation to hold instead of the state machine (photo poses, emotes);
 ## empty = follow the mover.
 var forced_anim: StringName = &""
+## Lines when fear gets bad (Russian message ids), and their cooldown.
+const SCARED: PackedStringArray = ["Мамочки…", "Оно рядом!", "Не дыши…", "Я тут не работаю!", "Кто выключил смелость?!"]
+var _scared_cd: float = 0.0
 ## A short line over the head (mishaps: "Ай, мизинчик!"), shown for quip_time.
 var quip: String = ""
 var quip_time: float = 0.0
@@ -231,6 +234,13 @@ func _process(delta: float) -> void:
 	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 6.0))
 	var p: Vector3 = View3D.world(mover.pos, mover.lane)
 	position = Vector3(p.x, p.y, _lane_z)
+	# Fear: the figure trembles, and says so once when it gets bad.
+	if mover.fear > 0.3 and not mover.down:
+		position.x += sin(_t * 71.0) * 0.008 * mover.fear
+	if mover.fear > 0.75 and _scared_cd <= 0.0 and quip_time <= 0.0:
+		_scared_cd = 9.0
+		say(tr(SCARED[randi() % SCARED.size()]), 1.4)
+	_scared_cd = maxf(0.0, _scared_cd - delta)
 	_apply_fade(mover.lane)
 	# Speed in the floor plane: along the row and into the room (W / S).
 	if _prev_depth == INF or mover.on_stairs:

@@ -202,3 +202,20 @@ static func _plain(d: MonsterData) -> MonsterData:
 	p.blind = false
 	p.hunts = false
 	return p
+
+
+## Escalation: a jumpier house wakes the next monster at less noise, and a
+## raging monster runs faster.
+func test_the_house_gets_jumpier_and_angrier() -> void:
+	var w: Array = _world()
+	var sim: CarrySim = w[0]
+	var monster: MonsterSim = w[2]
+	assert_true(not monster.can_wake(85.0), "not at 85 at first")
+	assert_true(monster.can_wake(85.0, 20.0), "a jumpier house wakes at 85")
+	sim.add_mover(Vector2(-600, 0))
+	monster.wake(PackedVector2Array([Vector2(1000, 0)]))
+	monster.step(DT, 50.0)
+	var calm: float = absf(monster.body.vel.x)
+	monster.rage = 1.3
+	monster.step(DT, 50.0)
+	assert_near(absf(monster.body.vel.x), calm * 1.3, 0.5, "rage makes it faster")

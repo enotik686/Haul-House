@@ -299,7 +299,7 @@ func _snapshot() -> Dictionary:
 	return {
 		"t": NetService.now(), "seats": seats, "m": mf, "mh": mh, "i": itf, "ih": ith,
 		"mo": mo,
-		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left,
+		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left, "wd": house.wake_drop,
 		"depart_ready": PackedInt32Array(house._departure_ready.keys()),
 		"ev": house.house_events.pack() if house.house_events != null else PackedFloat32Array(),
 		"rack": sim.rack.holders if sim.rack != null else PackedInt32Array(), "outfits": outfit_list,
@@ -431,3 +431,4 @@ func _apply_snapshot(t: float) -> void:
 	NoiseManager.set_level(latest["n"])
 	sim.money = latest["$"]
 	house.time_left = latest["tl"]
+	house.wake_drop = float(latest.get("wd", house.wake_drop))

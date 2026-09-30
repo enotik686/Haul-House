@@ -100,6 +100,14 @@ extends Resource
 ## Seconds between one house event ending and the next card of the deck arming.
 @export var house_event_gap: float = 30.0
 
+@export_group("Escalation")
+## Every wake makes the house jumpier: the next monster wakes this much
+## sooner (noise), down to wake_min; and every awake monster is faster by
+## rage_per_wake (x chase speed) for each wake so far.
+@export var wake_drop_per_wake: float = 10.0
+@export var wake_min: float = 60.0
+@export var rage_per_wake: float = 0.08
+
 @export_group("Body")
 ## Hand point relative to the feet (x is mirrored by facing).
 @export var hand_offset: Vector2 = Vector2(9.0, -32.0)
@@ -243,6 +251,8 @@ extends Resource
 @export var stamina_load_base: float = 1.15
 @export var stamina_still_mul: float = 0.5
 @export var stamina_regen: float = 0.2
+## Full fear (a monster right there) drains stamina this many times faster.
+@export var fear_stamina_mul: float = 2.5
 ## Out of stamina: the item slips out of the hands, a short stagger, noise.
 @export var exhausted_stun: float = 1.2
 @export var exhausted_noise: float = 12.0

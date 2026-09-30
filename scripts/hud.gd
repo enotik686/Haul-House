@@ -26,6 +26,7 @@ var _noise: VuMeter
 var _noise_state: Label
 var _monster_state: Label
 var _monster_active: bool = false
+var _threshold: int = 100
 var _chips: GridContainer
 var _status: Label
 var _pace: Label
@@ -80,12 +81,19 @@ func set_noise(level: float) -> void:
 
 
 ## While the monster is awake the noise panel says so.
-func set_monster(active: bool) -> void:
+func set_monster(active: bool, threshold: int = 100) -> void:
+	if threshold != _threshold:
+		_threshold = threshold
+		# The red zone of the meter starts a little before the threshold.
+		_noise.red_from = threshold - 20.0
+		_noise.queue_redraw()
+		if not active:
+			_monster_state.text = tr("порог %d") % threshold
 	if active == _monster_active:
 		return
 	_monster_active = active
 	_noise.alarm = active
-	_monster_state.text = tr("идёт на шум") if active else tr("порог 100")
+	_monster_state.text = tr("идёт на шум") if active else tr("порог %d") % _threshold
 	_monster_state.add_theme_color_override(&"font_color", COL_DANGER if active else COL_MUTE)
 	_noise_state.text = tr("ДОМ ПРОСНУЛСЯ") if active else ""
 	_noise_state.add_theme_color_override(&"font_color", COL_DANGER)

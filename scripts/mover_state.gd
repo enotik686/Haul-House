@@ -44,6 +44,9 @@ var tool: ToolData = null
 var item: ItemState = null
 var grip: int = -1
 var stun: float = 0.0
+## Fear 0..1: an awake monster close by (MonsterSim.fear_of, set by the scene
+## every step on every machine). Arms tire faster, the figure trembles.
+var fear: float = 0.0
 ## In a hiding spot (Phase 15A.3a; index into CarrySim.hides, -1 = not): the
 ## body stays put and monsters cannot see it (sounds still carry).
 var hide: int = -1

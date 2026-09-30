@@ -122,6 +122,10 @@ var _decoy_id: int = -1
 var _remote_fix: Dictionary[int, bool] = {}
 ## Client: what we last told the host about holding E at an event spot.
 var _fix_sent: bool = false
+## The night gets worse: every wake lowers the next wake threshold by this
+## much (host; clients get it in snapshots) and makes monsters faster.
+var wake_drop: float = 0.0
+var _wakes_total: int = 0
 
 @onready var _hud: Hud = $Hud
 
@@ -349,6 +353,12 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed(&"call_bot"):
 			bob.summon()
 		bob.think(delta)
+	# Fear of whatever is awake close by (every machine: stamina is simulated
+	# by whoever moves the mover).
+	for m: MoverState in sim.movers:
+		m.fear = 0.0
+		for ms: MonsterSim in monsters:
+			m.fear = maxf(m.fear, ms.fear_of(m))
 	# The charm tune overrides the feet of movers near a playing monster.
 	for ms: MonsterSim in monsters:
 		ms.apply_charm()
@@ -362,7 +372,7 @@ func _physics_process(delta: float) -> void:
 		# A noise peak wakes the next sleeping monster (one per peak).
 		var peak: float = NoiseManager.model.take_peak()
 		for ms: MonsterSim in monsters:
-			if ms.can_wake(peak):
+			if ms.can_wake(peak, wake_drop):
 				ms.wake(layout.room_centers(), layout.room_lanes())
 				# Waking takes the edge off: noise drops so players get a chance.
 				NoiseManager.set_level(ms.data.noise_after_wake)
@@ -953,6 +963,14 @@ func dispatch(events: Array[Dictionary]) -> void:
 				var ms: MonsterSim = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)]
 				(_playtest["wakes"] as Array).append({"monster": String(ms.data.id), "t": snappedf(house.shift_duration - time_left, 0.1)})
 				EventBus.monster_woke.emit(e["position"])
+				if net == null or net.is_host:
+					_wakes_total += 1
+					var b: GameBalance = GameManager.balance
+					wake_drop = minf(house.monster.wake_noise - b.wake_min, wake_drop + b.wake_drop_per_wake)
+					for rm: MonsterSim in monsters:
+						rm.rage = 1.0 + b.rage_per_wake * _wakes_total
+				if _wakes_total > 1:
+					_hud.toast(tr("Дом всё злее: порог шума %d") % roundi(house.monster.wake_noise - wake_drop), Hud.COL_DANGER)
 				_mark_highlight(Replay.interest(&"woke"), _loudest(), tr("разбудил дом"), e["position"], ms.body.lane)
 				_sfx(&"wake", e["position"], 0.0, ms.body.lane)
 				_hud.toast(tr("Проснулся: %s!") % tr(ms.data.display_name), Hud.COL_DANGER)
@@ -1340,7 +1358,7 @@ func _refresh_hud() -> void:
 	if _van_clock != null:
 		var s: int = ceili(maxf(0.0, time_left))
 		_van_clock.text = "%d:%02d" % [floori(s / 60.0), s % 60]
-	_hud.set_monster(awake_count() > 0)
+	_hud.set_monster(awake_count() > 0, roundi(house.monster.wake_noise - wake_drop))
 	var colors: Array[Color] = []
 	var done: Array[bool] = []
 	for it: ItemState in sim.items:

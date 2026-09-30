@@ -69,6 +69,9 @@ var _contact: float = 0.0
 var last_seen: Vector2 = Vector2.INF
 var last_lane: int = 0
 var _stomp: float = 0.0
+## The night gets worse: the house multiplies the chase speed by this (every
+## wake so far adds GameBalance.rage_per_wake; the final rush more).
+var rage: float = 1.0
 ## Suspicion of a hiding spot (index into sim.hides, -1 = none), 0..1.5,
 ## and the seconds left sniffing at it (0 = not sniffing yet).
 var suspect: int = -1
@@ -85,8 +88,10 @@ func _init(p_data: MonsterData, p_sim: CarrySim, p_nav: NavGraph, p_index: int =
 	disguised = data.disguise
 
 
-func can_wake(noise: float) -> bool:
-	return not active and cooldown <= 0.0 and noise >= data.wake_noise
+## `drop`: how much jumpier the house got (House: every wake lowers the
+## threshold for the next one).
+func can_wake(noise: float, drop: float = 0.0) -> bool:
+	return not active and cooldown <= 0.0 and noise >= data.wake_noise - drop
 
 
 ## Appears at the spawn point farthest (by walking distance) from the nearest mover.
@@ -177,7 +182,7 @@ func step(dt: float, noise: float) -> void:
 	var dir: int = 0
 	var climb: bool = false
 	var depth: int = 0
-	var speed: float = data.chase_speed(noise)
+	var speed: float = data.chase_speed(noise) * rage
 	if recoil > 0.0:
 		recoil -= dt
 		dir = dir_away
@@ -657,3 +662,11 @@ func _suspect_goal(dt: float) -> Dictionary:
 		suspicion *= 0.3
 		events.append({"type": &"gave_up", "position": body.pos, "monster": index, "spot": spot_i})
 	return none
+
+
+## How scared mover `m` is of this monster (0..1): awake, in the row, close
+## (fear_radius). The harmless tidy one scares nobody.
+func fear_of(m: MoverState) -> float:
+	if not active or data.tidy or not m.present or m.down or m.lane != body.lane or absf(m.pos.y - body.pos.y) > 120.0:
+		return 0.0
+	return clampf(1.0 - absf(m.pos.x - body.pos.x) / maxf(1.0, data.fear_radius), 0.0, 1.0)

@@ -664,7 +664,8 @@ func _mishaps(m: MoverState, dt: float, pushing: float) -> void:
 	elif m.stun <= 0.0:
 		var load: float = maxf(0.05, balance.stamina_load_base - m.item.data.speed_factor) / maxf(1.0, m.item.holder_count())
 		var moving: bool = absf(m.vel.x) > 5.0
-		m.stamina -= balance.stamina_drain * load * (1.0 if moving else balance.stamina_still_mul) * dt
+		# Fear (an awake monster close by, MoverState.fear) empties the arms faster.
+		m.stamina -= balance.stamina_drain * load * (1.0 if moving else balance.stamina_still_mul) * (1.0 + (balance.fear_stamina_mul - 1.0) * m.fear) * dt
 		if m.stamina <= 0.0:
 			m.stamina = 0.0
 			events.append({"type": &"exhausted", "mover": m.id, "position": m.pos})

@@ -154,3 +154,27 @@ func test_bob_shouts_for_the_hidden_player_and_gets_away() -> void:
 	assert_true(shouted, "Bob shouted")
 	assert_true(bob_body.hp >= GameManager.balance.max_hp - 0.01 and bob_body.stun <= 0.0, "and got away (hid, ran or froze)")
 	assert_true(player.hidden and player.stun <= 0.0, "the player was not found")
+
+
+## Fear: an awake monster close by makes carrying tire the arms faster.
+func test_fear_drains_stamina_faster() -> void:
+	var w: Array = _world()
+	var sim: CarrySim = w[0]
+	var ms: MonsterSim = w[1]
+	var box: ItemData = load("res://resources/items/box.tres")
+	var drains: Array[float] = []
+	for scared: bool in [false, true]:
+		var s2 := CarrySim.new(GameManager.balance, sim.surfaces)
+		var m: MoverState = s2.add_mover(Vector2(0.0, 0.0))
+		m.grounded = true
+		var it: ItemState = s2.add_item(box, Vector2(0.0, 0.0))
+		m.pos.x = s2.grip_pos(it, 0).x
+		s2.try_grab(m)
+		var ms2 := MonsterSim.new(shadow, s2, NavGraph.new(s2.surfaces))
+		ms2.wake(PackedVector2Array([m.pos + Vector2(60.0, 0.0)]))
+		m.fear = ms2.fear_of(m) if scared else 0.0
+		for i: int in 60:
+			m.move = 1.0 if i % 2 == 0 else -1.0
+			s2.step(DT)
+		drains.append(1.0 - m.stamina)
+	assert_true(drains[1] > drains[0] * 1.5, "scared arms tire faster (%.3f vs %.3f)" % [drains[1], drains[0]])

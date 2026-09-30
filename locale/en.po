@@ -1594,3 +1594,24 @@ msgstr "💡 Lighting the way!"
 
 msgid "Грузчик: доставка +%d%%"
 msgstr "Loader: deliveries +%d%%"
+
+msgid "Мамочки…"
+msgstr "Mommy…"
+
+msgid "Оно рядом!"
+msgstr "It's close!"
+
+msgid "Не дыши…"
+msgstr "Don't breathe…"
+
+msgid "Я тут не работаю!"
+msgstr "I don't work here!"
+
+msgid "Кто выключил смелость?!"
+msgstr "Who switched off the courage?!"
+
+msgid "порог %d"
+msgstr "wakes at %d"
+
+msgid "Дом всё злее: порог шума %d"
+msgstr "The house is getting angrier: it wakes at %d"
