@@ -40,6 +40,12 @@ func _build(r: ShiftResult) -> void:
 	if r.new_best:
 		_add(_label(tr("Новый рекорд!"), 16, COL_LAMP))
 	_add_photo()
+	if not r.order_text.is_empty():
+		var ok: String = (tr("выполнен") + "  +$%d" % r.order_bonus) if r.order_done else tr("не выполнен")
+		var line := _label(tr("Заказ: %s — %s") % [tr(r.order_text), ok], 16, COL_OK if r.order_done else COL_DANGER)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size.x = 460
+		_add(line)
 	_add_review(r.review)
 	_add_week_report(SaveManager.last_report)
 	# Funny awards: the part people screenshot.

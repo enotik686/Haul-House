@@ -24,6 +24,11 @@ extends Resource
 @export var peak_noise: float = 0.0
 ## The client's review (Reviews.pick): {id, text, about, stars}.
 @export var review: Dictionary = {}
+## The client order taken for this shift ("" = none), whether it was met and
+## the bonus paid for it.
+@export var order_text: String = ""
+@export var order_done: bool = false
+@export var order_bonus: int = 0
 
 
 ## Stars by share of the house maximum; thresholds come from GameBalance.

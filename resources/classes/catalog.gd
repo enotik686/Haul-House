@@ -9,6 +9,8 @@ extends Resource
 @export var cosmetics: Array[CosmeticData] = []
 ## Client reviews after a shift (Reviews.pick).
 @export var reviews: Array[ReviewData] = []
+## Client orders for the garage job board (Orders.board).
+@export var orders: Array[OrderData] = []
 @export var economy: EconomyData
 
 
@@ -40,4 +42,11 @@ func house_by_id(id: StringName) -> HouseData:
 	for h: HouseData in houses:
 		if h.id == id:
 			return h
+	return null
+
+
+func order_by_id(id: StringName) -> OrderData:
+	for o: OrderData in orders:
+		if o.id == id:
+			return o
 	return null

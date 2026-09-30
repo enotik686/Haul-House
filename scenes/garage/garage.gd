@@ -47,7 +47,7 @@ func _rebuild() -> void:
 	_review_wall(save)
 
 	# House: locked ones show when they open up.
-	_col.add_child(_label(tr("Заказ"), 13, COL_MUTE, false))
+	_col.add_child(_label(tr("Дом"), 13, COL_MUTE, false))
 	var pick := OptionButton.new()
 	for i: int in catalog.houses.size():
 		var h: HouseData = catalog.houses[i]
@@ -68,6 +68,7 @@ func _rebuild() -> void:
 	_col.add_child(pick)
 	if not GameManager.selected_house.rule_text.is_empty():
 		_col.add_child(_label(tr(GameManager.selected_house.rule_text), 13, COL_MUTE, false))
+	_job_board(save)
 
 	# Tools: each has an upside and a price in noise or speed. Every copy is
 	# one physical tool; loaded ones hang on the van rack for the whole crew.
@@ -144,6 +145,32 @@ func _do(ok: bool) -> void:
 	if ok:
 		SaveManager.save_game()
 	_rebuild()
+
+
+## The job board: three client orders for this shift (the same for the same
+## week and shift), take one for its bonus or none. Online only the host picks.
+func _job_board(save: SaveData) -> void:
+	var house: HouseData = GameManager.selected_house
+	var seed: int = save.week * 100 + save.shift_in_week * 10 + absi(hash(house.id)) % 10
+	var offers: Array[OrderData] = Orders.board(GameManager.catalog.orders, house, seed)
+	if GameManager.selected_order != null and not offers.has(GameManager.selected_order):
+		GameManager.selected_order = null
+	_col.add_child(_label(tr("Заказы клиента (бонус, если выполнить)"), 13, COL_MUTE, false))
+	var row := HFlowContainer.new()
+	var choices: Array = [null]
+	choices.append_array(offers)
+	for o: Variant in choices:
+		var order: OrderData = o
+		var b := Button.new()
+		b.text = (tr(order.text) + "  +$%d" % order.bonus) if order != null else tr("Без заказа")
+		b.toggle_mode = true
+		b.button_pressed = GameManager.selected_order == order
+		b.disabled = _is_guest()
+		b.pressed.connect(func() -> void:
+			GameManager.selected_order = order
+			_rebuild())
+		row.add_child(b)
+	_col.add_child(row)
 
 
 ## The last client reviews on the garage wall (stars out of 5 and the quote).

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="OrderData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/order_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"quiet"
+text = "Соседи спят: шум ни разу не выше 60."
+condition = &"quiet"
+threshold = 60.0
+bonus = 140

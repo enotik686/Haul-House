@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="OrderData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/order_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"no_wakes"
+text = "Чтобы в доме никто не проснулся."
+condition = &"no_wakes"
+bonus = 170

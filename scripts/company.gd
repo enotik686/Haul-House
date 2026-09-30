@@ -25,11 +25,12 @@ func rent_due() -> int:
 ## {week, shift, shifts_per_week, rent, week_earnings, settled, paid, next_week, new_best}.
 func record_shift(r: ShiftResult) -> Dictionary:
 	save.money += r.money
+	save.money += r.order_bonus
 	var best: int = save.best_scores.get(r.house_id, 0)
 	r.new_best = r.money > best and r.money > 0
 	if r.money > best:
 		save.best_scores[r.house_id] = r.money
-	save.week_earnings += r.money
+	save.week_earnings += r.money + r.order_bonus
 	save.shift_in_week += 1
 	if not r.review.is_empty():
 		save.reviews.push_front({"text": r.review["text"], "about": r.review.get("about", ""), "stars": r.review["stars"], "house": String(r.house_id)})

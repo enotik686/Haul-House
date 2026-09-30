@@ -1117,3 +1117,48 @@ msgstr "The Maid is putting it back: %s"
 
 msgid "Призрак утащил: %s. Оно снова у фургона"
 msgstr "The ghost took: %s. It's back at the van"
+
+msgid "Дом"
+msgstr "House"
+
+msgid "Заказы клиента (бонус, если выполнить)"
+msgstr "Client orders (a bonus if you do it)"
+
+msgid "Без заказа"
+msgstr "No order"
+
+msgid "Заказ: %s — %s"
+msgstr "Order: %s — %s"
+
+msgid "выполнен"
+msgstr "done"
+
+msgid "не выполнен"
+msgstr "missed"
+
+msgid "Заказ клиента: %s (+$%d)"
+msgstr "Client order: %s (+$%d)"
+
+msgid "Антиквариат: ни одной вещи хуже 90% целости."
+msgstr "Antiques: nothing under 90% condition."
+
+msgid "Соседи спят: шум ни разу не выше 60."
+msgstr "The neighbours are asleep: noise never above 60."
+
+msgid "Срочно: вынести всё за две минуты."
+msgstr "Rush job: everything out in two minutes."
+
+msgid "Бабушкино пианино — целым, не меньше 80%."
+msgstr "Grandma's piano — in one piece, at least 80%."
+
+msgid "Аквариум — хоть с половиной воды."
+msgstr "The aquarium — with at least half the water."
+
+msgid "Рояль в фургоне и почти без царапин (85%)."
+msgstr "The grand piano in the van, hardly a scratch (85%)."
+
+msgid "Чтобы в доме никто не проснулся."
+msgstr "Nothing in the house wakes up."
+
+msgid "Всё до последней коробки."
+msgstr "Everything, down to the last box."

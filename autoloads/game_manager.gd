@@ -23,6 +23,8 @@ var catalog: Catalog
 var van_tool_ids: PackedStringArray = PackedStringArray()
 ## House picked in the menu (solo Play and the host's network start).
 var selected_house: HouseData
+## The client order taken on the job board for the next shift (null = none).
+var selected_order: OrderData = null
 var state: State = State.MENU
 var mode: Mode = Mode.SOLO
 var current_house: HouseData
@@ -77,7 +79,7 @@ func start_net_shift(house: HouseData) -> void:
 	van_tool_ids = PackedStringArray()
 	for t: ToolData in SaveManager.company().van_tools():
 		van_tool_ids.append(String(t.id))
-	NetService.send(0, &"start", {"house": house.resource_path, "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size()}, true)
+	NetService.send(0, &"start", {"house": house.resource_path, "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size(), "order": String(selected_order.id) if selected_order != null else ""}, true)
 	start_shift(house)
 
 
@@ -140,6 +142,7 @@ func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
 		van_tool_ids = data.get("rack", PackedStringArray())
 		shift_monsters = data.get("monsters", 1)
 		skip_intro = data.get("dropin", false)
+		selected_order = catalog.order_by_id(StringName(data.get("order", "")))
 		start_shift(load(data["house"]) as HouseData)
 	elif kind == &"hub" and not NetService.is_host():
 		go_to_garage()
@@ -154,6 +157,8 @@ func _on_net_closed() -> void:
 
 func _on_shift_ended(result: ShiftResult) -> void:
 	last_result = result
+	# An order is for one shift.
+	selected_order = null
 	state = State.RESULTS
 	SaveManager.record_shift(result)
 	SteamService.on_shift_result(result)

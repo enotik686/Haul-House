@@ -219,6 +219,8 @@ func _ready() -> void:
 	else:
 		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   T — эмоции   F8 — клип   Esc — пауза"))
 	_hud.toast(tr("Вывезите всё до рассвета. Тихо!"))
+	if GameManager.selected_order != null:
+		_hud.toast(tr("Заказ клиента: %s (+$%d)") % [tr(GameManager.selected_order.text), GameManager.selected_order.bonus], Hud.COL_OK)
 	if not house.rule_text.is_empty():
 		_hud.toast(tr(house.rule_text), Hud.COL_LAMP)
 	if bob != null:
@@ -942,6 +944,11 @@ func _finish(won: bool) -> void:
 	r.peak_noise = _peak_noise
 	# The same review on every machine: the seed comes from the shared result.
 	r.review = Reviews.pick(GameManager.catalog.reviews, r, r.money * 31 + r.delivered_count * 7 + r.stuns)
+	var order: OrderData = GameManager.selected_order
+	if order != null:
+		r.order_text = order.text
+		r.order_done = Orders.done(order, r)
+		r.order_bonus = order.bonus if r.order_done else 0
 	if net == null or net.is_host:
 		r.awards = Awards.compute(sim.movers, seat_names())
 	else:
