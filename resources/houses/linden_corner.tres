@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://resources/classes/house_event_data.gd" id="ev_cls"]
 [ext_resource type="Resource" path="res://resources/events/power_outage.tres" id="ev_outage"]
 [ext_resource type="Resource" path="res://resources/events/door_jam.tres" id="ev_jam"]
+[ext_resource type="Resource" path="res://resources/events/furniture_shove.tres" id="ev_shove"]
 
 [resource]
 script = ExtResource("12_tm23f")
@@ -32,4 +33,4 @@ min_week = 5
 items = Array[ExtResource("3_wdw3x")]([ExtResource("4_hhw8o"), ExtResource("5_4aofu"), ExtResource("6_txt3a"), ExtResource("7_tyjq7"), ExtResource("6_txt3a"), ExtResource("8_ojdl4"), ExtResource("7_tyjq7"), ExtResource("8_ojdl4")])
 item_positions = PackedVector2Array(839, 0, 1043, -280, 1082, -280, 861, -280, 1201, 0, 497, -280, 620, -280, 1003, 0)
 item_lanes = PackedInt32Array(0, 0, 1, 0, 1, 1, 0, 0)
-events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage"), ExtResource("ev_jam")])
+events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage"), ExtResource("ev_jam"), ExtResource("ev_shove")])

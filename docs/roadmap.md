@@ -605,8 +605,8 @@ and be replayable through the host-authoritative simulation.
 - [~] Add a small seeded event deck per house (blocked door, moving furniture,
   false loot) only after the first event works. Never close every route or
   trigger an event without an audio/visual warning and a countermeasure.
-  Deck done (HouseEvents) with the outage and the jammed door; moving
-  furniture and false loot are still to add.
+  Deck done (HouseEvents) with the outage, the jammed door and moving
+  furniture; false loot is still to add.
 - [~] Record event state in net snapshots and clips; test solo, local, online
   latency and old replays. Event states are in snapshots ("ev") and clips;
   solo checked in a window and headless tests; live online latency pending.

@@ -307,3 +307,8 @@ func _own(src: Material) -> StandardMaterial3D:
 	_mats.append(m)
 	_base_colors.append(m.albedo_color)
 	return m
+
+
+## Shakes the item for a moment (a house event pushing it: FurnitureShove).
+func rattle(seconds: float) -> void:
+	_shake = maxf(_shake, seconds)

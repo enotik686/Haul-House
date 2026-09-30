@@ -1450,3 +1450,21 @@ msgstr "Door forced! Nice one, %s"
 
 msgid "Дверь со скрипом открылась сама."
 msgstr "The door creaks open by itself."
+
+msgid "В комнате «%s» что-то скребётся по полу…"
+msgstr "Something is scraping across the floor in the %s…"
+
+msgid "Мебель ползёт сама! Хватайте её (E), пока не упала"
+msgstr "The furniture is crawling by itself! Grab it (E) before it falls"
+
+msgid "↔ ПОЛЗЁТ!"
+msgstr "↔ CRAWLING!"
+
+msgid "Мебель ползёт в комнате «%s» — схватите её (E), пока не упала в пролёт"
+msgstr "Furniture is crawling in the %s — grab it (E) before it falls down the stairwell"
+
+msgid "Поймали! Держит: %s"
+msgstr "Caught! Holding it: %s"
+
+msgid "Мебель затихла."
+msgstr "The furniture has gone still."

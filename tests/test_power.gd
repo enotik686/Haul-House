@@ -234,3 +234,60 @@ func test_deck_is_seeded_and_plays_one_event_at_a_time() -> void:
 	c.setup(house, 42)
 	c.set_state(a.pack(), sim)
 	assert_eq(c.runners[a.deck[0]].state, HouseEvent.State.DONE, "mirrors the host")
+
+
+func _house_sim(house: HouseData) -> CarrySim:
+	var sim := CarrySim.new(_balance(), house.layout.build_surfaces())
+	for i: int in house.items.size():
+		var it: ItemState = sim.add_item(house.items[i], house.item_positions[i])
+		it.lane = house.item_lanes[i] if i < house.item_lanes.size() else 0
+	return sim
+
+
+## Moving furniture: an item upstairs crawls to the stairwell and tumbles
+## down unless somebody grabs it; grabbing it ends the event.
+func test_furniture_crawls_to_the_stairwell_unless_caught() -> void:
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var ev: HouseEventData = load("res://resources/events/furniture_shove.tres")
+	for catch_it: bool in [false, true]:
+		var sim := _house_sim(house)
+		var m: MoverState = sim.add_mover(house.layout.spawn_point())
+		m.grounded = true
+		var shove := FurnitureShove.new(ev, 0)
+		shove.armed = true
+		shove.on_delivered(900)
+		shove.step(0.05, 100.0, 100.0, 0.0, sim, _hold)
+		assert_eq(shove.state, HouseEvent.State.WARNING, "an item is picked and rattles first")
+		var it: ItemState = sim.items[shove.target]
+		var start: Vector2 = it.base
+		assert_true(not is_nan(shove._stairwell_x(it, sim)), "prefers loot next to a stairwell")
+		var fell: bool = false
+		var caught_by: int = -2
+		var moved: float = 0.0
+		for i: int in 60 * 30:
+			sim.step(1.0 / 60.0)
+			shove.step(1.0 / 60.0, 100.0 + i / 60.0, 90.0, 0.0, sim, _hold)
+			fell = fell or not it.grounded
+			moved = maxf(moved, it.base.distance_to(start))
+			if catch_it and shove.state == HouseEvent.State.ACTIVE and it.base.distance_to(start) > 20.0 and not it.is_held():
+				# Somebody got there: they hold it now.
+				m.pos = it.base
+				m.lane = it.lane
+				it.holders[0] = m.id
+				m.item = it
+				m.grip = 0
+			for e: Dictionary in shove.events:
+				if e["type"] == &"house_event" and e["phase"] == &"end":
+					caught_by = e["mover"]
+			if shove.state == HouseEvent.State.DONE:
+				break
+		assert_eq(shove.state, HouseEvent.State.DONE, "it ends")
+		assert_true(moved > 20.0, "it really moved")
+		# Left alone after the push it goes on down the flight by itself.
+		for i: int in 60 * 5:
+			sim.step(1.0 / 60.0)
+		fell = fell or it.base.y > start.y + 100.0
+		if catch_it:
+			assert_eq(caught_by, m.id, "the one holding it stopped it")
+		elif not is_nan(shove._stairwell_x(it, sim)):
+			assert_true(fell, "upstairs it goes over the edge")

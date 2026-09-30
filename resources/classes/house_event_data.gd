@@ -6,6 +6,8 @@ extends Resource
 ## logic lives in HouseEvent and its kinds:
 ##   &"outage"  PowerGrid: the fuses blow, rooms go dark, movers without a
 ##              flashlight walk slower until someone resets the fuse box.
+##   &"shove"   FurnitureShove: a lying item crawls by itself towards the
+##              stairwell (a tumble breaks it) until someone grabs it.
 ##   &"jam"     DoorJam: a doorway between rows slams and jams on the crew's
 ##              way; movers cannot pass (monsters can) until it is forced open
 ##              with E (noisy) or it unjams by itself.
@@ -66,3 +68,15 @@ extends Resource
 @export var dark_walk_mul: float = 0.75
 ## How much of the room light is left while the power is out (0 = none).
 @export_range(0.0, 1.0) var dark_light: float = 0.18
+
+@export_group("Shove")
+## Moving furniture (kind &"shove"): the pushed item crawls this fast (px/s)
+## towards the stairwell of its storey (or away from the crew) ...
+@export var shove_speed: float = 35.0
+## ... or faster: it reaches the edge in this many seconds wherever it starts.
+@export var shove_seconds: float = 12.0
+## ... scraping, a quiet noise per second (heard by the monsters too).
+@export var shove_noise_per_sec: float = 3.0
+## Only items at least this far from every mover are picked (px): someone
+## has to run for it, but it is never out of reach for the whole shift.
+@export var shove_min_distance: float = 220.0

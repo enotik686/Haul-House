@@ -24,6 +24,8 @@ func setup(house: HouseData, draw_seed: int) -> void:
 		match ev.kind:
 			&"outage":
 				runners.append(PowerGrid.new(ev, runners.size(), house.layout.fuse_point(), house.layout.fuse_lane()))
+			&"shove":
+				runners.append(FurnitureShove.new(ev, runners.size()))
 			&"jam":
 				runners.append(DoorJam.new(ev, runners.size(), house.layout))
 			_:

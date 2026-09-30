@@ -1486,12 +1486,22 @@ func _update_event_view() -> void:
 	var blink: float = 0.65 + 0.35 * sin(Time.get_ticks_msec() / 1000.0 * 5.0)
 	for r: HouseEvent in house_events.runners:
 		var l: Label3D = _event_marks[r.index]
+		# Moving furniture: the sign rides on the item, which rattles.
+		if r is FurnitureShove and r.target >= 0 and r.target < sim.items.size():
+			var it: ItemState = sim.items[r.target]
+			r.spot = it.base
+			r.lane = it.lane
+			if r.state == HouseEvent.State.WARNING or r.state == HouseEvent.State.ACTIVE:
+				_item_views[r.target].rattle(0.12)
 		# The fuse box has its own sign.
 		l.visible = r.is_active() and not (r is PowerGrid) and not over and replay_clip.is_empty()
 		if l.visible:
 			l.text = tr(r.data.mark_text)
 			l.modulate.a = blink
-			l.position = Vector3(View3D.m(r.spot.x), -View3D.m(r.spot.y) + 1.25, View3D.lane_back(r.lane) + 0.15)
+			if r is DoorJam:
+				l.position = Vector3(View3D.m(r.spot.x), -View3D.m(r.spot.y) + 1.25, View3D.lane_back(r.lane) + 0.15)
+			else:
+				l.position = View3D.world(r.spot, r.lane) + Vector3(0, 1.1, 0)
 		if r is DoorJam and r.target >= 0:
 			diorama.jam_door(r.spot, r.lane, r.state == HouseEvent.State.ACTIVE, r.state == HouseEvent.State.WARNING)
 

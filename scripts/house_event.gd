@@ -17,6 +17,9 @@ extends RefCounted
 enum State { IDLE, WARNING, ACTIVE, DONE }
 ## Floats per event in pack().
 const PACK: int = 5
+## _active_step: the event goes on (else: -1 = it ended by itself, a mover id
+## = that mover countered it).
+const KEEP_GOING: int = -2
 
 var data: HouseEventData
 ## Index in HouseData.events (identifies it in events and snapshots).
@@ -99,8 +102,9 @@ func step(dt: float, elapsed: float, time_left: float, noise: float, sim: CarryS
 				progress = maxf(0.0, progress - dt * data.fix_decay / data.fix_seconds)
 			if data.active_seconds > 0.0:
 				timer -= dt
-			if progress >= 1.0 or (data.active_seconds > 0.0 and timer <= 0.0):
-				var who: int = fixer if progress >= 1.0 else -1
+			var outcome: int = _active_step(dt, sim)
+			if outcome != KEEP_GOING or progress >= 1.0 or (data.active_seconds > 0.0 and timer <= 0.0):
+				var who: int = fixer if progress >= 1.0 else (outcome if outcome != KEEP_GOING else -1)
 				state = State.DONE
 				_end(sim)
 				_emit(&"end", who)
@@ -118,6 +122,11 @@ func _emit(phase: StringName, who: int = -1) -> void:
 ## Picks where it happens; false = not possible right now (try again later).
 func _choose_spot(_sim: CarrySim) -> bool:
 	return true
+
+
+## Every host step while active (kinds that act over time).
+func _active_step(_dt: float, _sim: CarrySim) -> int:
+	return KEEP_GOING
 
 
 func _begin(_sim: CarrySim) -> void:

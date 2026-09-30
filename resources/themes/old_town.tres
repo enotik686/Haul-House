@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://resources/classes/house_event_data.gd" id="ev_cls"]
 [ext_resource type="Resource" path="res://resources/events/power_outage.tres" id="ev_outage"]
 [ext_resource type="Resource" path="res://resources/events/door_jam.tres" id="ev_jam"]
+[ext_resource type="Resource" path="res://resources/events/furniture_shove.tres" id="ev_shove"]
 
 [resource]
 script = ExtResource("1")
@@ -79,4 +80,4 @@ items = Array[ExtResource("ids")]([ExtResource("i1"), ExtResource("i2"), ExtReso
 item_weights = PackedFloat32Array(3, 2, 1.5, 1.5, 1.5, 1.5, 1.5, 1, 0.7, 0.8, 0.6, 0.5, 0.8, 0.5, 0.5, 0.4, 0.4, 0.3)
 monsters = Array[ExtResource("mds")]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6")])
 cushion_item = ExtResource("mat")
-events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage"), ExtResource("ev_jam")])
+events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage"), ExtResource("ev_jam"), ExtResource("ev_shove")])

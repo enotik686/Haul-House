@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="HouseEventData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/house_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"furniture_shove"
+kind = &"shove"
+min_time = 30.0
+min_time_left = 40.0
+trigger_value = 200
+trigger_noise = 55.0
+trigger_time = 80.0
+warning_seconds = 3.0
+warn_text = "В комнате «%s» что-то скребётся по полу…"
+warn_sound = &"scrape"
+start_text = "Мебель ползёт сама! Хватайте её (E), пока не упала"
+start_sound = &"creak"
+start_noise = 8.0
+mark_text = "↔ ПОЛЗЁТ!"
+status_text = "Мебель ползёт в комнате «%s» — схватите её (E), пока не упала в пролёт"
+fix_hint = ""
+active_seconds = 25.0
+fix_seconds = 0.0
+fix_noise = 0.0
+end_text = "Поймали! Держит: %s"
+end_text_self = "Мебель затихла."
+end_sound = &"grab"
