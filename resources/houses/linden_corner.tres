@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="HouseData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="1_wdw3x"]
+[ext_resource type="Resource" path="res://resources/monsters/maid.tres" id="2_hhw8o"]
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="3_4aofu"]
+[ext_resource type="Resource" path="res://resources/items/mattress.tres" id="4_txt3a"]
+[ext_resource type="Resource" path="res://resources/items/portrait.tres" id="5_tyjq7"]
+[ext_resource type="Resource" path="res://resources/items/bed.tres" id="6_ojdl4"]
+[ext_resource type="Resource" path="res://resources/items/chair.tres" id="7_nmn0f"]
+[ext_resource type="Resource" path="res://resources/items/chandelier.tres" id="8_tdl8l"]
+[ext_resource type="Resource" path="res://resources/items/dresser.tres" id="9_wk8p4"]
+[ext_resource type="Resource" path="res://resources/items/piano.tres" id="10_tm23f"]
+[ext_resource type="Resource" path="res://resources/houses/layouts/linden_corner.tres" id="11_78b41"]
+[ext_resource type="Resource" path="res://resources/monsters/shadow.tres" id="12_ejdyp"]
+[ext_resource type="PackedScene" path="res://scenes/house/house.tscn" id="13_0w0nu"]
+[ext_resource type="Script" path="res://resources/classes/house_data.gd" id="14_1yra1"]
+
+[resource]
+script = ExtResource("14_1yra1")
+id = &"linden_corner"
+display_name = "Угловой на Липовой"
+scene = ExtResource("13_0w0nu")
+layout = ExtResource("11_78b41")
+accent = Color(0.3, 0.45, 0.7, 1)
+monster = ExtResource("12_ejdyp")
+extra_monsters = Array[ExtResource("1_wdw3x")]([ExtResource("2_hhw8o")])
+monster_count = 2
+shift_duration = 254.0
+rule_text = "Старый угловой дом. Никто не помнит, кто там жил."
+ambience = &"rain"
+min_week = 5
+items = Array[ExtResource("3_4aofu")]([ExtResource("4_txt3a"), ExtResource("5_tyjq7"), ExtResource("6_ojdl4"), ExtResource("7_nmn0f"), ExtResource("8_tdl8l"), ExtResource("9_wk8p4"), ExtResource("10_tm23f")])
+item_positions = PackedVector2Array(1015, 0, 645, 0, 856, -540, 798, 0, 257, -280, 231, -540, 133, -540)
+item_lanes = PackedInt32Array(1, 0, 1, 0, 1, 0, 1)

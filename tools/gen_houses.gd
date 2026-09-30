@@ -24,7 +24,33 @@ func _initialize() -> void:
 	_family()
 	_attic()
 	_mansion()
+	# Early Access houses cut from the generator with fixed seeds (then kept as
+	# ordinary hand-made houses: their own id, name, rule and week).
+	_from_seed("elm_street", "Дом на Вязовой", 5150, "res://resources/themes/suburb.tres", 4, "Пастельный домик с садом. Внутри кто-то не спит.", ["fiddler", "mimic"])
+	_from_seed("linden_corner", "Угловой на Липовой", 90210, "res://resources/themes/old_town.tres", 5, "Старый угловой дом. Никто не помнит, кто там жил.", ["shadow", "maid"])
 	quit()
+
+
+func _from_seed(id: String, name: String, seed: int, theme_path: String, week: int, rule: String, monsters: Array[String]) -> void:
+	var h: HouseData = HouseGenerator.house(seed, load(theme_path) as ThemeData)
+	assert(h.layout != null, "seed %d made no house" % seed)
+	h.id = StringName(id)
+	h.monster = load("res://resources/monsters/%s.tres" % monsters[0]) as MonsterData
+	h.extra_monsters.clear()
+	for m: String in monsters.slice(1):
+		h.extra_monsters.append(load("res://resources/monsters/%s.tres" % m) as MonsterData)
+	h.monster_count = monsters.size()
+	h.display_name = name
+	h.rule_text = rule
+	h.min_week = week
+	h.generated_seed = -1
+	h.theme = null
+	var layout_path: String = OUT + id + ".tres"
+	ResourceSaver.save(h.layout, layout_path)
+	h.layout = load(layout_path) as HouseLayout
+	var path: String = "res://resources/houses/%s.tres" % id
+	ResourceSaver.save(h, path)
+	print("%s: %d rooms, %d items, monsters %s + %d" % [path, h.layout.rooms.size(), h.items.size(), h.monster.id, h.extra_monsters.size()])
 
 
 func _room(l: HouseLayout, name: String, lane: int, storey: int, x0: float, x1: float,

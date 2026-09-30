@@ -1201,3 +1201,15 @@ msgstr "Bowling shirt"
 
 msgid "Юбка-солнце"
 msgstr "Poodle skirt"
+
+msgid "Дом на Вязовой"
+msgstr "Elm Street House"
+
+msgid "Угловой на Липовой"
+msgstr "Linden Corner"
+
+msgid "Пастельный домик с садом. Внутри кто-то не спит."
+msgstr "A pastel house with a garden. Someone inside is awake."
+
+msgid "Старый угловой дом. Никто не помнит, кто там жил."
+msgstr "An old corner house. Nobody remembers who lived there."

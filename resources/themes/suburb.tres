@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="ThemeData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/theme_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="ids"]
+[ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="mds"]
+[ext_resource type="Resource" path="res://resources/items/box.tres" id="i1"]
+[ext_resource type="Resource" path="res://resources/items/chair.tres" id="i2"]
+[ext_resource type="Resource" path="res://resources/items/dresser.tres" id="i3"]
+[ext_resource type="Resource" path="res://resources/items/lamp.tres" id="i4"]
+[ext_resource type="Resource" path="res://resources/items/portrait.tres" id="i5"]
+[ext_resource type="Resource" path="res://resources/items/sofa.tres" id="i6"]
+[ext_resource type="Resource" path="res://resources/items/tv.tres" id="i7"]
+[ext_resource type="Resource" path="res://resources/items/wardrobe.tres" id="i8"]
+[ext_resource type="Resource" path="res://resources/items/piano.tres" id="i9"]
+[ext_resource type="Resource" path="res://resources/items/fridge.tres" id="i10"]
+[ext_resource type="Resource" path="res://resources/items/aquarium.tres" id="i11"]
+[ext_resource type="Resource" path="res://resources/items/grandfather_clock.tres" id="i12"]
+[ext_resource type="Resource" path="res://resources/items/bed.tres" id="i13"]
+[ext_resource type="Resource" path="res://resources/items/bathtub.tres" id="i14"]
+[ext_resource type="Resource" path="res://resources/items/chandelier.tres" id="i15"]
+[ext_resource type="Resource" path="res://resources/items/cursed_doll.tres" id="i16"]
+[ext_resource type="Resource" path="res://resources/items/cat.tres" id="i17"]
+[ext_resource type="Resource" path="res://resources/items/grand_piano.tres" id="i18"]
+[ext_resource type="Resource" path="res://resources/items/mattress.tres" id="mat"]
+[ext_resource type="Resource" path="res://resources/monsters/shadow.tres" id="m1"]
+[ext_resource type="Resource" path="res://resources/monsters/fiddler.tres" id="m2"]
+[ext_resource type="Resource" path="res://resources/monsters/mistress.tres" id="m3"]
+[ext_resource type="Resource" path="res://resources/monsters/mimic.tres" id="m4"]
+[ext_resource type="Resource" path="res://resources/monsters/maid.tres" id="m5"]
+[ext_resource type="Resource" path="res://resources/monsters/ghost_child.tres" id="m6"]
+
+[resource]
+script = ExtResource("1")
+id = &"suburb"
+street = "ул. Вязовая"
+entry_room = "Прихожая"
+ground_rooms = PackedStringArray("Гостиная", "Кухня", "Комната с телевизором", "Гараж", "Бар")
+back_rooms = PackedStringArray("Кладовка", "Столовая", "Ванная", "Прачечная", "Мастерская", "Веранда")
+upper_rooms = PackedStringArray("Спальня", "Детская", "Кабинет", "Гардеробная", "Игровая", "Гостевая", "Библиотека")
+top_rooms = PackedStringArray("Чердак", "Мансарда", "Кладовая")
+room_props = {
+"Бар": PackedStringArray("speaker@40", "loungeChair@180", "lampRoundFloor@300"),
+"Гараж": PackedStringArray("cardboardBoxClosed@40", "cardboardBoxOpen@160", "trashcan@300"),
+"Комната с телевизором": PackedStringArray("loungeSofa@40", "televisionVintage@260", "rugRound@200"),
+"Веранда": PackedStringArray("pottedPlant@40", "loungeChair@160", "plantSmall1@300"),
+"Бальный зал": PackedStringArray("speaker@60", "lampSquareFloor@300", "rugRectangle@200"),
+"Библиотека": PackedStringArray("bookcaseClosedWide@30", "bookcaseClosedWide@150", "loungeChair@300"),
+"Ванная": PackedStringArray("bathtub@30", "toilet@260", "bathroomSink@340"),
+"Гардеробная": PackedStringArray("coatRack@40", "bookcaseClosed@220"),
+"Гостевая": PackedStringArray("bedSingle@60", "lampRoundTable@240", "sideTable@240"),
+"Гостиная": PackedStringArray("loungeSofa@40", "lampRoundFloor@230", "rugRectangle@200", "pottedPlant@330"),
+"Детская": PackedStringArray("bedBunk@60", "bear@240", "rugRounded@160"),
+"Игровая": PackedStringArray("rugRounded@120", "bear@220", "speaker@320"),
+"Кабинет": PackedStringArray("desk@60", "chairDesk@100", "computerScreen@80", "bookcaseClosedWide@240"),
+"Кладовая": PackedStringArray("cardboardBoxClosed@60", "coatRack@220"),
+"Кладовка": PackedStringArray("cardboardBoxOpen@30", "bookcaseOpenLow@130", "cardboardBoxClosed@260"),
+"Кухня": PackedStringArray("kitchenCabinet@20", "kitchenStove@90", "kitchenSink@160", "kitchenCabinetUpper@20", "kitchenFridge@260"),
+"Мансарда": PackedStringArray("cardboardBoxClosed@50", "cardboardBoxOpen@180", "trashcan@280"),
+"Мастерская": PackedStringArray("desk@60", "cardboardBoxOpen@220", "bookcaseOpen@320"),
+"Музыкальная": PackedStringArray("speaker@40", "loungeChair@200", "lampSquareFloor@300"),
+"Оранжерея": PackedStringArray("pottedPlant@40", "plantSmall1@130", "pottedPlant@220", "plantSmall3@300"),
+"Прачечная": PackedStringArray("washer@40", "dryer@120", "trashcan@240"),
+"Прихожая": PackedStringArray("coatRackStanding@40", "rugDoormat@150"),
+"Спальня": PackedStringArray("bedSingle@40", "cabinetBed@190", "lampRoundTable@190", "rugRound@280"),
+"Столовая": PackedStringArray("tableCloth@160", "chair@130", "chair@290", "lampSquareFloor@380"),
+"Тайник": PackedStringArray("cardboardBoxOpen@120", "bear@260"),
+"Холл": PackedStringArray("coatRackStanding@30", "rugRectangle@140", "pottedPlant@300"),
+"Часовня": PackedStringArray("bench@80", "bench@280", "lampSquareFloor@380"),
+"Чердак": PackedStringArray("cardboardBoxClosed@60", "cardboardBoxOpen@150", "trashcan@300")
+}
+default_props = PackedStringArray("pottedPlant@60", "lampSquareFloor@200")
+palette = PackedColorArray(0.62, 0.9, 0.75, 1, 0.24, 0.62, 0.6, 1, 1, 0.69, 0.62, 1, 0.85, 0.35, 0.3, 1, 0.55, 0.78, 1, 1, 0.3, 0.33, 0.6, 1, 1, 0.85, 0.4, 1, 0.85, 0.5, 0.25, 1, 0.79, 0.66, 1, 1, 0.45, 0.35, 0.65, 1, 0.96, 0.93, 0.85, 1, 0.24, 0.62, 0.6, 1)
+facades = PackedColorArray(0.62, 0.9, 0.75, 1, 1, 0.85, 0.4, 1, 1, 0.69, 0.62, 1, 0.55, 0.78, 1, 1, 0.79, 0.66, 1, 1)
+roofs = PackedColorArray(0.85, 0.35, 0.3, 1, 0.24, 0.62, 0.6, 1, 0.3, 0.33, 0.6, 1)
+accents = PackedColorArray(0.24, 0.78, 0.75, 1, 1, 0.54, 0.48, 1, 1, 0.85, 0.4, 1)
+ambiences = Array[StringName]([&"wind", &"clock", &"rain"])
+yard_props = PackedStringArray("tree_oak_dark", "plant_bushLarge", "fence_simple", "grass_large", "tree_simple_dark", "plant_bush", "tree_pineTallA", "rock_largeA", "stump_old", "flower_purpleA")
+items = Array[ExtResource("ids")]([ExtResource("i1"), ExtResource("i2"), ExtResource("i3"), ExtResource("i4"), ExtResource("i5"), ExtResource("i6"), ExtResource("i7"), ExtResource("i8"), ExtResource("i9"), ExtResource("i10"), ExtResource("i11"), ExtResource("i12"), ExtResource("i13"), ExtResource("i14"), ExtResource("i15"), ExtResource("i16"), ExtResource("i17"), ExtResource("i18")])
+item_weights = PackedFloat32Array(3, 2, 1.5, 1.5, 1.5, 1.5, 1.5, 1, 0.7, 0.8, 0.6, 0.5, 0.8, 0.5, 0.5, 0.4, 0.4, 0.3)
+monsters = Array[ExtResource("mds")]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6")])
+cushion_item = ExtResource("mat")
