@@ -93,6 +93,8 @@ var _dust: Array[GPUParticles3D] = []
 ## Per room light multiplier this frame (Mistress dims lights: dim_room()).
 var _dim: PackedFloat32Array = PackedFloat32Array()
 var _flicker_t: float = 0.0
+## Per room: flare this frame (flare_room(), an ambush warning).
+var _flare: PackedFloat32Array = PackedFloat32Array()
 ## The house's power (PowerGrid.light(): 1 = on, low while the fuses are out);
 ## lamps shine at this share and lit rooms keep part of their veil.
 var power_light: float = 1.0
@@ -150,6 +152,13 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 			_fogs[i].density = lerpf(DARK_FOG, LIT_FOG, k) * (1.0 - cut)
 			_dust[i].emitting = k > 0.5
 		_lamps[i].visible = k > 0.01
+		# A flare (something coming out of the walls here): the lamp of a dark
+		# room stutters on and off, seen from anywhere.
+		if _flare[i] > 0.0:
+			_flare[i] = 0.0
+			var on: bool = sin(_flicker_t * 31.0 + i) + sin(_flicker_t * 11.0) > 0.4
+			_lamps[i].visible = true
+			_lamps[i].light_energy = maxf(_lamps[i].light_energy, 1.3 if on else 0.05)
 		# Power out: even a room with someone in it stays half veiled.
 		_veil_mats[i].albedo_color.a = VEIL * (1.0 - k * (1.0 - 0.6 * dark))
 		_veils[i].visible = _veil_mats[i].albedo_color.a > 0.005
@@ -205,6 +214,12 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 	# Grading follows the dawn (updated in steps: rebuilding the LUT is not free).
 	if absf(dawn - _graded_dawn) > 0.04:
 		_set_grade(dawn)
+
+
+## Called before update(): this (dark) room's lamp stutters red this frame.
+func flare_room(room: int) -> void:
+	if room >= 0 and room < _flare.size():
+		_flare[room] = 1.0
 
 
 ## Called before update(): this room's lamps shine at `scale` this frame
@@ -549,6 +564,7 @@ func _room(i: int) -> void:
 	_lamps.append(lamp)
 	_lit.append(0.0)
 	_dim.append(1.0)
+	_flare.append(0.0)
 	_room_air(group, x0, x1, fy, h, zf, zb, lamp.light_color)
 	# The veil over the open side.
 	var veil := MeshInstance3D.new()

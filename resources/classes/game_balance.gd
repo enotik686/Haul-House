@@ -107,6 +107,12 @@ extends Resource
 @export var wake_drop_per_wake: float = 10.0
 @export var wake_min: float = 60.0
 @export var rage_per_wake: float = 0.08
+## The final rush: this many seconds before dawn the whole house wakes (a
+## warning final_rush_warning seconds earlier) and every monster rages x
+## final_rush_rage. Leave with what you have, or risk one more trip.
+@export var final_rush_seconds: float = 40.0
+@export var final_rush_warning: float = 6.0
+@export var final_rush_rage: float = 1.25
 
 @export_group("Body")
 ## Hand point relative to the feet (x is mirrored by facing).

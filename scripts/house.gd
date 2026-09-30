@@ -126,6 +126,10 @@ var _fix_sent: bool = false
 ## much (host; clients get it in snapshots) and makes monsters faster.
 var wake_drop: float = 0.0
 var _wakes_total: int = 0
+## The final rush before dawn: 0 = not yet, 1 = warned, 2 = on.
+var rush: int = 0
+## Rooms whose lamp flickers (an ambush is coming out there): room -> seconds.
+var _flicker_rooms: Dictionary[int, float] = {}
 
 @onready var _hud: Hud = $Hud
 
@@ -384,6 +388,7 @@ func _physics_process(delta: float) -> void:
 		_voice_noise(delta)
 		_step_events(delta)
 		_shouts()
+		_final_rush()
 	elif house_events != null:
 		_client_fix()
 	if bob != null:
@@ -520,6 +525,13 @@ func _dim_lights() -> void:
 		_room_centers = layout.room_centers()
 	for i: int in _views.size():
 		_views[i].torch_scale = 1.0
+	# An ambush about to come out: that room's lamp flickers.
+	for fr: int in _flicker_rooms.keys():
+		_flicker_rooms[fr] -= get_process_delta_time()
+		if _flicker_rooms[fr] <= 0.0:
+			_flicker_rooms.erase(fr)
+		else:
+			diorama.flare_room(fr)
 	if power != null:
 		diorama.power_light = power.light()
 		# The warning: every lamp in the house flickers (dim_room values < 1 flicker).
@@ -968,7 +980,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 					var b: GameBalance = GameManager.balance
 					wake_drop = minf(house.monster.wake_noise - b.wake_min, wake_drop + b.wake_drop_per_wake)
 					for rm: MonsterSim in monsters:
-						rm.rage = 1.0 + b.rage_per_wake * _wakes_total
+						rm.rage = (1.0 + b.rage_per_wake * _wakes_total) * (b.final_rush_rage if rush == 2 else 1.0)
 				if _wakes_total > 1:
 					_hud.toast(tr("Дом всё злее: порог шума %d") % roundi(house.monster.wake_noise - wake_drop), Hud.COL_DANGER)
 				_mark_highlight(Replay.interest(&"woke"), _loudest(), tr("разбудил дом"), e["position"], ms.body.lane)
@@ -1031,6 +1043,28 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_sfx(&"deliver", e["position"], -2.0, 0)
 				_say(e["mover"], tr("Я жив! Кажется…"), 2.0)
 				_hud.toast(tr("%s снова на ногах") % seat_names()[e["mover"]], Hud.COL_OK)
+			&"rush":
+				rush = 2 if e["phase"] == &"on" else maxi(rush, 1)
+				if e["phase"] == &"warn":
+					_sfx(&"wake", e["position"], -8.0, 0)
+					_hud.toast(tr("Скоро рассвет… Дом просыпается весь! Уезжайте или рискуйте"), Hud.COL_DANGER)
+				else:
+					_sfx(&"wake", e["position"], 2.0, 0)
+					_hud.toast(tr("ВСЕ ПРОСНУЛИСЬ!"), Hud.COL_DANGER)
+					if SettingsManager.camera_flashes:
+						_flash = maxf(_flash, 0.5)
+					director.shake(0.6)
+			&"lurk":
+				_sfx(&"scrape", e["position"], -6.0, _monster_lane(e))
+			&"emerge_warn":
+				var er: int = layout.room_at(e["position"], e["lane"])
+				if er >= 0:
+					_flicker_rooms[er] = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)].data.emerge_warning
+				_sfx(&"scrape", e["position"], -2.0, e["lane"])
+				_sfx(&"growl", e["position"], -10.0, e["lane"])
+			&"emerge":
+				_sfx(&"growl", e["position"], 0.0, e["lane"])
+				director.shake(0.3)
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
@@ -1334,6 +1368,12 @@ func _danger_vignette() -> void:
 		col = near.data.glow_color.darkened(0.6)
 		if d < b.heartbeat_distance and Engine.get_process_frames() % 50 == 0:
 			Sfx.play(self, &"heartbeat", View3D.world(player.pos, player.lane), -6.0)
+	# The final rush: the edges pulse red until dawn.
+	if rush == 2 and not over:
+		var pulse: float = 0.3 + 0.12 * sin(Time.get_ticks_msec() / 1000.0 * 4.0)
+		if pulse > k:
+			k = pulse
+			col = Color(0.45, 0.02, 0.04)
 	diorama.screen_fx.set_shader_parameter(&"vignette", 0.25 + 0.6 * k)
 	diorama.screen_fx.set_shader_parameter(&"vignette_color", col)
 	if _flash > 0.0:
@@ -1817,3 +1857,38 @@ func _someone_carries() -> bool:
 		if m.item != null:
 			return true
 	return false
+
+
+## Host/solo: the last seconds before dawn wake the whole house. A warning
+## first (the sky reddens, a rumble), then every sleeping monster wakes and
+## all of them rage. Events go to clients like any other.
+func _final_rush() -> void:
+	if director.intro_active() or over or house.shift_duration <= 0.0:
+		return
+	var ev: Array[Dictionary] = rush_step()
+	if ev.is_empty():
+		return
+	dispatch(ev)
+	if net != null:
+		for e: Dictionary in ev:
+			net.forward_event(e)
+
+
+## The rush decision on the clock (host): returns the events to show.
+func rush_step() -> Array[Dictionary]:
+	var b: GameBalance = GameManager.balance
+	var ev: Array[Dictionary] = []
+	if rush == 0 and time_left <= b.final_rush_seconds + b.final_rush_warning:
+		rush = 1
+		ev.append({"type": &"rush", "phase": &"warn", "position": layout.attic_point()})
+	elif rush == 1 and time_left <= b.final_rush_seconds:
+		rush = 2
+		for ms: MonsterSim in monsters:
+			if not ms.active:
+				ms.wake(layout.room_centers(), layout.room_lanes())
+				ev.append_array(ms.events)
+				ms.events.clear()
+			ms.rage = maxf(ms.rage, 1.0 + b.rage_per_wake * _wakes_total) * b.final_rush_rage
+		# Last, so its big toast stays on top of the wake ones.
+		ev.append({"type": &"rush", "phase": &"on", "position": layout.attic_point()})
+	return ev

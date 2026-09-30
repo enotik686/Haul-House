@@ -19,3 +19,4 @@ hunts = true
 sense_radius = 45.0
 hunt_speed_mul = 1.35
 lose_time = 3.0
+lurks = true

@@ -64,6 +64,14 @@ extends Resource
 @export var lose_time: float = 3.0
 ## While hunting it stomps this often (s): heard as it approaches.
 @export var stomp_interval: float = 0.7
+## Ambush: having lost the trail and searched, it may slip into the walls
+## (lurk_chance) for lurk_time seconds and come out in a room near the crew;
+## emerge_warning seconds before, that room's lamp flickers and something
+## scratches inside (the tell).
+@export var lurks: bool = false
+@export_range(0.0, 1.0) var lurk_chance: float = 0.6
+@export var lurk_time: float = 7.0
+@export var emerge_warning: float = 2.5
 ## Hiding spots break sight, not noise: a sound from a hidden mover adds
 ## amount x suspicion_per_noise to its spot (half for a sound near an occupied
 ## spot), losing the hunted mover right by a spot adds lost_suspicion. It goes

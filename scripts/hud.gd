@@ -178,8 +178,12 @@ func toast(text: String, color: Color = COL_INK) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel.add_child(l)
 	_toasts.add_child(panel)
-	if _toasts.get_child_count() > 2:
-		_toasts.get_child(0).queue_free()
+	# At most three at once (a burst of events in one frame too: queue_free keeps
+	# a node counted until the frame ends, so take the old ones out now).
+	while _toasts.get_child_count() > 3:
+		var old: Node = _toasts.get_child(0)
+		_toasts.remove_child(old)
+		old.queue_free()
 	var tw: Tween = panel.create_tween()
 	tw.tween_interval(TOAST_TIME)
 	tw.tween_property(panel, ^"modulate:a", 0.0, 0.4)

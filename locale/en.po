@@ -1615,3 +1615,9 @@ msgstr "wakes at %d"
 
 msgid "Дом всё злее: порог шума %d"
 msgstr "The house is getting angrier: it wakes at %d"
+
+msgid "Скоро рассвет… Дом просыпается весь! Уезжайте или рискуйте"
+msgstr "Dawn is near… The whole house is waking! Leave now or risk it"
+
+msgid "ВСЕ ПРОСНУЛИСЬ!"
+msgstr "EVERYONE IS AWAKE!"

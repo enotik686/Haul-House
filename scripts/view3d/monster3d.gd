@@ -87,7 +87,9 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var b: MoverState = monster.body
-	_alpha = minf(1.0, _alpha + delta * 1.2) if monster.active else maxf(0.0, _alpha - delta * 2.0)
+	# Inside the walls (an ambush) it is gone from sight, eyes and all.
+	var shown: bool = monster.active and monster.mood != MonsterSim.Mood.LURK
+	_alpha = minf(1.0, _alpha + delta * 1.2) if shown else maxf(0.0, _alpha - delta * 2.0)
 	var target_z: float = (diorama.walk_z(b.pos, b.lane) if diorama != null else View3D.lane_z(b.lane)) - 0.05
 	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 5.0))
 	var p: Vector3 = View3D.world(b.pos, b.lane)
@@ -125,7 +127,7 @@ func _process(delta: float) -> void:
 		# The tell: the "furniture" blinks once every few seconds.
 		_eyes.position = Vector3(0.0, 0.42, 0.25)
 		_set_eyes(1.0 if fmod(_t, 7.0) < 0.18 else 0.0)
-	elif monster.active or sleep_point == Vector3.INF:
+	elif shown or sleep_point == Vector3.INF:
 		_eyes.position = head
 		_set_eyes(_alpha * (0.8 + 0.2 * sin(_t * 5.0)))
 	else:

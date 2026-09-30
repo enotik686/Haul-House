@@ -178,3 +178,34 @@ func test_fear_drains_stamina_faster() -> void:
 			s2.step(DT)
 		drains.append(1.0 - m.stamina)
 	assert_true(drains[1] > drains[0] * 1.5, "scared arms tire faster (%.3f vs %.3f)" % [drains[1], drains[0]])
+
+
+## Ambush: after searching in vain the Shadow may slip into the walls, then
+## warns (emerge_warn in a room near the crew) and comes out there.
+func test_it_lurks_and_comes_out_near_the_crew() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var sim := CarrySim.new(GameManager.balance, house.layout.build_surfaces())
+	var m: MoverState = sim.add_mover(house.layout.room_centers()[0])
+	m.grounded = true
+	var d: MonsterData = shadow.duplicate()
+	d.lurk_chance = 1.0
+	var ms := MonsterSim.new(d, sim, NavGraph.new(sim.surfaces))
+	ms.wake(house.layout.room_centers(), house.layout.room_lanes())
+	ms._start_lurk()
+	assert_eq(ms.mood, MonsterSim.Mood.LURK)
+	var warned: bool = false
+	var out: bool = false
+	for i: int in int((d.lurk_time + 1.0) / DT):
+		ms.step(DT, 50.0)
+		for e: Dictionary in ms.events:
+			warned = warned or e["type"] == &"emerge_warn"
+			if e["type"] == &"emerge":
+				out = true
+				assert_true(warned, "warned before it comes out")
+		if out:
+			break
+	assert_true(out, "it comes out")
+	var dist: float = ms.body.pos.distance_to(m.pos)
+	assert_true(dist >= 200.0, "not on top of anyone (%.0f px)" % dist)
+	assert_true(m.stun <= 0.0, "nobody caught from the walls")

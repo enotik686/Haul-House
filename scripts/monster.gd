@@ -27,7 +27,8 @@ extends RefCounted
 ##   thief         goes for a mover alone with a tool and puts one of their
 ##                 tools back on the van rack (event stole); runs from light.
 
-enum Mood { HUNT, DASH, SEARCH, TUNE }
+## LURK: inside the walls (unseen, harmless) until it comes out somewhere.
+enum Mood { HUNT, DASH, SEARCH, TUNE, LURK }
 
 var data: MonsterData
 var sim: CarrySim
@@ -72,6 +73,13 @@ var _stomp: float = 0.0
 ## The night gets worse: the house multiplies the chase speed by this (every
 ## wake so far adds GameBalance.rage_per_wake; the final rush more).
 var rage: float = 1.0
+## Ambush: seconds left inside the walls, where it will come out, and the
+## room centres it can use (the spawn points of its wake).
+var _lurk: float = 0.0
+var emerge_at: Vector2 = Vector2.INF
+var emerge_lane: int = 0
+var _spawns: PackedVector2Array = PackedVector2Array()
+var _spawn_lanes: PackedInt32Array = PackedInt32Array()
 ## Suspicion of a hiding spot (index into sim.hides, -1 = none), 0..1.5,
 ## and the seconds left sniffing at it (0 = not sniffing yet).
 var suspect: int = -1
@@ -97,6 +105,10 @@ func can_wake(noise: float, drop: float = 0.0) -> bool:
 ## Appears at the spawn point farthest (by walking distance) from the nearest mover.
 ## `lanes` gives each spawn point's depth lane (missing = the front lane).
 func wake(spawns: PackedVector2Array, lanes: PackedInt32Array = PackedInt32Array()) -> void:
+	if not disguised:
+		_spawns = spawns
+		_spawn_lanes = lanes
+	_lurk = 0.0
 	if disguised:
 		# A mimic comes to life where it stood as furniture.
 		spawns = PackedVector2Array([body.pos])
@@ -141,6 +153,8 @@ func wake(spawns: PackedVector2Array, lanes: PackedInt32Array = PackedInt32Array
 ## Only the blind hunter cares where sounds come from.
 ## `who` = the mover who made it (-1 = the house, an item): a hunter locks on.
 func hear(amount: float, at: Vector2, lane: int = 0, who: int = -1) -> void:
+	if mood == Mood.LURK:
+		return
 	if active and data.hunts:
 		_suspect_sound(amount, at, lane, who)
 	if active and data.hunts and who >= 0 and amount >= data.hunt_hear_min and at.distance_to(body.pos) <= data.hunt_hear_radius:
@@ -177,6 +191,9 @@ func step(dt: float, noise: float) -> void:
 		events.append({"type": &"left", "position": body.pos, "monster": index})
 		return
 
+	if mood == Mood.LURK:
+		_step_lurk(dt)
+		return
 	_step_hunt(dt)
 	_step_tune(dt)
 	var dir: int = 0
@@ -467,6 +484,9 @@ func _blind_goal(dt: float) -> Dictionary:
 		if _search <= 0.0:
 			sound_at = Vector2.INF
 			mood = Mood.HUNT
+			# Nothing here: now and then it slips into the walls (an ambush).
+			if data.lurks and hunt_target < 0 and sim.rng.randf() < data.lurk_chance:
+				_start_lurk()
 		return none
 	var step_info: Dictionary = nav.next_step(body.pos, body.on_stairs, goal, goal_stairs, body.lane, sound_lane)
 	return {"dir": step_info["dir"], "climb": step_info["climb"], "depth": step_info["depth"]}
@@ -670,3 +690,58 @@ func fear_of(m: MoverState) -> float:
 	if not active or data.tidy or not m.present or m.down or m.lane != body.lane or absf(m.pos.y - body.pos.y) > 120.0:
 		return 0.0
 	return clampf(1.0 - absf(m.pos.x - body.pos.x) / maxf(1.0, data.fear_radius), 0.0, 1.0)
+
+
+## Ambush: into the walls. It cannot be seen or catch anyone until it comes
+## out (_step_lurk), in a room near the crew.
+func _start_lurk() -> void:
+	mood = Mood.LURK
+	_lurk = data.lurk_time
+	emerge_at = Vector2.INF
+	sound_at = Vector2.INF
+	events.append({"type": &"lurk", "position": body.pos, "monster": index})
+
+
+## Inside the walls: counts down; emerge_warning seconds before the end it
+## picks a room near the nearest mover it could reach (not the one they stand
+## in: a room away, 250-800 px) and warns (the lamp there flickers).
+func _step_lurk(dt: float) -> void:
+	_lurk -= dt
+	if emerge_at == Vector2.INF and _lurk <= data.emerge_warning:
+		var target: MoverState = null
+		for m: MoverState in sim.movers:
+			if m.present and not m.down and not m.hidden and (target == null or m.pos.distance_to(body.pos) < target.pos.distance_to(body.pos)):
+				target = m
+		var best: int = -1
+		var best_d: float = INF
+		for i: int in _spawns.size():
+			var lane: int = _spawn_lanes[i] if i < _spawn_lanes.size() else 0
+			if target == null:
+				best = i
+				break
+			var d: float = _spawns[i].distance_to(target.pos) + (0.0 if lane == target.lane else 120.0)
+			if d < 250.0 or d > 800.0:
+				continue
+			if absf(d - 450.0) < best_d:
+				best_d = absf(d - 450.0)
+				best = i
+		if best < 0:
+			best = sim.rng.randi() % maxi(1, _spawns.size())
+		if _spawns.is_empty():
+			emerge_at = body.pos
+			emerge_lane = body.lane
+		else:
+			emerge_at = _spawns[best]
+			emerge_lane = _spawn_lanes[best] if best < _spawn_lanes.size() else 0
+		events.append({"type": &"emerge_warn", "position": emerge_at, "lane": emerge_lane, "monster": index})
+	if _lurk > 0.0:
+		return
+	body.pos = emerge_at if emerge_at != Vector2.INF else body.pos
+	body.prev_x = body.pos.x
+	body.lane = emerge_lane
+	body.vel = Vector2.ZERO
+	body.grounded = true
+	body.on_stairs = false
+	mood = Mood.HUNT
+	emerge_at = Vector2.INF
+	events.append({"type": &"emerge", "position": body.pos, "monster": index, "lane": body.lane})

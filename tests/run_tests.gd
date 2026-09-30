@@ -7,7 +7,21 @@ extends SceneTree
 const TESTS_DIR: String = "res://tests"
 
 
+## Game scripts whose parse error would otherwise make tests loop forever on
+## half-loaded classes: checked first, the run stops at once if one is broken.
+const CORE: PackedStringArray = ["res://scripts/carry.gd", "res://scripts/monster.gd", "res://scripts/house.gd",
+	"res://scripts/bot.gd", "res://scripts/nav_graph.gd", "res://scripts/walk_surfaces.gd", "res://scripts/replay.gd",
+	"res://scripts/net/net_shift.gd", "res://scripts/house_events.gd"]
+
+
 func _initialize() -> void:
+	for path: String in CORE:
+		var s: GDScript = load(path) as GDScript
+		if s == null or not s.can_instantiate():
+			print("FAIL %s does not compile" % path)
+			print("0 tests, 1 failures")
+			quit(1)
+			return
 	var total: int = 0
 	var failed: PackedStringArray = PackedStringArray()
 	for file_name: String in _test_files():
