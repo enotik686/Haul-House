@@ -109,6 +109,13 @@ var _departure_ready: Dictionary[int, bool] = {}
 var _departure_hold: Dictionary[int, float] = {}
 var _departure_sent: Dictionary[int, float] = {}
 var _controls_status: String = ""
+## The house's power (Phase 15A.3 outage; null when the house has no such event).
+var power: PowerGrid
+var _fuse_view: FuseBox3D
+## Host: remote movers holding E at the fuse box (from their "fuse" messages).
+var _remote_fuse: Dictionary[int, bool] = {}
+## Client: what we last told the host about holding the fuse lever.
+var _fuse_sent: bool = false
 
 @onready var _hud: Hud = $Hud
 
@@ -155,6 +162,7 @@ func _ready() -> void:
 		_item_views.append(view)
 
 	_build_rack()
+	_build_power()
 	nav = NavGraph.new(surfaces)
 	# One seat (mover) per player: host first, then clients (GameManager.seats).
 	var peers := PackedInt32Array([0])
@@ -333,6 +341,8 @@ func _physics_process(delta: float) -> void:
 	# The charm tune overrides the feet of movers near a playing monster.
 	for ms: MonsterSim in monsters:
 		ms.apply_charm()
+	if power != null:
+		sim.dark_walk_mul = power.walk_mul()
 	sim.step(delta)
 	var authority: bool = net == null or net.is_host
 	if authority:
@@ -351,13 +361,16 @@ func _physics_process(delta: float) -> void:
 		for ms: MonsterSim in monsters:
 			dispatch(ms.events)
 		_voice_noise(delta)
+		_step_power(delta)
+	elif power != null:
+		_client_fuse()
 	if bob != null:
 		dispatch(bob.events)
 	if net != null:
 		net.post_step(delta)
 	_elapsed += delta
 	_peak_noise = maxf(_peak_noise, NoiseManager.level)
-	recorder.record(delta, sim, monsters, NoiseManager.level, time_left)
+	recorder.record(delta, sim, monsters, NoiseManager.level, time_left, power.pack() if power != null else PackedFloat32Array())
 	if _highlight_at >= 0.0 and _elapsed >= _highlight_at:
 		if _pending_score >= _highlight_score:
 			_highlight = _replay_clip_now()
@@ -478,6 +491,12 @@ func _dim_lights() -> void:
 		_room_centers = layout.room_centers()
 	for i: int in _views.size():
 		_views[i].torch_scale = 1.0
+	if power != null:
+		diorama.power_light = power.light()
+		# The warning: every lamp in the house flickers (dim_room values < 1 flicker).
+		if power.state == PowerGrid.State.WARNING:
+			for r: int in layout.rooms.size():
+				diorama.dim_room(r, 0.6)
 	for ms: MonsterSim in monsters:
 		if not ms.active or ms.data.light_kill_radius <= 0.0:
 			continue
@@ -618,6 +637,9 @@ func _play_replay(delta: float) -> void:
 		_replay_arrow.modulate.a = 1.0 if fmod(_replay_t, 0.8) < 0.55 else 0.4
 	time_left = info["time_left"]
 	NoiseManager.set_level(info["noise"])
+	if power != null:
+		var pw: PackedFloat32Array = info["power"]
+		power.set_state(pw if not pw.is_empty() else PackedFloat32Array([0.0, 0.0, 0.0]))
 
 
 ## The emote key: hold for the wheel, let go to show the pick. Cosmetic only
@@ -873,6 +895,21 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_sfx(&"deliver", sim.delivery_zone.get_center(), -4.0)
 				EventBus.money_changed.emit(sim.money)
 				_hud.toast(tr("%s в фургоне  +$%d") % [tr(it.data.display_name), e["value"]], Hud.COL_OK)
+				if power != null:
+					power.on_delivered(e["value"])
+			&"outage_warn":
+				_sfx(&"buzz", e["position"], -2.0, e["lane"])
+				_hud.toast(tr("Проводка трещит — сейчас выбьет пробки!"), Hud.COL_LAMP)
+			&"outage":
+				_playtest["outage_t"] = snappedf(house.shift_duration - time_left, 0.1)
+				_sfx(&"breaker", e["position"], 0.0, e["lane"])
+				_hud.toast(tr("Свет выбило! Щиток: %s (E — удерживать)") % _fuse_room_name(), Hud.COL_DANGER)
+			&"power_restored":
+				_playtest["restored_t"] = snappedf(house.shift_duration - time_left, 0.1)
+				_sfx(&"power_on", e["position"], 0.0, e["lane"])
+				var names: PackedStringArray = seat_names()
+				var who: int = e.get("mover", -1)
+				_hud.toast(tr("Свет есть! Спасибо: %s") % names[who] if who >= 0 and who < names.size() else tr("Свет есть!"), Hud.COL_OK)
 			&"chime":
 				_sfx(sim.items[e["item"]].data.chime_kind, e["position"], Sfx.volume_for_noise(14.0), sim.items[e["item"]].lane)
 				_item_views[e["item"]].chime()
@@ -988,7 +1025,10 @@ func _can_depart(m: MoverState) -> bool:
 ## A deliberate hold at the van is a vote. The host validates every mover's
 ## position and cargo before banking the shift; Bob is not a voter.
 func _step_departure(delta: float) -> bool:
-	if director.intro_active() or sim.money <= 0:
+	if director.intro_active():
+		return false
+	if sim.money <= 0:
+		_hud.set_status(_idle_status())
 		return false
 	var nearby: bool = false
 	var progress: float = 0.0
@@ -1022,7 +1062,7 @@ func _step_departure(delta: float) -> bool:
 		var needed: int = _departure_voters()
 		_hud.set_status(tr("Фургон $%d · ещё до $%d · %ds · G/L/RB %d%% · готовы %d/%d") % [sim.money, remaining, ceili(time_left), pct, ready, needed])
 	else:
-		_hud.set_status(_controls_status)
+		_hud.set_status(_idle_status())
 	if net != null and not net.is_host:
 		return false
 	for m: MoverState in sim.movers:
@@ -1282,6 +1322,10 @@ func _update_hints() -> void:
 			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.16,
 				diorama.walk_z(m.pos, m.lane, m.depth) - View3D.lane_z(m.lane))
 			continue
+		if power != null and power.can_fix(m):
+			l.text = tr("Держите E — включить свет %d%%") % roundi(100.0 * power.progress)
+			l.position = View3D.world(power.fuse, power.fuse_lane) + Vector3(0, 1.0, 0.2)
+			continue
 		var found: Vector2i = sim.nearest_free_grip(m, GameManager.balance.grip_hint_radius)
 		if found.x >= 0:
 			var it: ItemState = sim.items[found.x]
@@ -1329,6 +1373,58 @@ func _on_menu() -> void:
 		GameManager.leave_online()
 	else:
 		GameManager.go_to_menu()
+
+
+## The house's power and its fuse box, if the house has an outage event.
+func _build_power() -> void:
+	for ev: HouseEventData in house.events:
+		if ev != null and ev.kind == &"outage":
+			power = PowerGrid.new(ev, layout.fuse_point(), layout.fuse_lane())
+			_fuse_view = FuseBox3D.new()
+			_fuse_view.name = "FuseBox"
+			_actors.add_child(_fuse_view)
+			_fuse_view.setup(power)
+			return
+
+
+## Host/solo: the outage clock. Local movers hold E through their own input;
+## remote ones through their "fuse" messages (validated by PowerGrid.can_fix).
+func _step_power(delta: float) -> void:
+	if power == null or director.intro_active():
+		return
+	power.step(delta, house.shift_duration - time_left, time_left, NoiseManager.level, sim.movers,
+		func(m: MoverState) -> bool: return m.grab if m.simulated else bool(_remote_fuse.get(m.id, false)))
+	dispatch(power.events)
+	if net != null:
+		for e: Dictionary in power.events:
+			net.forward_event(e)
+
+
+## Client: tell the host when our mover starts or stops holding the fuse lever.
+func _client_fuse() -> void:
+	var on: bool = power.can_fix(player) and player.grab
+	if on != _fuse_sent:
+		_fuse_sent = on
+		net.request_fuse(on)
+
+
+## Host: a client's fuse lever hold (their own seat only).
+func set_remote_fuse(mover_id: int, on: bool) -> void:
+	if mover_id >= 0 and mover_id < sim.movers.size():
+		_remote_fuse[mover_id] = on
+
+
+## The fuse box's room name for toasts and the status line.
+func _fuse_room_name() -> String:
+	var i: int = layout.fuse_room_index()
+	return tr(layout.rooms[i].name) if i >= 0 and not layout.rooms[i].name.is_empty() else tr("первый этаж")
+
+
+## The status line when nobody is at the van: the controls, or where the fuse box is.
+func _idle_status() -> String:
+	if power != null and power.is_out():
+		return tr("Нет света! Щиток: %s — держите E у щитка. Фонарик помогает идти быстрее") % _fuse_room_name()
+	return _controls_status
 
 
 ## Gear rack right behind the van: the tools the company loaded, one hook each.

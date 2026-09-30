@@ -38,7 +38,8 @@ func add_fx(kind: StringName, at: Vector2, amount: float = 0.0, lane: int = 0) -
 	_fx.append([String(kind), at.x, at.y, amount, lane])
 
 
-func record(dt: float, sim: CarrySim, monsters: Array[MonsterSim], noise: float, time_left: float) -> void:
+## `power` = PowerGrid.pack() (empty = the house has no outage; old clips have none).
+func record(dt: float, sim: CarrySim, monsters: Array[MonsterSim], noise: float, time_left: float, power: PackedFloat32Array = PackedFloat32Array()) -> void:
 	_t += dt
 	_acc += dt
 	if _acc < 1.0 / RATE:
@@ -47,6 +48,8 @@ func record(dt: float, sim: CarrySim, monsters: Array[MonsterSim], noise: float,
 	var f: Dictionary = capture(sim, monsters, noise, time_left)
 	f["t"] = _t
 	f["fx"] = _fx
+	if not power.is_empty():
+		f["pw"] = power
 	_fx = []
 	frames.append(f)
 	while not frames.is_empty() and frames[0]["t"] < _t - length:
@@ -173,7 +176,7 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		ms.mood = int(mo[o + 4]) as MonsterSim.Mood
 		ms.body.lane = int(mo[o + 5])
 	sim.money = int(b["$"])
-	return {"noise": float(b["n"]), "time_left": float(b["tl"]), "frame": j}
+	return {"noise": float(b["n"]), "time_left": float(b["tl"]), "frame": j, "power": PackedFloat32Array(b.get("pw", []))}
 
 
 ## Effects of frames (from, to] (indices), for rings and sounds during playback.

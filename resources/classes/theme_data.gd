@@ -37,3 +37,5 @@ extends Resource
 @export var monsters: Array[MonsterData] = []
 ## Laid under the throw window's floor somewhere (a mattress).
 @export var cushion_item: ItemData
+## House events every house of this theme gets (HouseData.events).
+@export var events: Array[HouseEventData] = []

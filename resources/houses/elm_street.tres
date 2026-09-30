@@ -14,6 +14,9 @@
 [ext_resource type="PackedScene" path="res://scenes/house/house.tscn" id="12_qrrji"]
 [ext_resource type="Script" path="res://resources/classes/house_data.gd" id="13_5203c"]
 
+[ext_resource type="Script" path="res://resources/classes/house_event_data.gd" id="ev_cls"]
+[ext_resource type="Resource" path="res://resources/events/power_outage.tres" id="ev_outage"]
+
 [resource]
 script = ExtResource("13_5203c")
 id = &"elm_street"
@@ -30,3 +33,4 @@ min_week = 4
 items = Array[ExtResource("3_t5h3c")]([ExtResource("4_g75bs"), ExtResource("5_ns8fw"), ExtResource("6_sn77n"), ExtResource("7_t2fjs"), ExtResource("8_soin7"), ExtResource("7_t2fjs"), ExtResource("9_ffi7j"), ExtResource("5_ns8fw"), ExtResource("6_sn77n")])
 item_positions = PackedVector2Array(800, -280, 1170, -280, 1567, -280, 1383, -280, 1822, 0, 1479, -280, 1198, -280, 1677, -280, 593, -280)
 item_lanes = PackedInt32Array(0, 0, 0, 0, 0, 1, 1, 0, 1)
+events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage")])

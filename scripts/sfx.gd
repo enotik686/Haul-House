@@ -70,6 +70,15 @@ static func stream(name: StringName) -> AudioStreamWAV:
 			s = _concat(_concat(_tone(330.0, 330.0, 0.3, 0.2, &"sine"), _tone(392.0, 392.0, 0.3, 0.2, &"sine")), _tone(349.0, 340.0, 0.5, 0.2, &"sine"))
 		&"giggle":
 			s = _concat(_concat(_tone(880.0, 990.0, 0.09, 0.3, &"triangle"), _tone(990.0, 880.0, 0.09, 0.3, &"triangle")), _concat(_tone(880.0, 990.0, 0.09, 0.3, &"triangle"), _tone(1040.0, 780.0, 0.2, 0.3, &"triangle")))
+		&"buzz":
+			# Crackling wires before the fuses blow: a mains hum with sparks.
+			s = _mix([_tone(100.0, 100.0, 1.2, 0.3, &"saw"), _noise(1.2, 0.2, 0.9)])
+		&"breaker":
+			# The fuses pop and everything winds down.
+			s = _concat(_mix([_noise(0.08, 0.9, 0.8), _tone(900.0, 200.0, 0.08, 0.5, &"square")]), _tone(100.0, 30.0, 0.8, 0.35, &"saw"))
+		&"power_on":
+			# The lever clunks up, the house hums back to life.
+			s = _concat(_mix([_tone(140.0, 60.0, 0.1, 0.8, &"square"), _noise(0.06, 0.4, 0.3)]), _tone(50.0, 100.0, 0.6, 0.25, &"saw"))
 		&"heartbeat":
 			s = _concat(_tone(58.0, 44.0, 0.12, 0.9, &"sine"), _tone(52.0, 40.0, 0.16, 0.7, &"sine"))
 		_:

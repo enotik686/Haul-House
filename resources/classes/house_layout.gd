@@ -21,6 +21,9 @@ extends Resource
 ## The same on the far side of the house; the ground floor then gets a back
 ## door into a yard there too (so whoever jumps out can come back in).
 @export var throw_windows_right: PackedInt32Array = PackedInt32Array()
+## The room with the fuse box (index into rooms; -1 = the ground-floor room
+## deepest in the house and farthest from the van, see fuse_room_index).
+@export var fuse_room: int = -1
 @export_group("Yard")
 ## The van stands this far left of the house; players start at spawn_gap.
 @export var van_gap: float = 420.0
@@ -346,3 +349,29 @@ func attic_point() -> Vector2:
 	if best == null:
 		return Vector2.ZERO
 	return Vector2((best.x0 + best.x1) * 0.5, floor_y[top] - room_height(top) * 0.5)
+
+
+## The fuse box's room: fuse_room, or on the ground floor the deepest row's
+## room farthest from the van (a trip into the dark house, not a step).
+func fuse_room_index() -> int:
+	if fuse_room >= 0 and fuse_room < rooms.size():
+		return fuse_room
+	var best: int = -1
+	for i: int in rooms.size():
+		var r: RoomData = rooms[i]
+		if r.storey != 0:
+			continue
+		if best < 0 or r.lane > rooms[best].lane or (r.lane == rooms[best].lane and r.x1 > rooms[best].x1):
+			best = i
+	return best
+
+
+## Feet point in front of the fuse box (the middle of its room's floor).
+func fuse_point() -> Vector2:
+	var i: int = fuse_room_index()
+	return room_centers()[i] if i >= 0 else spawn_point()
+
+
+func fuse_lane() -> int:
+	var i: int = fuse_room_index()
+	return rooms[i].lane if i >= 0 else 0

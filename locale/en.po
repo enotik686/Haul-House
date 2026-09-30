@@ -1405,3 +1405,27 @@ msgstr "RMB"
 
 msgid "Мышь"
 msgstr "Mouse"
+
+msgid "⚡ ЩИТОК"
+msgstr "⚡ FUSE BOX"
+
+msgid "первый этаж"
+msgstr "the ground floor"
+
+msgid "Нет света! Щиток: %s — держите E у щитка. Фонарик помогает идти быстрее"
+msgstr "No power! Fuse box: %s — hold E at it. A flashlight lets you walk faster"
+
+msgid "Проводка трещит — сейчас выбьет пробки!"
+msgstr "The wiring crackles — the fuses are about to blow!"
+
+msgid "Свет выбило! Щиток: %s (E — удерживать)"
+msgstr "Power's out! Fuse box: %s (hold E)"
+
+msgid "Свет есть! Спасибо: %s"
+msgstr "Lights on! Thanks, %s"
+
+msgid "Свет есть!"
+msgstr "Lights on!"
+
+msgid "Держите E — включить свет %d%%"
+msgstr "Hold E — restore power %d%%"

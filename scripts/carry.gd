@@ -45,6 +45,8 @@ var authority: bool = true
 var rng := RandomNumberGenerator.new()
 ## Gear rack on the van (null = no gear in this shift).
 var rack: ToolRack
+## Walk speed share while the power is out (PowerGrid.walk_mul; 1 = lights on).
+var dark_walk_mul: float = 1.0
 
 
 func _init(p_balance: GameBalance, p_surfaces: WalkSurfaces) -> void:
@@ -293,6 +295,9 @@ func _step_mover(m: MoverState, dt: float) -> void:
 			mul *= balance.drag_speed_mul
 	if m.tool != null:
 		mul *= m.tool.speed_mul * (m.tool.stairs_speed_mul if m.on_stairs else 1.0)
+	# Power out (PowerGrid): feeling the way in the dark, unless you have a flashlight.
+	if dark_walk_mul < 1.0 and (m.tool == null or m.tool.light_radius_mul <= 1.0):
+		mul *= dark_walk_mul
 	m.speed_mul = mul
 
 	var dir: float = 0.0 if m.stun > 0.0 else clampf(m.move, -1.0, 1.0)

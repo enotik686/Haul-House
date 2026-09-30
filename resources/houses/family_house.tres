@@ -14,6 +14,9 @@
 [ext_resource type="Script" path="res://resources/classes/monster_data.gd" id="mds"]
 [ext_resource type="Resource" path="res://resources/monsters/ghost_child.tres" id="mon_ghost_child"]
 
+[ext_resource type="Script" path="res://resources/classes/house_event_data.gd" id="ev_cls"]
+[ext_resource type="Resource" path="res://resources/events/power_outage.tres" id="ev_outage"]
+
 [resource]
 script = ExtResource("1")
 id = &"family_house"
@@ -27,3 +30,4 @@ rule_text = "Обучающий дом. Тень слепа, но слышит �
 items = Array[ExtResource("7")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("3"), ExtResource("mat")])
 item_positions = PackedVector2Array(250, 0, 760, -280, 620, 0, 180, -280, 1250, -280, 700, -280)
 item_lanes = PackedInt32Array(1, 1, 0, 1, 0, 0)
+events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage")])

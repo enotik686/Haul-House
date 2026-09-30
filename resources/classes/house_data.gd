@@ -44,6 +44,11 @@ extends Resource
 ## Depth lane of each item (missing = front row).
 @export var item_lanes: PackedInt32Array = PackedInt32Array()
 
+@export_group("Events")
+## The house fights back (Phase 15A.3): escalations during the shift, each
+## warned and with a countermeasure. So far the first &"outage" one is used.
+@export var events: Array[HouseEventData] = []
+
 @export_group("Creaks")
 @export var creak_interval_min: float = 20.0
 @export var creak_interval_max: float = 32.0

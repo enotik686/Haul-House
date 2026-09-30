@@ -93,6 +93,10 @@ var _dust: Array[GPUParticles3D] = []
 ## Per room light multiplier this frame (Mistress dims lights: dim_room()).
 var _dim: PackedFloat32Array = PackedFloat32Array()
 var _flicker_t: float = 0.0
+## The house's power (PowerGrid.light(): 1 = on, low while the fuses are out);
+## lamps shine at this share and lit rooms keep part of their veil.
+var power_light: float = 1.0
+var _power: float = 1.0
 ## Door leaves in the back-wall doorways: {hinge: Node3D, x: float (m), y: float}.
 var _leaves: Array[Dictionary] = []
 ## Portrait eyes (RoomDecor): {pupils, rest, room}.
@@ -126,6 +130,8 @@ func build(p_layout: HouseLayout) -> void:
 ## where the camera looks, which lane its player is in, how close dawn is.
 func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane: float, dawn: float, zoom: float = 1.0) -> void:
 	_flicker_t += delta
+	_power = move_toward(_power, power_light, delta * 4.0)
+	var dark: float = 1.0 - _power
 	for i: int in _lit.size():
 		var want: float = 1.0 if lit_rooms.has(i) else 0.0
 		_lit[i] = move_toward(_lit[i], want, delta * LIGHT_RATE)
@@ -135,15 +141,16 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 		if dim < 0.99:
 			dim *= 0.75 + 0.25 * signf(sin(_flicker_t * 23.0 + i * 1.7) + sin(_flicker_t * 7.3 + i))
 		_dim[i] = 1.0
-		_lamps[i].light_energy = lerpf(0.0, 1.6, k) * dim
+		_lamps[i].light_energy = lerpf(0.0, 1.6, k) * dim * _power
 		if _fogs[i] != null:
 			# Rows faded by the cutaway lose their haze too, or it would hide the room behind.
 			var cut: float = clampf(_cam_lane - layout.rooms[i].lane, 0.0, 1.0)
 			_fogs[i].density = lerpf(DARK_FOG, LIT_FOG, k) * (1.0 - cut)
 			_dust[i].emitting = k > 0.5
 		_lamps[i].visible = k > 0.01
-		_veil_mats[i].albedo_color.a = VEIL * (1.0 - k)
-		_veils[i].visible = k < 0.99
+		# Power out: even a room with someone in it stays half veiled.
+		_veil_mats[i].albedo_color.a = VEIL * (1.0 - k * (1.0 - 0.6 * dark))
+		_veils[i].visible = _veil_mats[i].albedo_color.a > 0.005
 	# Cutaway: fade every lane in front of the one the camera looks into.
 	_cam_lane = lerpf(_cam_lane, view_lane, minf(1.0, delta * 4.0))
 	for lane: int in _lane_pieces:

@@ -599,14 +599,36 @@ and be replayable through the host-authoritative simulation.
   pass. A live online latency and drop-in session remains to validate.
 
 ### 15A.3 The house fights back
-- [ ] A visible escalation occurs after a valuable delivery or at a noise
+- [x] A visible escalation occurs after a valuable delivery or at a noise
   milestone. Start with one house event: a warned power outage that changes
   the route or visibility until a player restores the fuse.
 - [ ] Add a small seeded event deck per house (blocked door, moving furniture,
   false loot) only after the first event works. Never close every route or
   trigger an event without an audio/visual warning and a countermeasure.
-- [ ] Record event state in net snapshots and clips; test solo, local, online
-  latency and old replays.
+- [~] Record event state in net snapshots and clips; test solo, local, online
+  latency and old replays. Outage state is in snapshots ("pw") and clips;
+  solo checked in a window and headless tests; live online latency pending.
+
+#### 15A.3a Monster hunts and hiding
+- [ ] Make the first monster more dangerous in a readable way: telegraph its
+  approach, then let it chase faster after it sees or hears a mover. Breaking
+  line of sight must offer a real escape; a catch must follow a visible or
+  audible mistake, never an unseen instant attack.
+- [ ] Add fixed wardrobes indoors and bushes in the yard as marked hiding
+  spots. Show an interaction prompt, entry/exit animation and a clear hidden
+  state. Carrying a large item blocks entry: the mover drops it first, leaving
+  cargo exposed and giving the crew a reason to return.
+- [ ] Let a hiding spot break sight but not erase noise. A loud entry, a nearby
+  crash, voice chat or repeated use can draw a searching monster. Give every
+  search a warning and a short chance to react; do not make hiding an
+  indefinite safe pause.
+- [ ] Give teammates counterplay: one mover can distract the monster or guide
+  a hidden teammate out while others recover the cargo. Bob needs a simple
+  solo response so the player is not stranded. Different monsters may search
+  differently only after this first hunt works.
+- [ ] Keep hunt target, suspicion, hiding state and reveal events consistent
+  between host, clients and replay. Check solo, couch co-op, online latency and
+  drop-in; playtest whether hiding creates tense choices instead of waiting.
 
 ### 15A.4 Roles, rescue and cargo stories
 - [ ] Give spare movers useful jobs while two carry: hold a door, light the
@@ -624,6 +646,9 @@ and be replayable through the host-authoritative simulation.
   versus taking one more item. Record repeated dead time and unfair surprises.
 - [ ] Keep the features that produce understandable stories. Tune the horror
   peaks and comic recovery from observed play, not from feature count.
+- [ ] For hunts, record how often players hide, get found, escape, distract the
+  monster and recover abandoned cargo; remove unavoidable catches and long
+  stretches spent waiting in a hiding spot.
 
 ## Phase 16: Demo and store page
 - The demo has one house (the family house), all modes and the clip button.
