@@ -607,9 +607,10 @@ and be replayable through the host-authoritative simulation.
   trigger an event without an audio/visual warning and a countermeasure.
   Deck done (HouseEvents): outage, jammed door, moving furniture and false
   loot; each shift draws two, one at a time.
-- [~] Record event state in net snapshots and clips; test solo, local, online
+- [x] Record event state in net snapshots and clips; test solo, local, online
   latency and old replays. Event states are in snapshots ("ev") and clips;
-  solo checked in a window and headless tests; live online latency pending.
+  solo and couch checked in a window, headless tests, and online at 150 ms
+  with tools/net_test.gd events=1 (client fixes the fuse, both agree).
 
 #### 15A.3a Monster hunts and hiding
 - [ ] Make the first monster more dangerous in a readable way: telegraph its

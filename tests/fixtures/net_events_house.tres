@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="HouseData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/house_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/monsters/shadow.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/items/sofa.tres" id="3"]
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/house/house.tscn" id="5"]
+[ext_resource type="Script" path="res://resources/classes/house_layout.gd" id="6"]
+[ext_resource type="Script" path="res://resources/classes/room_data.gd" id="7"]
+[ext_resource type="Script" path="res://resources/classes/stair_data.gd" id="8"]
+[ext_resource type="Script" path="res://resources/classes/house_event_data.gd" id="9"]
+[ext_resource type="Resource" path="res://tests/fixtures/net_outage.tres" id="10"]
+
+[sub_resource type="Resource" id="room_ground"]
+script = ExtResource("7")
+name = "Прихожая"
+x1 = 1400.0
+
+[sub_resource type="Resource" id="room_upper"]
+script = ExtResource("7")
+name = "Спальня"
+storey = 1
+x1 = 1400.0
+wallpaper = &"damask"
+
+[sub_resource type="Resource" id="stairs"]
+script = ExtResource("8")
+x_bottom = 300.0
+x_top = 650.0
+
+[sub_resource type="Resource" id="layout"]
+script = ExtResource("6")
+floor_y = PackedFloat32Array(0, -280)
+rooms = Array[ExtResource("7")]([SubResource("room_ground"), SubResource("room_upper")])
+stairs = Array[ExtResource("8")]([SubResource("stairs")])
+
+[resource]
+script = ExtResource("1")
+id = &"net_events_test"
+display_name = "Сетевой тест"
+scene = ExtResource("5")
+layout = SubResource("layout")
+monster = ExtResource("2")
+shift_duration = 120.0
+items = Array[ExtResource("4")]([ExtResource("3")])
+item_positions = PackedVector2Array(150, 0)
+item_lanes = PackedInt32Array(0)
+first_creak_time = 999.0
+creak_interval_min = 999.0
+creak_interval_max = 999.0
+events = Array[ExtResource("9")]([ExtResource("10")])
+events_per_shift = 1

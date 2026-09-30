@@ -14,6 +14,7 @@ extends SceneTree
 ## carrying stays small; a snap or stutter shows as a spike.
 
 const HOUSE: String = "res://tests/fixtures/net_stairs_house.tres"
+const EVENTS_HOUSE: String = "res://tests/fixtures/net_events_house.tres"
 ## A velocity change above this within one frame counts as a visible jerk.
 const SPIKE: float = 90.0
 
@@ -26,6 +27,10 @@ var join_delay: float = 4.0
 ## Voice check: the client sends a 440 Hz tone instead of the mic.
 var voice: bool = false
 var _gains: Array[float] = []
+## House events check (events=1): a house whose outage starts at once; the
+## client walks to the fuse box and holds E through the network, both sides
+## report the event state they see.
+var events: bool = false
 ## Optional screenshot "path@seconds" (needs a window, not --headless).
 var shot_path: String = ""
 var shot_time: float = -1.0
@@ -57,6 +62,8 @@ func _initialize() -> void:
 					duration = kv[1].to_float()
 				"voice":
 					voice = kv[1] == "1"
+				"events":
+					events = kv[1] == "1"
 				"dropin":
 					dropin = kv[1] == "1"
 				"shot":
@@ -83,7 +90,7 @@ func _run() -> void:
 		if not dropin:
 			await bus.net_peer_joined
 			await create_timer(0.5).timeout
-		root.get_node(^"GameManager").call(&"start_net_shift", load(HOUSE))
+		root.get_node(^"GameManager").call(&"start_net_shift", load(EVENTS_HOUSE if events else HOUSE))
 	else:
 		if dropin:
 			await create_timer(join_delay).timeout
@@ -97,7 +104,9 @@ func _run() -> void:
 		await process_frame
 	_house = current_scene as Node3D
 	await process_frame
-	if role == "host":
+	if events:
+		_house.set(&"autopilot", _events_pilot)
+	elif role == "host":
 		_house.set(&"autopilot", _host_pilot)
 	else:
 		var data: BotData = (_balance().bot as BotData).duplicate()
@@ -236,6 +245,7 @@ func _report() -> void:
 		"voice_rms": root.get_node(^"VoiceService").get(&"last_received_rms"),
 		"voice_gain_max": _gains.max() if not _gains.is_empty() else -1.0,
 		"voice_gain_min": _gains.min() if not _gains.is_empty() else -1.0,
+		"house_events": _events_summary() if events else {},
 	}
 	var path: String = "user://net_test_%s.json" % role
 	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
@@ -243,3 +253,31 @@ func _report() -> void:
 	f.close()
 	print("[%s] RESULT %s" % [role, JSON.stringify(summary)])
 	print("[%s] samples: %s" % [role, ProjectSettings.globalize_path(path)])
+
+
+## events=1: the host stands still; the client walks to the fuse box once the
+## power is out and holds E there (a "fix" request the host checks).
+func _events_pilot(h: Node3D, _dt: float) -> void:
+	var p: MoverState = h.get(&"player")
+	p.move = 0.0
+	p.climb = false
+	p.grab = false
+	if role != "client":
+		return
+	var hev: HouseEvents = h.get(&"house_events")
+	var grid: PowerGrid = hev.power() if hev != null else null
+	if grid == null or not grid.is_out():
+		return
+	var dx: float = grid.spot.x - p.pos.x
+	if absf(dx) > 20.0:
+		p.move = signf(dx)
+	else:
+		p.grab = true
+
+
+func _events_summary() -> Dictionary:
+	var hev: HouseEvents = _house.get(&"house_events")
+	if hev == null:
+		return {}
+	var pt: Dictionary = _house.get(&"_playtest")
+	return {"pack": Array(hev.pack()), "events": pt.get("events", []), "done": pt.get("events_done", [])}
