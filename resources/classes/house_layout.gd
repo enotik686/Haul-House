@@ -204,6 +204,8 @@ func blocks() -> Array[Array]:
 		else:
 			b -= 14.0
 		out.append([a, b, STAIR_BAND, 2.0, floor_y[st.storey], st.lane])
+		# Upstairs a railing along the stairwell: the flight is reached at the back.
+		out.append([minf(st.x_bottom, st.x_top), maxf(st.x_bottom, st.x_top), -2.0, STAIR_BAND - 0.12, floor_y[st.storey + 1], st.lane])
 	return out
 
 

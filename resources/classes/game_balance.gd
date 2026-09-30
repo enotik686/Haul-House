@@ -201,8 +201,7 @@ extends Resource
 @export var stub_cooldown: float = 6.0
 @export_group("Depth")
 ## W / S walk into the room and back (MoverState.depth, 0 = the walking line
-## near the open front, 1 = the back wall), this share of the room per second.
-@export var depth_speed: float = 0.55
+## near the open front, 1 = the back wall) at the walk speed (CarrySim).
 ## The back wall: only a doorway lets you further (and through).
 @export var depth_free_max: float = 0.95
 ## How close to the camera (the open front of the row) you can walk.

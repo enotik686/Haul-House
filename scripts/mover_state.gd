@@ -35,6 +35,8 @@ var lane_stamp: int = 0
 ## How far into its row of rooms (0 = the walking line at the front, 1 = the
 ## back wall; only a doorway lets you that far). W / S move it.
 var depth: float = 0.0
+## Speed into the room (depth units per second, + = deeper).
+var vdepth: float = 0.0
 ## Tool this mover brought (null = none).
 var tool: ToolData = null
 var item: ItemState = null

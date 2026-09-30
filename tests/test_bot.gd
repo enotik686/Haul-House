@@ -149,7 +149,7 @@ func test_bob_trips_and_makes_noise() -> void:
 func test_bob_follows_and_comes_when_called() -> void:
 	var w: Dictionary = _world(Vector2(900, -280), Vector2(-300, 0))
 	var body: MoverState = w["body"]
-	_run(w, 12.0)
+	_run(w, 16.0)
 	assert_true(body.pos.y < -200.0 and absf(body.pos.x - 900.0) < 150.0, "followed the player upstairs")
 	# Called while already close: comes right up.
 	var bob: BotBrain = w["bob"]

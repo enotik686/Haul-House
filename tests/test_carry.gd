@@ -88,14 +88,16 @@ func test_walks_past_stairs_without_climbing() -> void:
 	assert_near(m.pos.y, 0.0, 0.001, "still on the ground floor")
 
 
-func test_climbs_stairs_when_asked() -> void:
+func test_climbs_stairs_from_the_back() -> void:
 	var sim := _make()
 	var m: MoverState = sim.add_mover(Vector2(280, 0))
 	m.move = 1.0
-	m.climb = true
+	_run(sim, 0.3)
+	assert_true(not m.on_stairs, "at the front of the room you walk past the foot")
+	m.pos.x = 280.0
+	m.depth = 0.6
 	_run(sim, 1.0)
-	assert_true(m.on_stairs, "on the stairs")
-	m.climb = false
+	assert_true(m.on_stairs, "at the back you walk onto the stairs")
 	_run(sim, 3.0)
 	assert_near(m.pos.y, -280.0, 0.001, "reached the upper floor")
 	assert_true(not m.on_stairs)

@@ -128,7 +128,9 @@ func update(delta: float, lit_rooms: PackedInt32Array, focus: Vector3, view_lane
 	# Camera: a little above, looking slightly down into the rooms.
 	_cam_target = _cam_target.lerp(focus, minf(1.0, delta * 5.0)) if _cam_target != Vector3.ZERO else focus
 	var dist: float = 5.6 / zoom
-	var z_shift: float = -_cam_lane * View3D.LANE_DEPTH * 0.85
+	# The target is already in the row the camera looks into (View3D.world), so
+	# the camera keeps the same distance from it in every row.
+	var z_shift: float = 0.0
 	camera.position = _cam_target + Vector3(0.0, 1.3, dist + z_shift)
 	camera.look_at(_cam_target + Vector3(0.0, 0.82, z_shift - 1.0), Vector3.UP)
 	# Tilt-shift: sharp around what the camera looks at, blurred edges, so the
