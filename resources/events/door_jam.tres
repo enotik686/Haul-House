@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="HouseEventData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/house_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"door_jam"
+kind = &"jam"
+min_time = 35.0
+min_time_left = 45.0
+trigger_value = 300
+trigger_noise = 60.0
+trigger_time = 90.0
+warning_seconds = 3.0
+warn_text = "Дверь в комнату «%s» трясётся… сейчас захлопнется!"
+warn_sound = &"door_slam"
+start_text = "Дверь заклинило! Выбейте её: E (удерживать) — будет шумно"
+start_sound = &"door_slam"
+start_noise = 12.0
+mark_text = "✖ ЗАКЛИНИЛО"
+status_text = "Дверь в комнату «%s» заклинило: держите E у двери или ждите — сама откроется"
+fix_hint = "Держите E — выбить дверь %d%%"
+active_seconds = 25.0
+fix_seconds = 2.0
+fix_radius = 60.0
+fix_noise = 14.0
+end_text = "Дверь выбита! Молодец: %s"
+end_text_self = "Дверь со скрипом открылась сама."
+end_sound = &"door_slam"

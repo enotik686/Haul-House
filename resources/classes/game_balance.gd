@@ -46,6 +46,10 @@ extends Resource
 @export var departure_height_tolerance: float = 48.0
 @export var departure_hold_seconds: float = 1.8
 
+@export_group("House events")
+## Seconds between one house event ending and the next card of the deck arming.
+@export var house_event_gap: float = 30.0
+
 @export_group("Body")
 ## Hand point relative to the feet (x is mirrored by facing).
 @export var hand_offset: Vector2 = Vector2(9.0, -32.0)

@@ -45,6 +45,9 @@ var _doors: Array[Array] = []
 var _windows: Array[Array] = []
 ## Things in the way in depth: [x0, x1, depth0, depth1, floor y, lane, height].
 var _blocks: Array[Array] = []
+## Doorways jammed shut right now (door index -> true): movers cannot pass,
+## monsters still can (a house event, DoorJam).
+var jammed: Dictionary[int, bool] = {}
 
 
 func add_floor(a: Vector2, b: Vector2, lane: int = 0) -> void:
@@ -93,6 +96,17 @@ func window_near(feet: Vector2, lane: int, radius: float) -> float:
 ## A doorway between two lanes at `x` on the floor at height `y`.
 func add_door(x: float, y: float, lane_a: int, lane_b: int, half_width: float = 28.0) -> void:
 	_doors.append([x, y, lane_a, lane_b, half_width])
+
+
+func set_jammed(i: int, on: bool) -> void:
+	if on:
+		jammed[i] = true
+	else:
+		jammed.erase(i)
+
+
+func is_jammed(i: int) -> bool:
+	return jammed.has(i)
 
 
 func door_count() -> int:

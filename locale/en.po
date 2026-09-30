@@ -1429,3 +1429,24 @@ msgstr "Lights on!"
 
 msgid "Держите E — включить свет %d%%"
 msgstr "Hold E — restore power %d%%"
+
+msgid "Дверь в комнату «%s» трясётся… сейчас захлопнется!"
+msgstr "The door to the %s is rattling… it's about to slam shut!"
+
+msgid "Дверь заклинило! Выбейте её: E (удерживать) — будет шумно"
+msgstr "The door jammed! Force it: hold E — it will be loud"
+
+msgid "✖ ЗАКЛИНИЛО"
+msgstr "✖ JAMMED"
+
+msgid "Дверь в комнату «%s» заклинило: держите E у двери или ждите — сама откроется"
+msgstr "The door to the %s is jammed: hold E at it, or wait — it will give way"
+
+msgid "Держите E — выбить дверь %d%%"
+msgstr "Hold E — force the door %d%%"
+
+msgid "Дверь выбита! Молодец: %s"
+msgstr "Door forced! Nice one, %s"
+
+msgid "Дверь со скрипом открылась сама."
+msgstr "The door creaks open by itself."

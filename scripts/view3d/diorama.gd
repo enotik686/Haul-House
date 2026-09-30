@@ -666,6 +666,11 @@ func _door_leaf(group: Node3D, x: float, fy: float, z: float) -> void:
 func update_doors(bodies: PackedVector3Array, delta: float) -> void:
 	var now: float = Time.get_ticks_msec() / 1000.0
 	for leaf: Dictionary in _leaves:
+		if leaf.get("jam", false) or leaf.get("rattle", false):
+			# A jammed door (DoorJam) stays shut, rattling while it is about to jam.
+			var hj: Node3D = leaf["hinge"]
+			hj.rotation.y = 0.05 * sin(now * 40.0) if leaf.get("rattle", false) else 0.0
+			continue
 		if float(leaf.get("busy", 0.0)) > now:
 			continue
 		var hinge: Node3D = leaf["hinge"]
@@ -986,3 +991,33 @@ func _textured(key: String, path: String, tint: Color, uv_scale: float) -> Mater
 	m3.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_materials[key] = m3
 	return m3
+
+
+## The door leaf of the doorway at a house point jams shut (`on`) or rattles
+## before it does (`warn`); boards cross it while jammed (House, DoorJam).
+func jam_door(at: Vector2, lane: int, on: bool, warn: bool) -> void:
+	var p: Vector3 = View3D.world(at, lane)
+	var best: Dictionary = {}
+	var best_d: float = 0.6
+	for leaf: Dictionary in _leaves:
+		var d: float = absf(float(leaf["x"]) - p.x) + absf(float(leaf["y"]) - p.y) * 3.0
+		if d < best_d:
+			best_d = d
+			best = leaf
+	if best.is_empty():
+		return
+	best["jam"] = on
+	best["rattle"] = warn
+	var hinge: Node3D = best["hinge"]
+	var boards: Node3D = hinge.get_node_or_null(^"Boards")
+	if on and boards == null:
+		boards = Node3D.new()
+		boards.name = "Boards"
+		hinge.add_child(boards)
+		var plank := _flat("jam_plank", Color(0.62, 0.45, 0.28))
+		for s: float in [-1.0, 1.0]:
+			var b: MeshInstance3D = View3D.box(boards, Vector3(-0.05, -0.05, 0.02), Vector3(DOOR_W + 0.05, 0.05, 0.05), plank)
+			b.position = Vector3(DOOR_W * 0.5, DOOR_H * 0.5, 0.035)
+			b.rotation.z = s * 0.9
+	if boards != null:
+		boards.visible = on

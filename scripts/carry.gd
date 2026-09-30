@@ -425,6 +425,9 @@ func _step_depth(m: MoverState, dt: float, want: float) -> void:
 	if m.on_stairs:
 		return
 	var door: int = surfaces.door_at(m.pos, m.lane) if m.grounded and not m.on_stairs else -1
+	# A jammed doorway (DoorJam) is just wall for movers.
+	if door >= 0 and surfaces.is_jammed(door):
+		door = -1
 	var cap: float = 1.0 if door >= 0 else balance.depth_free_max
 	var before: float = m.depth
 	if m.depth > cap:

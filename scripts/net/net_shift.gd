@@ -22,7 +22,7 @@ const ITEM_F: int = 13
 const MONSTER_F: int = 8
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"outage_warn", &"outage", &"power_restored"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event"]
 
 var house: House
 var sim: CarrySim
@@ -174,10 +174,10 @@ func forward_event(e: Dictionary) -> void:
 	_queue_event(e)
 
 
-## Client: holding E at the fuse box (the host checks where our mover is).
-func request_fuse(on: bool) -> void:
+## Client: holding E at a house event spot (the host checks where our mover is).
+func request_fix(on: bool) -> void:
 	if not is_host:
-		NetService.send(1, &"fuse", {"on": on}, true)
+		NetService.send(1, &"fix", {"on": on}, true)
 
 
 func _queue_event(e: Dictionary) -> void:
@@ -205,9 +205,9 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 		&"gear":
 			if is_host and mover_of.has(from):
 				sim.request_gear(sim.movers[mover_of[from]], data["hook"], data["hold"])
-		&"fuse":
+		&"fix":
 			if is_host and mover_of.has(from):
-				house.set_remote_fuse(mover_of[from], bool(data.get("on", false)))
+				house.set_remote_fix(mover_of[from], bool(data.get("on", false)))
 		&"depart_vote":
 			if is_host and mover_of.has(from):
 				house.request_depart_vote(mover_of[from])
@@ -288,7 +288,7 @@ func _snapshot() -> Dictionary:
 		"mo": mo,
 		"n": NoiseManager.level, "$": sim.money, "tl": house.time_left,
 		"depart_ready": PackedInt32Array(house._departure_ready.keys()),
-		"pw": house.power.pack() if house.power != null else PackedFloat32Array(),
+		"ev": house.house_events.pack() if house.house_events != null else PackedFloat32Array(),
 		"rack": sim.rack.holders if sim.rack != null else PackedInt32Array(), "outfits": outfit_list,
 	}
 
@@ -397,8 +397,8 @@ func _apply_snapshot(t: float) -> void:
 		ms.seen = mo_b[o + 6] > 0.5
 		ms.body.lane = int(mo_b[o + 7])
 
-	if house.power != null:
-		house.power.set_state(latest.get("pw", PackedFloat32Array()))
+	if house.house_events != null:
+		house.house_events.set_state(latest.get("ev", PackedFloat32Array()), sim)
 	NoiseManager.set_level(latest["n"])
 	sim.money = latest["$"]
 	house.time_left = latest["tl"]

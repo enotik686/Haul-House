@@ -46,8 +46,10 @@ extends Resource
 
 @export_group("Events")
 ## The house fights back (Phase 15A.3): escalations during the shift, each
-## warned and with a countermeasure. So far the first &"outage" one is used.
+## warned and with a countermeasure (kinds: &"outage", &"jam"; HouseEventData).
 @export var events: Array[HouseEventData] = []
+## How many of them one shift draws (a seeded deck, HouseEvents).
+@export var events_per_shift: int = 2
 
 @export_group("Creaks")
 @export var creak_interval_min: float = 20.0
