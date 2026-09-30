@@ -100,7 +100,7 @@ func apply() -> void:
 	var mic: String = mic_device if not mic_device.is_empty() else "Default"
 	if DisplayServer.get_name() != "headless" and AudioServer.get_input_device_list().has(mic):
 		AudioServer.input_device = mic
-	TranslationServer.set_locale(locale if not locale.is_empty() else OS.get_locale_language())
+	_apply_language(locale if not locale.is_empty() else OS.get_locale_language())
 	if DisplayServer.get_name() != "headless":
 		var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		DisplayServer.window_set_mode(mode)
@@ -122,3 +122,16 @@ func _write_renderer() -> void:
 ## The renderer this run started with.
 func current_renderer() -> String:
 	return RenderingServer.get_current_rendering_method()
+
+
+## The Russian strings are the message ids, so Russian = no translation at all.
+## Godot falls back to the fallback locale (en) for any other language, so the
+## English table is only loaded while English is picked; otherwise a Russian
+## player would get every string that has an English line in English.
+func _apply_language(lang: String) -> void:
+	var en: Translation = load("res://locale/en.po")
+	if lang == "ru":
+		TranslationServer.remove_translation(en)
+	else:
+		TranslationServer.add_translation(en)
+	TranslationServer.set_locale(lang)

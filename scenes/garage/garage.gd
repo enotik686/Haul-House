@@ -1,23 +1,30 @@
 extends Control
 ## The garage: the company hub between shifts. Cash, the week and its rent,
 ## which house to take, the shop (tools, a bigger van for more tool slots,
-## wardrobe) and the way out to a shift. Everything goes through Company.
+## the way out to a shift; "Персонаж" opens the WardrobeScreen overlay.
+## Laid out as cards (UiTheme): the job on the left, the van on the right, the
+## crew under it online, a bottom bar. Everything goes through Company.
 
 const COL_INK := Color(0.93, 0.95, 0.97)
 const COL_MUTE := Color(0.58, 0.63, 0.75)
 const COL_LAMP := Color(1.0, 0.71, 0.27)
 const COL_OK := Color(0.36, 0.84, 0.63)
 
-@onready var _col: VBoxContainer = %Column
+@onready var _root: VBoxContainer = %Column
+## The card the sections are added to right now.
+var _col: BoxContainer
 
 var _company: Company
 ## Online status line (lobby errors).
 var _status: String = ""
-## Two on one screen: the wardrobe dresses the second player.
-var _dress_second: bool = false
 
 
 func _ready() -> void:
+	var bg: ColorRect = $Background
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/menu_background.gdshader")
+	bg.material = m
+	bg.resized.connect(func() -> void: m.set_shader_parameter("aspect", bg.size.x / maxf(bg.size.y, 1.0)))
 	_company = SaveManager.company()
 	_rebuild()
 	if GameManager.mode == GameManager.Mode.ONLINE:
@@ -33,21 +40,40 @@ func _exit_tree() -> void:
 
 
 func _rebuild() -> void:
-	for c: Node in _col.get_children():
+	for c: Node in _root.get_children():
 		c.queue_free()
+	_col = _root
 	var save: SaveData = _company.save
 	var catalog: Catalog = GameManager.catalog
 
-	_col.add_child(_label(tr("Гараж"), 36, COL_LAMP, true))
+	var head := HBoxContainer.new()
+	_root.add_child(head)
+	var title := UiTheme.title(tr("Гараж"), 48)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	if not _is_guest():
+		head.add_child(UiTheme.title(tr("Касса: $%d") % save.money, 28, UiTheme.MINT))
+	if _is_guest():
+		_col = UiTheme.card(_root)
 	if _is_guest():
 		_build_guest()
 		return
-	_col.add_child(_label(tr("Касса $%d   ·   Неделя %d, смена %d из %d   ·   Аренда $%d после последней смены") % [
-		save.money, save.week, save.shift_in_week + 1, catalog.economy.shifts_per_week, _company.rent_due()], 15, COL_INK, true))
-	_review_wall(save)
+	_root.add_child(_label(tr("Неделя %d, смена %d из %d   ·   Аренда $%d после последней смены") % [
+		save.week, save.shift_in_week + 1, catalog.economy.shifts_per_week, _company.rent_due()], 15, COL_INK, true))
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override(&"separation", 18)
+	_root.add_child(cols)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override(&"separation", 18)
+	cols.add_child(left)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override(&"separation", 18)
+	cols.add_child(right)
 
 	# House: locked ones show when they open up.
-	_col.add_child(_label(tr("Дом"), 13, COL_MUTE, false))
+	_col = UiTheme.card(left, tr("Дом"))
 	var pick := OptionButton.new()
 	for i: int in catalog.houses.size():
 		var h: HouseData = catalog.houses[i]
@@ -96,8 +122,14 @@ func _rebuild() -> void:
 		_daily_board(save)
 	if not GameManager.selected_house.rule_text.is_empty():
 		_col.add_child(_label(tr(GameManager.selected_house.rule_text), 13, COL_MUTE, false))
+	_col = UiTheme.card(left, tr("Заказ клиента"))
 	_job_board(save)
+	_col = UiTheme.card(left, tr("Отзывы клиентов"))
+	_review_wall(save)
+	if save.reviews.is_empty():
+		_col.get_parent().queue_free()
 
+	_col = UiTheme.card(right, tr("Фургон"))
 	# Tools: each has an upside and a price in noise or speed. Every copy is
 	# one physical tool; loaded ones hang on the van rack for the whole crew.
 	_col.add_child(_label(tr("Снаряжение в фургоне: %d из %d мест. На смене каждый берёт у фургона до %d.") % [
@@ -152,19 +184,30 @@ func _rebuild() -> void:
 	van_row.add_child(van)
 	_col.add_child(van_row)
 
-	_build_wardrobe()
-
 	var online: bool = GameManager.mode == GameManager.Mode.ONLINE
 	if online:
+		_col = UiTheme.card(right, tr("Команда (до 4)"))
 		_build_crew()
+
+	# Bottom bar.
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override(&"separation", 14)
+	_root.add_child(bar)
+	_col = bar
+	var menu := _button(tr("Покинуть сессию") if online else tr("В меню"))
+	menu.pressed.connect(GameManager.leave_online if online else GameManager.go_to_menu)
+	_dress_button()
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(spacer)
 	var go := _button(tr("На смену"))
+	UiTheme.menu_button(go, true, 26)
+	go.custom_minimum_size = Vector2(260, 60)
 	if online:
 		go.disabled = not NetService.is_host()
 		go.pressed.connect(func() -> void: GameManager.start_net_shift(GameManager.selected_house))
 	else:
 		go.pressed.connect(func() -> void: GameManager.start_shift(GameManager.selected_house))
-	var menu := _button(tr("Покинуть сессию") if online else tr("В меню"))
-	menu.pressed.connect(GameManager.leave_online if online else GameManager.go_to_menu)
 	go.grab_focus.call_deferred()
 
 
@@ -209,7 +252,6 @@ func _job_board(save: SaveData) -> void:
 func _review_wall(save: SaveData) -> void:
 	if save.reviews.is_empty():
 		return
-	_col.add_child(_label(tr("Отзывы клиентов"), 13, COL_MUTE, false))
 	for k: int in mini(3, save.reviews.size()):
 		var rev: Dictionary = save.reviews[k]
 		var stars: int = int(rev.get("stars", 3))
@@ -231,7 +273,7 @@ func _label(text: String, font_size: int, color: Color, centered: bool) -> Label
 func _button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 44)
+	b.custom_minimum_size = Vector2(200, 52)
 	_col.add_child(b)
 	return b
 
@@ -243,7 +285,6 @@ func _is_guest() -> bool:
 
 ## Who is in the crew and a way to call friends (Steam invites only).
 func _build_crew() -> void:
-	_col.add_child(_label(tr("Команда (до 4)"), 13, COL_MUTE, false))
 	var names: PackedStringArray = []
 	for m: Dictionary in SteamService.lobby_members():
 		names.append(m["name"])
@@ -267,66 +308,20 @@ func _build_guest() -> void:
 	if not names.is_empty():
 		_col.add_child(_label("   ·   ".join(names), 18, COL_OK, true))
 	_col.add_child(_label(tr("Ждём, пока хост начнёт смену…"), 15, COL_LAMP, true))
-	_build_wardrobe()
+	_dress_button()
 	var leave := _button(tr("Покинуть сессию"))
 	leave.pressed.connect(GameManager.leave_online)
 
 
-## Wardrobe: hat, glasses, top, bottom, a mirror with the result. Looks only.
-## On one screen the second player dresses too (the "who" switch).
-func _build_wardrobe() -> void:
-	var save: SaveData = _company.save
-	var couch: bool = GameManager.mode == GameManager.Mode.LOCAL
-	var second: bool = couch and _dress_second
-	var wearing: Dictionary[StringName, StringName] = save.outfit_p2 if second else save.outfit
-	_col.add_child(_label(tr("Гардероб"), 13, COL_MUTE, false))
-	if couch:
-		var who := Button.new()
-		who.text = tr("Одеваем: игрок 2") if second else tr("Одеваем: игрок 1")
-		who.custom_minimum_size = Vector2(0, 34)
-		who.pressed.connect(func() -> void:
-			_dress_second = not _dress_second
-			_rebuild())
-		_col.add_child(who)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 16)
-	_col.add_child(row)
-	var mirror := OutfitPreview.new()
-	mirror.outfit_ids = wearing
-	mirror.tint = House.PLAYER_COLORS[1 if second else 0]
-	row.add_child(mirror)
-	var slots := VBoxContainer.new()
-	slots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(slots)
-	var names: Dictionary[StringName, String] = {
-		&"hat": tr("Головной убор"), &"glasses": tr("Очки"), &"top": tr("Верх"), &"bottom": tr("Низ"), &"look": tr("Внешность"),
-	}
-	for slot: StringName in CosmeticData.SLOTS:
-		slots.add_child(_label(names[slot], 12, COL_MUTE, false))
-		var flow := HFlowContainer.new()
-		for c: CosmeticData in _company.cosmetics_for(slot):
-			var b := Button.new()
-			b.custom_minimum_size = Vector2(0, 30)
-			# The piece's color as a thick border: readable for any color, black included.
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0.08, 0.1, 0.16)
-			sb.border_color = c.color if not c.player_tint else mirror.tint
-			sb.set_border_width_all(3)
-			sb.set_corner_radius_all(6)
-			sb.set_content_margin_all(6)
-			for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
-				b.add_theme_stylebox_override(state, sb)
-			if wearing.get(slot, &"") == c.id:
-				b.text = "✓ " + tr(c.display_name)
-				b.disabled = true
-			elif _company.owns_cosmetic(c.id):
-				b.text = tr(c.display_name)
-			else:
-				b.text = tr(c.display_name) + " $%d" % c.price
-				b.disabled = save.money < c.price
-			b.pressed.connect(func() -> void: _do(_company.buy_or_wear(c, second)))
-			flow.add_child(b)
-		slots.add_child(flow)
+## "Персонаж": the wardrobe over the garage (the scene stays, so the online
+## hub and its voice keep running).
+func _dress_button() -> void:
+	var b := _button(tr("Персонаж"))
+	UiTheme.menu_button(b, false, 20)
+	b.pressed.connect(func() -> void:
+		var w := WardrobeScreen.new()
+		w.closed.connect(func() -> void: _rebuild())
+		add_child(w))
 
 
 ## The house of the day: its address, our best today and the Steam top 5.
@@ -335,7 +330,7 @@ func _daily_board(save: SaveData) -> void:
 	var text: String = tr("Дом дня: %s") % tr(h.display_name)
 	var best: int = save.best_scores.get(h.id, 0)
 	if best > 0:
-		text += "   " + tr("рекорд 0d") % best
+		text += "   " + tr("рекорд $%d") % best
 	_col.add_child(_label(text, 13, COL_INK, false))
 	var top := _label(tr("Таблица дня: нужен Steam") if not SteamService.available else tr("Таблица дня: загрузка…"), 13, COL_MUTE, false)
 	_col.add_child(top)
@@ -346,7 +341,7 @@ func _daily_board(save: SaveData) -> void:
 			return
 		var lines := PackedStringArray()
 		for e: Dictionary in entries:
-			lines.append("%d. %s  0d" % [e["rank"], e["name"], e["money"]])
+			lines.append("%d. %s  $%d" % [e["rank"], e["name"], e["money"]])
 		top.text = tr("Таблица дня") + ":  " + ("   ".join(lines) if not lines.is_empty() else tr("пока никого")), CONNECT_ONE_SHOT)
 	SteamService.request_daily(h.daily_day)
 

@@ -19,6 +19,7 @@
 		{
 			"title": "Шрифты",
 			"entries": [
+				{"name": "Nunito (шрифт интерфейса)", "author": "The Nunito Project Authors (Vernon Adams, Jacques Le Bailly)", "license": "SIL OFL 1.1", "url": "https://fonts.google.com/specimen/Nunito"},
 				{"name": "Neucha (рукописный, квитанция)", "author": "Jovanny Lemonad", "license": "SIL OFL 1.1", "url": "https://fonts.google.com/specimen/Neucha"}
 			]
 		},

@@ -65,6 +65,8 @@ func _ready() -> void:
 	EventBus.steam_lobby_created.connect(func(id: int) -> void: NetService.host_steam(id))
 	EventBus.steam_lobby_joined.connect(_on_lobby_joined)
 	add_child(InvitePopup.new())
+	# One UI theme for every screen (scripts/ui/ui_theme.gd).
+	get_tree().root.theme = UiTheme.build()
 
 
 func start_shift(house: HouseData) -> void:

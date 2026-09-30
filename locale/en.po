@@ -1282,3 +1282,39 @@ msgstr "Ow, my toe!"
 
 msgid "споткнулся с грузом"
 msgstr "tripped with a load"
+
+msgid "Персонаж"
+msgstr "Character"
+
+msgid "Изменить"
+msgstr "Change"
+
+msgid "Твой грузчик"
+msgstr "Your mover"
+
+msgid "Надето"
+msgstr "Wearing"
+
+msgid "Есть"
+msgstr "Owned"
+
+msgid "Не хватает денег"
+msgstr "Not enough money"
+
+msgid "Потяни мышью, чтобы повернуть"
+msgstr "Drag with the mouse to turn"
+
+msgid "Внешность и одежда твоего грузчика"
+msgstr "Your mover's looks and clothes"
+
+msgid "Заказ клиента"
+msgstr "Client order"
+
+msgid "Фургон"
+msgstr "Van"
+
+msgid "Второй игрок — для игры вдвоём на одном экране"
+msgstr "The second player, for two on one screen"
+
+msgid "Неделя %d, смена %d из %d   ·   Аренда $%d после последней смены"
+msgstr "Week %d, shift %d of %d   ·   Rent $%d after the last shift"
