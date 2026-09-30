@@ -1549,3 +1549,12 @@ msgstr "Coming to help!"
 
 msgid "РАЗГРУЗКА"
 msgstr "UNLOAD"
+
+msgid "Эй! Я здесь!"
+msgstr "Hey! Over here!"
+
+msgid "Прячусь!"
+msgstr "Hiding!"
+
+msgid "Замираю…"
+msgstr "Freezing…"

@@ -625,7 +625,7 @@ and be replayable through the host-authoritative simulation.
   crash, voice chat or repeated use can draw a searching monster. Give every
   search a warning and a short chance to react; do not make hiding an
   indefinite safe pause.
-- [ ] Give teammates counterplay: one mover can distract the monster or guide
+- [x] Give teammates counterplay: one mover can distract the monster or guide
   a hidden teammate out while others recover the cargo. Bob needs a simple
   solo response so the player is not stranded. Different monsters may search
   differently only after this first hunt works.

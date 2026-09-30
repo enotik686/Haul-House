@@ -96,3 +96,61 @@ func test_stomps_while_hunting() -> void:
 		for e: Dictionary in ms.events:
 			stomps += int(e["type"] == &"stomp")
 	assert_true(stomps >= 2, "heard as it comes")
+
+
+## Counterplay: a teammate's shout pulls the hunter off a hidden mate's spot
+## (it turns to the one who shouted), and Bob does it for the player in solo,
+## then hides himself.
+func test_a_shout_pulls_it_off_a_hiding_spot() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var sim := CarrySim.new(GameManager.balance, house.layout.build_surfaces())
+	sim.hides = house.layout.hide_spots().duplicate(true)
+	var h: Dictionary = sim.hides[0]
+	var hider: MoverState = sim.add_mover(Vector2(float(h["x"]), float(h["y"])))
+	hider.lane = int(h["lane"])
+	hider.grounded = true
+	assert_true(sim.enter_hide(hider, 0))
+	var mate: MoverState = sim.add_mover(Vector2(float(h["x"]) - 400.0, float(h["y"])))
+	mate.lane = hider.lane
+	mate.grounded = true
+	var ms := MonsterSim.new(shadow, sim, NavGraph.new(sim.surfaces))
+	ms.wake(PackedVector2Array([Vector2(float(h["x"]) + 200.0, float(h["y"]))]), PackedInt32Array([hider.lane]))
+	ms._suspect_spot(0, 0.8)
+	assert_eq(ms.suspect, 0)
+	ms.hear(GameManager.balance.shout_noise, mate.pos, mate.lane, mate.id)
+	assert_eq(ms.hunt_target, mate.id, "it turns to the one who shouted")
+	assert_eq(ms.suspect, -1, "and forgets the spot")
+
+
+func test_bob_shouts_for_the_hidden_player_and_gets_away() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var sim := CarrySim.new(GameManager.balance, house.layout.build_surfaces())
+	sim.hides = house.layout.hide_spots().duplicate(true)
+	var h: Dictionary = sim.hides[0]
+	var player: MoverState = sim.add_mover(Vector2(float(h["x"]), float(h["y"])))
+	player.lane = int(h["lane"])
+	player.grounded = true
+	sim.enter_hide(player, 0)
+	var bob_body: MoverState = sim.add_mover(Vector2(float(h["x"]) - 250.0, float(h["y"])))
+	bob_body.lane = player.lane
+	bob_body.grounded = true
+	var nav := NavGraph.new(sim.surfaces)
+	var bob := BotBrain.new(GameManager.balance.bot, sim, nav, bob_body, player, 7)
+	var ms := MonsterSim.new(shadow, sim, nav)
+	ms.wake(PackedVector2Array([Vector2(float(h["x"]) + 300.0, float(h["y"]))]), PackedInt32Array([player.lane]))
+	bob.monsters = [ms]
+	ms._suspect_spot(0, 0.8)
+	var shouted: bool = false
+	for i: int in 60 * 15:
+		bob.think(DT)
+		for e: Dictionary in bob.events:
+			if e["type"] == &"noise":
+				shouted = true
+				ms.hear(e["amount"], e["position"], e["lane"], e["mover"])
+		sim.step(DT)
+		ms.step(DT, 50.0)
+	assert_true(shouted, "Bob shouted")
+	assert_true(bob_body.hp >= GameManager.balance.max_hp - 0.01 and bob_body.stun <= 0.0, "and got away (hid, ran or froze)")
+	assert_true(player.hidden and player.stun <= 0.0, "the player was not found")

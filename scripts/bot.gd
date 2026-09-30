@@ -26,6 +26,11 @@ var stumbles: int = 0
 var bubble: String = ""
 var bubble_time: float = 0.0
 var events: Array[Dictionary] = []
+## The house's monsters (House sets them): Bob distracts one sniffing at the
+## player's hiding spot and hides when one hunts him.
+var monsters: Array[MonsterSim] = []
+var _shout_cd: float = 0.0
+var _safe: float = 0.0
 
 ## -1 / 1: which side of the partner Bob holds the item on.
 var _side: int = -1
@@ -72,6 +77,9 @@ func think(dt: float) -> void:
 	if body.stun > 0.0:
 		return
 	if body.down:
+		return
+	_shout_cd = maxf(0.0, _shout_cd - dt)
+	if _react_to_monsters(dt):
 		return
 	# The player is out cold: drop everything and drag them to the van.
 	if partner.down or body.dragging >= 0:
@@ -214,6 +222,62 @@ func _rescue() -> void:
 		return
 	_say("Иду на помощь!", 0.5)
 	_walk_to(partner.pos, partner.on_stairs, partner.lane)
+
+
+## Monsters: a shout to draw one sniffing at the player's hiding spot (it
+## turns to Bob), then Bob hides himself while one hunts him, and comes out
+## once nothing has hunted or sniffed at him for a few seconds. True = the
+## step is taken care of.
+func _react_to_monsters(dt: float) -> bool:
+	var hunted: bool = false
+	var sniffed: bool = false
+	for ms: MonsterSim in monsters:
+		if not ms.active:
+			continue
+		hunted = hunted or ms.hunt_target == body.id
+		sniffed = sniffed or (body.hidden and ms.suspect == body.hide)
+		if partner.hidden and ms.suspect == partner.hide and ms.hunt_target < 0 and _shout_cd <= 0.0 and not body.hidden:
+			_shout_cd = sim.balance.bob_shout_cooldown
+			_say("Эй! Я здесь!", 1.6)
+			body.noise_made += sim.balance.shout_noise
+			events.append({"type": &"noise", "amount": sim.balance.shout_noise, "position": body.pos, "loud": true, "kind": &"voice", "lane": body.lane, "mover": body.id})
+	if body.hidden:
+		_safe = 0.0 if hunted or sniffed else _safe + dt
+		if _safe > 4.0:
+			_safe = 0.0
+			body.grab = true
+		return true
+	if not hunted and body.item == null and not partner.down:
+		# An awake monster close by in this row: freeze and keep quiet.
+		for ms: MonsterSim in monsters:
+			if ms.active and ms.body.lane == body.lane and absf(ms.body.pos.x - body.pos.x) < 260.0 and absf(ms.body.pos.y - body.pos.y) < 80.0:
+				_say("Замираю…", 0.6)
+				return true
+	if not hunted or body.item != null or partner.down:
+		return false
+	# Hunted with empty hands: the nearest hiding spot, E there.
+	var best: int = -1
+	var best_d: float = 900.0
+	for i: int in sim.hides.size():
+		var h: Dictionary = sim.hides[i]
+		if int(h["lane"]) != body.lane or absf(float(h["y"]) - body.pos.y) > 30.0:
+			continue
+		var d: float = absf(float(h["x"]) - body.pos.x)
+		if d < best_d and not sim._hide_taken(i, body):
+			best_d = d
+			best = i
+	if best < 0:
+		# Nowhere to hide: freeze and keep quiet (a blind hunter walks past).
+		_say("Замираю…", 0.6)
+		return true
+	_say("Прячусь!", 0.6)
+	body.pace = 1.0
+	if sim.hide_near(body) == best:
+		body.grab = not _grab_cooldown
+		_grab_cooldown = not _grab_cooldown
+		return true
+	_walk_to(Vector2(float(sim.hides[best]["x"]), float(sim.hides[best]["y"])), false, body.lane)
+	return true
 
 
 ## A line said on request (a player's "Тсс!" makes Bob whisper back).

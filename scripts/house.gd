@@ -216,6 +216,8 @@ func _ready() -> void:
 
 	_build_hides()
 	_build_monsters(replaying, peers.size())
+	if bob != null:
+		bob.monsters = monsters
 	if replaying:
 		NoiseManager.reset()
 	else:
@@ -371,6 +373,7 @@ func _physics_process(delta: float) -> void:
 			dispatch(ms.events)
 		_voice_noise(delta)
 		_step_events(delta)
+		_shouts()
 	elif house_events != null:
 		_client_fix()
 	if bob != null:
@@ -695,6 +698,21 @@ func _save_clip() -> void:
 	_clips_saved += 1
 	GameManager.last_clip_path = path
 	_hud.toast(tr("Клип сохранён: последние %d с") % roundi(recorder.length), Hud.COL_OK)
+
+
+## Host/solo: the "Сюда!" emote is a shout the monsters hear (a distraction:
+## a hunter turns to whoever shouts). Emotes are synced, so this works for
+## remote players too.
+const SHOUT_EMOTE: int = 3
+var _last_emote: Dictionary[int, int] = {}
+
+func _shouts() -> void:
+	for m: MoverState in sim.movers:
+		var was: int = _last_emote.get(m.id, -1)
+		_last_emote[m.id] = m.emote
+		if m.emote == SHOUT_EMOTE and was != SHOUT_EMOTE and m.present and not m.down:
+			m.noise_made += GameManager.balance.shout_noise
+			_noise({"amount": GameManager.balance.shout_noise, "position": m.pos, "loud": true, "kind": &"voice", "lane": m.lane, "mover": m.id})
 
 
 ## The mover who made the most noise this shift (who woke the house).

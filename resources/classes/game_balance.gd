@@ -79,6 +79,13 @@ extends Resource
 @export var hide_max_seconds: float = 20.0
 @export var hide_burst_noise: float = 9.0
 
+@export_group("Distraction")
+## The "Сюда!" emote is a shout: this much noise (a voice, heard by the
+## monsters) where the mover stands; a hunter turns to the one who shouts.
+@export var shout_noise: float = 7.0
+## Bob shouts to draw a monster off the player's hiding spot at most this often.
+@export var bob_shout_cooldown: float = 12.0
+
 @export_group("House events")
 ## Seconds between one house event ending and the next card of the deck arming.
 @export var house_event_gap: float = 30.0
