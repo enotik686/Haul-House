@@ -1,0 +1,98 @@
+extends TestCase
+## Phase 15A.3a: the hunt. The Shadow locks on to the mover it heard, chases
+## faster, only catches that mover, loses them when contact breaks and then
+## searches where it last had them.
+
+const DT: float = 1.0 / 60.0
+
+var shadow: MonsterData = load("res://resources/monsters/shadow.tres") as MonsterData
+
+
+func _world() -> Array:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var s := WalkSurfaces.new()
+	s.add_floor(Vector2(-700, 0), Vector2(1600, 0))
+	s.add_wall(-700, -2000, 2000)
+	s.add_wall(1600, -2000, 2000)
+	var sim := CarrySim.new(GameManager.balance, s)
+	var ms := MonsterSim.new(shadow, sim, NavGraph.new(s))
+	return [sim, ms]
+
+
+func test_a_sound_locks_it_on_and_it_growls() -> void:
+	var w: Array = _world()
+	var sim: CarrySim = w[0]
+	var ms: MonsterSim = w[1]
+	var loud: MoverState = sim.add_mover(Vector2(900, 0))
+	var quiet: MoverState = sim.add_mover(Vector2(200, 0))
+	ms.wake(PackedVector2Array([Vector2(500, 0)]))
+	ms.events.clear()
+	ms.hear(1.0, loud.pos, 0, loud.id)
+	assert_eq(ms.hunt_target, -1, "a whisper is not enough")
+	ms.hear(5.0, loud.pos, 0, loud.id)
+	assert_eq(ms.hunt_target, loud.id, "locked on the one who made the sound")
+	assert_eq(ms.events[0]["type"], &"hunt", "a growl tells them")
+	ms.step(DT, 60.0)
+	var hunting: float = absf(ms.body.vel.x)
+	assert_true(hunting > shadow.chase_speed(60.0), "faster while it hunts")
+	assert_true(quiet.stun <= 0.0)
+
+
+func test_it_only_catches_the_one_it_noticed() -> void:
+	var w: Array = _world()
+	var sim: CarrySim = w[0]
+	var ms: MonsterSim = w[1]
+	var m: MoverState = sim.add_mover(Vector2(535, 0))
+	ms.wake(PackedVector2Array([Vector2(500, 0)]))
+	# Standing right next to it but out of its senses? The Shadow feels breath
+	# up close: that is a contact, so it locks on first.
+	ms.step(DT, 20.0)
+	assert_eq(ms.hunt_target, m.id, "sensed up close")
+	var w2: Array = _world()
+	var sim2: CarrySim = w2[0]
+	var ms2: MonsterSim = w2[1]
+	var hid: MoverState = sim2.add_mover(Vector2(505, 0))
+	hid.hide = 0
+	ms2.wake(PackedVector2Array([Vector2(500, 0)]))
+	for i: int in 30:
+		ms2.step(DT, 20.0)
+	assert_eq(ms2.hunt_target, -1, "a hidden mover is never sensed")
+	assert_true(hid.stun <= 0.0, "nor caught")
+
+
+func test_breaking_contact_loses_it_and_it_searches() -> void:
+	var w: Array = _world()
+	var sim: CarrySim = w[0]
+	var ms: MonsterSim = w[1]
+	var m: MoverState = sim.add_mover(Vector2(1300, 0))
+	ms.wake(PackedVector2Array([Vector2(600, 0)]))
+	ms.hear(8.0, m.pos, 0, m.id)
+	assert_eq(ms.hunt_target, m.id)
+	# It slips away out of earshot and keeps quiet.
+	m.pos = Vector2(-650, 0)
+	var lost: bool = false
+	for i: int in int(shadow.lose_time / DT) + 30:
+		ms.step(DT, 30.0)
+		for e: Dictionary in ms.events:
+			lost = lost or e["type"] == &"lost"
+		if lost:
+			break
+	assert_true(lost, "quiet and far: it loses the mover")
+	assert_eq(ms.hunt_target, -1)
+	assert_eq(ms.sound_at, Vector2(1300, 0), "and heads for where it last had them")
+	assert_true(m.stun <= 0.0, "never caught")
+
+
+func test_stomps_while_hunting() -> void:
+	var w: Array = _world()
+	var sim: CarrySim = w[0]
+	var ms: MonsterSim = w[1]
+	var m: MoverState = sim.add_mover(Vector2(1300, 0))
+	ms.wake(PackedVector2Array([Vector2(600, 0)]))
+	ms.hear(8.0, m.pos, 0, m.id)
+	var stomps: int = 0
+	for i: int in 120:
+		ms.step(DT, 60.0)
+		for e: Dictionary in ms.events:
+			stomps += int(e["type"] == &"stomp")
+	assert_true(stomps >= 2, "heard as it comes")

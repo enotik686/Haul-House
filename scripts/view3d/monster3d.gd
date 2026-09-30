@@ -141,6 +141,19 @@ func _process(delta: float) -> void:
 			_notes.position = Vector3(-0.35 * float(b.face), _eye_height() * 0.6, 0)
 		_:
 			_notes.text = ""
+	# The hunt reads at a glance: "!" while it has someone, "?" while it
+	# searches where it lost them.
+	if monster.active and monster.mood != MonsterSim.Mood.TUNE:
+		if monster.hunt_target >= 0:
+			_notes.text = "!"
+			_notes.modulate = View3D.DANGER
+			_notes.position = Vector3(0.0, _eye_height() + 0.3 + absf(sin(_t * 6.0)) * 0.05, 0)
+		elif monster.mood == MonsterSim.Mood.SEARCH:
+			_notes.text = "?"
+			_notes.modulate = monster.data.glow_color
+			_notes.position = Vector3(0.0, _eye_height() + 0.3, 0)
+		else:
+			_notes.modulate = monster.data.glow_color
 
 
 func _set_eyes(a: float) -> void:

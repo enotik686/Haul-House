@@ -1483,3 +1483,9 @@ msgstr "A fake! It shrieked in the hands of %s"
 
 msgid "Блестящая штука растаяла в темноте."
 msgstr "The glittering thing melted into the dark."
+
+msgid "Тебя заметили: %s! Уйди из виду или спрячься"
+msgstr "Spotted by the %s! Get out of sight or hide"
+
+msgid "Оторвался! %s ищет наугад"
+msgstr "You lost it! The %s is searching blindly"

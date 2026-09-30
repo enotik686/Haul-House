@@ -62,6 +62,13 @@ var disguised: bool = false
 ## Tidy: the item being carried home (null = none) and the hum timer.
 var carrying: ItemState = null
 var _hum: float = 0.0
+## Hunt (MonsterData.hunts): the mover it hunts (-1 = none), seconds since
+## it last heard or sensed them, and where that was.
+var hunt_target: int = -1
+var _contact: float = 0.0
+var last_seen: Vector2 = Vector2.INF
+var last_lane: int = 0
+var _stomp: float = 0.0
 
 
 func _init(p_data: MonsterData, p_sim: CarrySim, p_nav: NavGraph, p_index: int = 0) -> void:
@@ -114,6 +121,7 @@ func wake(spawns: PackedVector2Array, lanes: PackedInt32Array = PackedInt32Array
 	recoil = 0.0
 	mood = Mood.HUNT
 	sound_at = Vector2.INF
+	hunt_target = -1
 	_tune_timer = data.charm_rest_time
 	wakes += 1
 	events.append({"type": &"woke", "position": best, "monster": index})
@@ -121,7 +129,10 @@ func wake(spawns: PackedVector2Array, lanes: PackedInt32Array = PackedInt32Array
 
 ## A sound somewhere in the house (after this monster's hearing multiplier).
 ## Only the blind hunter cares where sounds come from.
-func hear(amount: float, at: Vector2, lane: int = 0) -> void:
+## `who` = the mover who made it (-1 = the house, an item): a hunter locks on.
+func hear(amount: float, at: Vector2, lane: int = 0, who: int = -1) -> void:
+	if active and data.hunts and who >= 0 and amount >= data.hunt_hear_min and at.distance_to(body.pos) <= data.hunt_hear_radius:
+		_hunt_contact(who, at, lane)
 	if not active or not data.blind or amount < data.hear_min:
 		return
 	sound_at = at
@@ -146,6 +157,7 @@ func step(dt: float, noise: float) -> void:
 	if quiet >= data.leave_time:
 		active = false
 		disguised = data.disguise
+		hunt_target = -1
 		_drop_carried()
 		if mood == Mood.TUNE:
 			events.append({"type": &"tune", "position": body.pos, "monster": index, "on": false})
@@ -153,6 +165,7 @@ func step(dt: float, noise: float) -> void:
 		events.append({"type": &"left", "position": body.pos, "monster": index})
 		return
 
+	_step_hunt(dt)
 	_step_tune(dt)
 	var dir: int = 0
 	var climb: bool = false
@@ -170,6 +183,8 @@ func step(dt: float, noise: float) -> void:
 		depth = go.get("depth", 0)
 		if mood == Mood.DASH:
 			speed = data.dash_speed
+		elif hunt_target >= 0:
+			speed *= data.hunt_speed_mul
 	elif data.tidy:
 		var go: Dictionary = _tidy_goal(dt)
 		dir = go["dir"]
@@ -181,7 +196,13 @@ func step(dt: float, noise: float) -> void:
 		climb = go["climb"]
 		depth = go.get("depth", 0)
 	else:
-		var target: MoverState = _nearest_mover()
+		var target: MoverState = _nearest_mover() if not data.hunts else null
+		if data.hunts and hunt_target >= 0 and last_seen != Vector2.INF:
+			speed *= data.hunt_speed_mul
+			var hs: Dictionary = nav.next_step(body.pos, body.on_stairs, last_seen, false, body.lane, last_lane)
+			dir = hs["dir"]
+			climb = hs["climb"]
+			depth = hs["depth"]
 		if target != null:
 			var step_info: Dictionary = nav.next_step(body.pos, body.on_stairs, target.pos, target.on_stairs, body.lane, target.lane)
 			dir = step_info["dir"]
@@ -216,7 +237,10 @@ func step(dt: float, noise: float) -> void:
 	_carry_along()
 	if cooldown <= 0.0 and not data.tidy:
 		for m: MoverState in sim.movers:
-			if m.stun > 0.0 or not m.present or m.lane != body.lane:
+			if m.stun > 0.0 or not m.present or m.hidden or m.lane != body.lane:
+				continue
+			# A hunter only catches the one it noticed (never an unseen instant attack).
+			if data.hunts and m.id != hunt_target:
 				continue
 			var d: Vector2 = (m.pos - body.pos).abs()
 			if d.x < data.catch_reach.x and d.y < data.catch_reach.y:
@@ -326,7 +350,7 @@ func _thief_goal() -> Dictionary:
 	var best: MoverState = null
 	var best_d: float = INF
 	for m: MoverState in sim.movers:
-		if not m.present or m.stun > 0.0:
+		if not m.present or m.hidden or m.stun > 0.0:
 			continue
 		var lit: bool = m.tool != null and m.tool.light_radius_mul > 1.0
 		if data.fears_light and lit and m.lane == body.lane and absf(m.pos.x - body.pos.x) < data.light_fear_radius:
@@ -370,7 +394,7 @@ func _steal(m: MoverState) -> bool:
 ## Pure function of the monster's state, so clients compute it for their own
 ## mover from snapshots.
 func charm_dir(m: MoverState) -> int:
-	if not active or mood != Mood.TUNE or data.charm_radius <= 0.0 or m.stun > 0.0 or not m.present:
+	if not active or mood != Mood.TUNE or data.charm_radius <= 0.0 or m.stun > 0.0 or not m.present or m.hidden:
 		return 0
 	var d: float = nav.distance(m.pos, m.on_stairs, body.pos, body.on_stairs, m.lane, body.lane)
 	if d > data.charm_radius:
@@ -440,7 +464,7 @@ func _blind_goal(dt: float) -> Dictionary:
 ## facing it.
 func _is_seen() -> bool:
 	for m: MoverState in sim.movers:
-		if not m.present or m.stun > 0.0 or m.lane != body.lane:
+		if not m.present or m.hidden or m.stun > 0.0 or m.lane != body.lane:
 			continue
 		var d: Vector2 = body.pos - m.pos
 		if absf(d.x) > data.look_range or absf(d.y) > 90.0:
@@ -454,7 +478,7 @@ func _nearest_mover() -> MoverState:
 	var best: MoverState = null
 	var best_d: float = INF
 	for m: MoverState in sim.movers:
-		if not m.present:
+		if not m.present or m.hidden:
 			continue
 		var d: float = nav.distance(body.pos, body.on_stairs, m.pos, m.on_stairs, body.lane, m.lane)
 		if d < best_d:
@@ -483,5 +507,69 @@ func _catch(m: MoverState) -> void:
 		events.append({"type": &"tune", "position": body.pos, "monster": index, "on": false})
 	mood = Mood.HUNT
 	sound_at = Vector2.INF
+	hunt_target = -1
 	events.append({"type": &"caught", "mover": m.id, "position": m.pos, "fine": fine, "monster": index})
 	events.append({"type": &"noise", "amount": data.catch_noise, "position": m.pos, "loud": true, "kind": &"catch", "lane": m.lane})
+
+
+## A hunter noticed mover `who` at `at` (a sound or its senses): lock on (a
+## growl the first time) and remember where.
+func _hunt_contact(who: int, at: Vector2, lane: int) -> void:
+	if who < 0 or who >= sim.movers.size():
+		return
+	var m: MoverState = sim.movers[who]
+	if not m.present or m.hidden or m.stun > 0.0:
+		return
+	if hunt_target != who:
+		hunt_target = who
+		_stomp = 0.0
+		events.append({"type": &"hunt", "position": body.pos, "monster": index, "mover": who})
+	_contact = 0.0
+	last_seen = at
+	last_lane = lane
+
+
+## Can it sense this mover without a sound (close, same row, not hidden)?
+func senses(m: MoverState) -> bool:
+	return m.present and not m.hidden and m.stun <= 0.0 and m.lane == body.lane \
+			and absf(m.pos.x - body.pos.x) <= data.sense_radius and absf(m.pos.y - body.pos.y) < 90.0
+
+
+## The hunt, every step: keep contact while it senses the target, lose them
+## after lose_time without it (then search where it last had them), lock on
+## to anyone it senses meanwhile; stomp as it comes (heard before it is seen).
+func _step_hunt(dt: float) -> void:
+	if not data.hunts or recoil > 0.0:
+		return
+	if hunt_target < 0:
+		for m: MoverState in sim.movers:
+			if senses(m):
+				_hunt_contact(m.id, m.pos, m.lane)
+				break
+		return
+	var t: MoverState = sim.movers[hunt_target] if hunt_target < sim.movers.size() else null
+	if t != null and senses(t):
+		_contact = 0.0
+		last_seen = t.pos
+		last_lane = t.lane
+	else:
+		_contact += dt
+	if t == null or not t.present or _contact >= data.lose_time:
+		events.append({"type": &"lost", "position": body.pos, "monster": index, "mover": hunt_target})
+		hunt_target = -1
+		if data.blind and last_seen != Vector2.INF:
+			# Sniff around where it last had them.
+			sound_at = last_seen
+			sound_lane = last_lane
+			_search = data.search_time * 2.0
+			mood = Mood.HUNT
+		return
+	if data.blind:
+		# The blind hunter follows its last contact, not a stale sound.
+		sound_at = last_seen
+		sound_lane = last_lane
+		_search = data.search_time
+	_stomp -= dt
+	if _stomp <= 0.0:
+		_stomp = data.stomp_interval
+		events.append({"type": &"stomp", "position": body.pos, "monster": index})

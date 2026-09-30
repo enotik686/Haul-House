@@ -79,6 +79,12 @@ static func stream(name: StringName) -> AudioStreamWAV:
 		&"power_on":
 			# The lever clunks up, the house hums back to life.
 			s = _concat(_mix([_tone(140.0, 60.0, 0.1, 0.8, &"square"), _noise(0.06, 0.4, 0.3)]), _tone(50.0, 100.0, 0.6, 0.25, &"saw"))
+		&"growl":
+			# A low snarl rising: it noticed you.
+			s = _mix([_tone(70.0, 110.0, 0.9, 0.7, &"saw"), _noise(0.9, 0.35, 0.1)])
+		&"stomp":
+			# A heavy, soft footfall.
+			s = _mix([_tone(60.0, 35.0, 0.18, 0.8, &"sine"), _noise(0.08, 0.3, 0.05)])
 		&"heartbeat":
 			s = _concat(_tone(58.0, 44.0, 0.12, 0.9, &"sine"), _tone(52.0, 40.0, 0.16, 0.7, &"sine"))
 		_:

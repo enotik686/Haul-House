@@ -837,7 +837,7 @@ func _noise(amount: float, at: Vector2, loud: bool, kind: StringName, by: MoverS
 		by.noise_made += amount
 	if lane < 0:
 		lane = by.lane if by != null else 0
-	events.append({"type": &"noise", "amount": amount, "position": at, "loud": loud, "kind": kind, "lane": lane})
+	events.append({"type": &"noise", "amount": amount, "position": at, "loud": loud, "kind": kind, "lane": lane, "mover": by.id if by != null else -1})
 
 
 ## Who is to blame for what an item does: a holder, else whoever let go last.

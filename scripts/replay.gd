@@ -22,8 +22,9 @@ const CLIP_DIR: String = "user://clips"
 const MOVER_F: int = 11
 ## (clips before chandeliers have 7; a clip says its own in "if")
 const ITEM_F: int = 8
-## Floats per monster: active, x, y, face, mood, lane.
-const MONSTER_F: int = 6
+## Floats per monster: active, x, y, face, mood, lane, hunt target.
+## (clips before hunts have 6; a clip says its own in "mof")
+const MONSTER_F: int = 7
 
 ## Seconds kept in the rolling window.
 var length: float = LENGTH
@@ -78,7 +79,7 @@ static func save(clip_data: Dictionary, prefix: String = "clip") -> String:
 
 ## A copy of the current window, ready to watch or save.
 func clip(house_id: StringName) -> Dictionary:
-	return {"house": String(house_id), "rate": RATE, "mf": MOVER_F, "if": ITEM_F, "frames": frames.duplicate(true)}
+	return {"house": String(house_id), "rate": RATE, "mf": MOVER_F, "if": ITEM_F, "mof": MONSTER_F, "frames": frames.duplicate(true)}
 
 
 static func capture(sim: CarrySim, monsters: Array[MonsterSim], noise: float, time_left: float) -> Dictionary:
@@ -91,7 +92,7 @@ static func capture(sim: CarrySim, monsters: Array[MonsterSim], noise: float, ti
 		i.append_array([it.center.x, it.center.y, it.angle, float(it.delivered), it.integrity, it.tension, float(it.lane), it.attached])
 	var mo := PackedFloat32Array()
 	for ms: MonsterSim in monsters:
-		mo.append_array([float(ms.active), ms.body.pos.x, ms.body.pos.y, ms.body.face, float(ms.mood), float(ms.body.lane)])
+		mo.append_array([float(ms.active), ms.body.pos.x, ms.body.pos.y, ms.body.face, float(ms.mood), float(ms.body.lane), float(ms.hunt_target)])
 	return {
 		"m": m, "i": i, "mo": mo,
 		"n": noise, "tl": time_left, "$": sim.money,
@@ -109,7 +110,7 @@ static func duration(clip_data: Dictionary) -> float:
 ## Monsters recorded in a clip.
 static func monster_count(clip_data: Dictionary) -> int:
 	var fr: Array = clip_data.get("frames", [])
-	return 1 if fr.is_empty() else maxi(1, floori(PackedFloat32Array(fr[0]["mo"]).size() / float(MONSTER_F)))
+	return 1 if fr.is_empty() else maxi(1, floori(PackedFloat32Array(fr[0]["mo"]).size() / float(int(clip_data.get("mof", 6)))))
 
 
 ## Writes the clip state at `t` seconds from its start into sim/monsters.
@@ -165,9 +166,10 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		it.attached = ib[o + 7] if istride > 7 else 0.0
 	var mo := PackedFloat32Array(b["mo"])
 	var moa := PackedFloat32Array(a["mo"])
+	var mstride: int = int(clip_data.get("mof", 6))
 	for n: int in monsters.size():
-		var o: int = n * MONSTER_F
-		if o + MONSTER_F > mo.size() or o + MONSTER_F > moa.size():
+		var o: int = n * mstride
+		if o + mstride > mo.size() or o + mstride > moa.size():
 			continue
 		var ms: MonsterSim = monsters[n]
 		ms.active = mo[o] > 0.5
@@ -175,6 +177,7 @@ static func apply(clip_data: Dictionary, t: float, sim: CarrySim, monsters: Arra
 		ms.body.face = 1 if mo[o + 3] >= 0.0 else -1
 		ms.mood = int(mo[o + 4]) as MonsterSim.Mood
 		ms.body.lane = int(mo[o + 5])
+		ms.hunt_target = int(mo[o + 6]) if mstride > 6 else -1
 	sim.money = int(b["$"])
 	return {"noise": float(b["n"]), "time_left": float(b["tl"]), "frame": j, "house_events": PackedFloat32Array(b.get("ev", []))}
 

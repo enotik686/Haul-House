@@ -123,6 +123,7 @@ func test_monster_follows_into_the_back_room() -> void:
 	m.lane = 1
 	var plain: MonsterData = shadow.duplicate()
 	plain.blind = false
+	plain.hunts = false
 	var ms := MonsterSim.new(plain, sim, NavGraph.new(sim.surfaces))
 	ms.wake(PackedVector2Array([Vector2(1400, 0)]), PackedInt32Array([0]))
 	var caught: bool = false

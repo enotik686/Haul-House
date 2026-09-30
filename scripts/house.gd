@@ -555,7 +555,7 @@ func _voice_noise(delta: float) -> void:
 			rate = maxf(rate * m.tool.voice_noise_mul, m.tool.voice_noise_min_per_sec * level)
 		if rate > 0.0:
 			m.noise_made += rate * delta
-			_noise({"amount": rate * delta, "position": m.pos, "loud": true, "kind": &"voice", "lane": m.lane})
+			_noise({"amount": rate * delta, "position": m.pos, "loud": true, "kind": &"voice", "lane": m.lane, "mover": m.id})
 
 
 ## Display names by mover index for awards.
@@ -932,6 +932,21 @@ func dispatch(events: Array[Dictionary]) -> void:
 			&"tune":
 				if e["on"]:
 					_sfx(&"tune", e["position"], -2.0, _monster_lane(e))
+			&"hunt":
+				var hm: MonsterSim = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)]
+				_sfx(&"growl", e["position"], 0.0, hm.body.lane)
+				var prey: int = e.get("mover", -1)
+				(_playtest.get_or_add("hunts", []) as Array).append(snappedf(house.shift_duration - time_left, 0.1))
+				if prey >= 0 and prey < sim.movers.size() and local_players.has(sim.movers[prey]):
+					_hud.toast(tr("Тебя заметили: %s! Уйди из виду или спрячься") % tr(hm.data.display_name), Hud.COL_DANGER)
+			&"lost":
+				var lm: MonsterSim = monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)]
+				_playtest["escapes"] = int(_playtest.get("escapes", 0)) + 1
+				var lost_prey: int = e.get("mover", -1)
+				if lost_prey >= 0 and lost_prey < sim.movers.size() and local_players.has(sim.movers[lost_prey]):
+					_hud.toast(tr("Оторвался! %s ищет наугад") % tr(lm.data.display_name), Hud.COL_LAMP)
+			&"stomp":
+				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
 				_sfx(&"dash", e["position"], -3.0, _monster_lane(e))
 			&"left":
@@ -986,7 +1001,7 @@ func _noise(e: Dictionary) -> void:
 	EventBus.noise_emitted.emit(amount, at, e["loud"], kind)
 	if net == null or net.is_host:
 		for ms: MonsterSim in monsters:
-			ms.hear(amount * ms.data.hearing(kind), at, lane)
+			ms.hear(amount * ms.data.hearing(kind), at, lane, int(e.get("mover", -1)))
 	if e["loud"] and player != null and director != null:
 		var near: float = clampf(1.0 - at.distance_to(player.pos) / 900.0, 0.3, 1.0)
 		director.shake(amount * GameManager.balance.shake_per_noise * near)

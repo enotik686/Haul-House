@@ -40,6 +40,26 @@ extends Resource
 ## Knockback of a caught mover: x away from the monster, y up.
 @export var knockback: Vector2 = Vector2(240.0, 260.0)
 
+@export_group("Hunt")
+## A hunter (Phase 15A.3a) locks on to one mover it heard or sensed and
+## chases faster; breaking contact (quiet, out of sense range, hidden) for
+## lose_time makes it lose them and search where it last had them. It only
+## catches the mover it hunts: every catch follows a mistake it noticed.
+@export var hunts: bool = false
+## A sound a mover makes at least this loud (after hearing) locks it on ...
+@export var hunt_hear_min: float = 3.0
+## ... if the mover is within this distance (px).
+@export var hunt_hear_radius: float = 900.0
+## It senses (sees, smells, feels the breath of) a mover this close (px, same
+## row, not hidden) without a sound; blind hunters only very close.
+@export var sense_radius: float = 110.0
+## Chase speed while it hunts (x the noise speed).
+@export var hunt_speed_mul: float = 1.35
+## Seconds without contact before it loses the mover.
+@export var lose_time: float = 3.0
+## While hunting it stomps this often (s): heard as it approaches.
+@export var stomp_interval: float = 0.7
+
 @export_group("Trick: blind hunter")
 ## Blind: never sees players, walks to the last sound it heard (at least
 ## hear_min after hearing multipliers) and dashes at dash_speed to a sound of
@@ -107,7 +127,6 @@ extends Resource
 @export var leave_noise: float = 10.0
 @export var leave_time: float = 5.0
 
-
 ## Noise per second a player talking at `level` (0..1) makes for this monster.
 func voice_noise(level: float) -> float:
 	var rate: float = voice_noise_per_sec * level
@@ -115,10 +134,8 @@ func voice_noise(level: float) -> float:
 		rate = maxf(rate, voice_scream_noise_per_sec)
 	return rate
 
-
 func hearing(kind: StringName) -> float:
 	return noise_multipliers.get(kind, 1.0)
-
 
 func chase_speed(noise: float) -> float:
 	return base_speed + speed_per_noise * minf(noise, 100.0)

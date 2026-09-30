@@ -200,4 +200,5 @@ func test_peak_survives_decay() -> void:
 static func _plain(d: MonsterData) -> MonsterData:
 	var p: MonsterData = d.duplicate()
 	p.blind = false
+	p.hunts = false
 	return p

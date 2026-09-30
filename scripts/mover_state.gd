@@ -44,6 +44,12 @@ var tool: ToolData = null
 var item: ItemState = null
 var grip: int = -1
 var stun: float = 0.0
+## In a hiding spot (Phase 15A.3a; index into CarrySim.hides, -1 = not): the
+## body stays put and monsters cannot see it (sounds still carry).
+var hide: int = -1
+var hidden: bool:
+	get:
+		return hide >= 0
 ## 0..1: drains while holding an item, refills with empty hands (CarrySim).
 var stamina: float = 1.0
 ## Seconds of a comic fall (trip, exhaustion): the view flops the figure.
