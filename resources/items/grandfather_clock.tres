@@ -8,6 +8,7 @@ id = &"grandfather_clock"
 debris = &"splinters"
 debris_color = Color(0.45, 0.28, 0.16, 1)
 display_name = "Часы с боем"
+rule_text = "Бьёт сам по себе: громко, где бы ни стоял"
 color = Color(0.4, 0.24, 0.14, 1)
 length = 50.0
 height = 140.0

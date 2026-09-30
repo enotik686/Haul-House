@@ -1558,3 +1558,30 @@ msgstr "Hiding!"
 
 msgid "Замираю…"
 msgstr "Freezing…"
+
+msgid "Мягкий: под окном поймает то, что выбросят"
+msgstr "Soft: under a window it catches whatever is thrown out"
+
+msgid "Очень тяжёлый и хрупкий: только вдвоём, не роняй"
+msgstr "Very heavy and fragile: two people only, don't drop it"
+
+msgid "Тяжёлое и хрупкое: по лестнице вдвоём и в ногу"
+msgstr "Heavy and fragile: stairs only in pairs, in step"
+
+msgid "Висит под потолком: снимать долго и шумно"
+msgstr "It hangs from the ceiling: taking it down is slow and noisy"
+
+msgid "Бьёт сам по себе: громко, где бы ни стоял"
+msgstr "It strikes on its own: loud, wherever it stands"
+
+msgid "Шепчет и зовёт монстров; в руках всё громче"
+msgstr "It whispers and calls the monsters; in your hands everything is louder"
+
+msgid "Хрупкий экран: не роняй"
+msgstr "Fragile screen: don't drop it"
+
+msgid "Не наклоняй: вода плещется — шумно и портится"
+msgstr "Don't tilt it: the water sloshes — loud, and it spoils"
+
+msgid "Убегает, если подойти; неси осторожно — он не в счёт"
+msgstr "Runs off if you come close; carry gently — it's a bonus"

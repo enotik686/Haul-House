@@ -8,6 +8,7 @@ id = &"cat"
 debris = &"fluff"
 debris_color = Color(0.3, 0.3, 0.32, 1)
 display_name = "Кот"
+rule_text = "Убегает, если подойти; неси осторожно — он не в счёт"
 color = Color(0.22, 0.22, 0.25, 1)
 length = 40.0
 height = 26.0

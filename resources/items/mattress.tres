@@ -8,6 +8,7 @@ id = &"mattress"
 debris = &"fluff"
 debris_color = Color(0.95, 0.94, 0.9, 1)
 display_name = "Матрас"
+rule_text = "Мягкий: под окном поймает то, что выбросят"
 color = Color(0.86, 0.84, 0.95, 1)
 length = 130.0
 height = 22.0

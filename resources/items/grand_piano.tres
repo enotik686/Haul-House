@@ -8,6 +8,7 @@ id = &"grand_piano"
 debris = &"splinters"
 debris_color = Color(0.08, 0.08, 0.1, 1)
 display_name = "Рояль"
+rule_text = "Очень тяжёлый и хрупкий: только вдвоём, не роняй"
 color = Color(0.07, 0.07, 0.09, 1)
 length = 170.0
 height = 90.0

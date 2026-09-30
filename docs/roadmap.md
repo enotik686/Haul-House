@@ -22,10 +22,10 @@ check it. The owner's concept doc still wins on any conflict.
     freesound with the CC0 filter.
   - CC-BY is fine with a credit line.
   - Never use NC or ND licenses, ripped or "free for personal use" assets, or
-    AI-generated art without the owner's OK.
+	AI-generated art without the owner's OK.
   - Every file gets a line in `resources/credits.json`.
   - Folders: `assets/models/<kit>/`, `assets/textures/`, `assets/audio/sfx|music|ambience/`,
-    `assets/fonts/`.
+	`assets/fonts/`.
   - Fonts must have Cyrillic.
 - **Net and replay formats.** Adding a field to a mover, item or monster
   changes `MOVER_F`, `ITEM_F` or `MONSTER_F` in `NetShift` snapshots and in
@@ -37,7 +37,7 @@ check it. The owner's concept doc still wins on any conflict.
   - Headless tests must stay green.
   - Run a smoke run through MCP.
   - Take before/after screenshots with `tools/screenshot.gd`, several houses
-    and `mode=local`.
+	and `mode=local`.
   - For online changes, run `tools/net_test.gd` at latency=150.
   - Commit and push per sub-phase, and update Progress in CLAUDE.md.
 
@@ -157,17 +157,17 @@ stairs, decor (always lower in contrast).
     and spine), with the arms raised to the grip height, so walking and
     carrying mix;
   - item tilt drives hand heights: IK via `SkeletonModifier3D`/`TwoBoneIK3D`,
-    or pick "arms high / low" poses by the grip's y offset.
+	or pick "arms high / low" poses by the grip's y offset.
 - **Outfits on the rig:**
   - hats and glasses go on a `BoneAttachment3D` on the head bone;
   - tops and bottoms are either material colour swaps on body parts (two
-    colours from `CosmeticData`) or small attached meshes per `style` (hood,
-    vest, overalls);
+	colours from `CosmeticData`) or small attached meshes per `style` (hood,
+	vest, overalls);
   - every existing `CosmeticData` must still show and stay distinct in the
-    garage mirror.
+	garage mirror.
 - **Hair colour:** add a hair slot to `Outfit`.
   - Encoding "hat,glasses,top,bottom,hair" stays backwards compatible: a
-    missing part means the default.
+	missing part means the default.
   - Needs SaveData v4 with a migrate step and a test.
   - 6 colours at price 0 go in the wardrobe.
 - **Floppy falls:** on stun, trip or a hard landing, enable a
@@ -188,9 +188,9 @@ stairs, decor (always lower in contrast).
   floor plane. There is one preloaded particle scene per debris kind, pooled.
 - **Visible wear:** `Item3D` already tints by wear.
   - Add a crack/scratch overlay: a noise texture mask in the item shader,
-    revealed as integrity drops.
+	revealed as integrity drops.
   - For built models, hide or tilt one part below 40% (a leg off, the door
-    ajar).
+	ajar).
 - **Aquarium:** water drips while spilling.
 - **Clock:** the pendulum swings when chiming.
 - **Done when:** dropping each item class shows its own debris, and a damaged
@@ -207,9 +207,9 @@ stairs, decor (always lower in contrast).
 - **More props:** 6-10 per room from the Kenney Furniture Kit plus Quaternius
   "Furniture"/"Ultimate Home".
   - Props sit along the back wall and side walls, never between the camera and
-    the walk line.
+	the walk line.
   - Always regenerate layouts with `tools/gen_houses.gd`, and keep the
-    `test_house_scene` checks.
+	`test_house_scene` checks.
 - **Creak points** (`HouseData` creak params, `room_centers`) show faintly
   worn floorboards, so players learn the "loud spots".
 - **Plinth plaque:** a brass plate on the plinth front with the house name
@@ -227,7 +227,7 @@ stairs, decor (always lower in contrast).
 - **Results:** restyled as a crumpled client receipt (paper texture, stamped
   stars, handwritten totals).
   - Font: "Neucha" or "Caveat" (OFL, with Cyrillic) in `assets/fonts/`, with
-    a credit line.
+	a credit line.
   - The receipt layout also carries the review from 13.5.
 - **Keep it readable:** all text still goes through `tr()`, and still fits at
   1280x800 (Steam Deck).
@@ -271,7 +271,7 @@ Replays and drop-in joins skip the intro.
   is `trauma² x noise(t)`, and it decays at 1.5/s. Setting: camera shake.
 - **Expensive fall:** a price x damage threshold from GameBalance triggers:
   - solo and local: a visual slow-mo on views only (Character3D, Item3D and
-    Fx3D animation speeds x0.3 for 0.8 s; the sim runs on normally);
+	Fx3D animation speeds x0.3 for 0.8 s; the sim runs on normally);
   - online: a zoom punch to the item plus a freeze-frame flash.
 - **Monster near:** the vignette from 11.2 grows with the nearest awake
   monster's distance to the local player, tinted with `MonsterData.color`,
@@ -363,13 +363,13 @@ Steam Voice or Godot capture, and push-to-talk.
 
 - **Screams draw every monster:**
   - `MonsterData.voice_scream_level` (e.g. 0.6) and `voice_scream_noise`:
-    above that level, voice counts as a noise for every monster, not only the
-    Fiddler. The Shadow gets the highest value because it is blind.
+	above that level, voice counts as a noise for every monster, not only the
+	Fiddler. The Shadow gets the highest value because it is blind.
   - Wire this through the existing `House._voice_noise`, and add a test in
-    `test_monsters`.
+	`test_monsters`.
 - **Through walls:**
   - Adjacent rooms are muffled instead of silent: `VoiceMath.proximity_gain`
-    gets an `adjacent` tier (gain x `GameBalance.voice_wall_gain` ~0.35).
+	gets an `adjacent` tier (gain x `GameBalance.voice_wall_gain` ~0.35).
   - `VoiceSpeaker` lowers `attenuation_filter_cutoff_hz` to ~900 Hz for it.
   - Rooms two away stay silent.
 - **Room reverb:** a `VoiceRoom` bus with `AudioEffectReverb`; the wet mix
@@ -430,21 +430,21 @@ Steam Voice or Godot capture, and push-to-talk.
 ### 14.1 Carry tricks (pure sim first, with tests)
 - **Stuck in doorways:**
   - `DoorData.height`, and the item's vertical extent at the door (from its
-    tilt and `ItemData.height`/`length`).
+	tilt and `ItemData.height`/`length`).
   - If it does not fit, the lane step is refused with a thunk and a hint
-    "Наклоните!" until the carriers change the height difference.
+	"Наклоните!" until the carriers change the height difference.
   - Tested in `test_lanes`.
 - **Window throw:**
   - `WindowData` (lane 0, storey, x) in `HouseLayout`, sharing the look with
-    `Diorama._window`.
+	`Diorama._window`.
   - Releasing a carried item near a window with forward momentum throws it
-    out: it follows a ballistic path to the yard.
+	out: it follows a ballistic path to the yard.
   - It lands on a mattress (an item with `ItemData.cushion = true` that
-    someone put there) with no damage, otherwise with heavy damage and a big
-    noise.
+	someone put there) with no damage, otherwise with heavy damage and a big
+	noise.
 - **Rope:**
   - A rope tool (`ToolData.rope`) at a `BalconyData` point: one player lowers
-    a 1-grip item slowly to the yard.
+	a 1-grip item slowly to the yard.
   - Quiet but slow; it needs a hand on the rope.
 - **Rolling cart:** a cart let go on stairs rolls down with growing noise and
   crashes at the bottom.
@@ -455,14 +455,14 @@ Steam Voice or Godot capture, and push-to-talk.
 - **New:**
   - **bathtub:** 2 grips, very heavy, loud steps, scrapes;
   - **chandelier:** hold E 2 s to unhook it (noise while unhooking), fragile
-    crystal;
+	crystal;
   - **grand piano:** 2 grips, the longest item, can get stuck in doors (14.1),
-    top price;
+	top price;
   - **cursed doll:**
-    - 1 grip, high price;
-    - whispers on a timer: reuse the `chime_noise` interval with kind
-      `whisper`;
-    - raises every monster's hearing by 20% while carried
+	- 1 grip, high price;
+	- whispers on a timer: reuse the `chime_noise` interval with kind
+	  `whisper`;
+	- raises every monster's hearing by 20% while carried
       (`ItemData.carried_noise_mul`);
   - **cat:**
     - an item with `flee_speed`: it runs away when a mover is near, with a
@@ -542,9 +542,9 @@ Every trick needs a fair tell and a test in `test_monsters`.
   - prices and rent.
 - **Performance:**
   - Target: 60 fps at 1080p Medium on an integrated GPU, and Low on the Steam
-    Deck.
+	Deck.
   - Merge static room meshes per room, use MultiMesh for repeated props, cap
-    shadowed lights, check draw calls.
+	shadowed lights, check draw calls.
   - Test the Mobile renderer as a fallback.
 - **Steam:**
   - invite, accept, join from the friends list, drop-in, host leaves;
@@ -552,25 +552,25 @@ Every trick needs a fair tell and a test in `test_monsters`.
   - achievements and cloud save.
 - **Steam Deck:**
   - the full flow on a gamepad only, including the wardrobe, friends window,
-    emote radial and clip button;
+	emote radial and clip button;
   - UI readable at 1280x800;
   - no keyboard prompts when a pad is used.
 - **Trailer:**
   - 60-90 s, cut only from real clips (13.1).
   - Shot list:
-    1. the cosy house exterior;
-    2. lights out;
-    3. the crew lifts the sofa;
-    4. a stairs fail;
-    5. the monster wakes;
-    6. chaos montage (the three tricks);
-    7. dawn with the van leaving;
-    8. the crew photo;
-    9. the logo and "Wishlist".
+	1. the cosy house exterior;
+	2. lights out;
+	3. the crew lifts the sofa;
+	4. a stairs fail;
+	5. the monster wakes;
+	6. chaos montage (the three tricks);
+	7. dawn with the van leaving;
+	8. the crew photo;
+	9. the logo and "Wishlist".
 - **Capsule art:** the key image is the dollhouse cut open, with the crew
   carrying a piano and monster eyes in the dark.
   - Sizes: main 616x353, header 460x215, small 231x87, vertical 374x448,
-    library 600x900 and 3840x1240.
+	library 600x900 and 3840x1240.
 
 ## Phase 15A: Make every shift a co-op story
 
@@ -646,9 +646,11 @@ and be replayable through the host-authoritative simulation.
   van, where they come to with a third of their health (very slow regen);
   Bob drags the player in solo; the whole crew down ends the shift. Still to
   tune from play-tests.
-- [ ] Give a few high-value items legible handling rules (chiming on tilt,
+- [x] Give a few high-value items legible handling rules (chiming on tilt,
   attracting one monster, requiring a route setup). Teach the rule at the
   object before the crew commits to lifting it.
+  ItemData.rule_text on every special item (aquarium, clock, doll,
+  chandelier, cat, pianos, mattress, TV) shows under the grab hint.
 
 ### 15A.5 Playtest gate
 - [ ] In 3-4 player sessions, note whether the crew changes its plan after

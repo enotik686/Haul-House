@@ -8,6 +8,7 @@ id = &"chandelier"
 debris = &"shards"
 debris_color = Color(1, 0.95, 0.8, 1)
 display_name = "Люстра"
+rule_text = "Висит под потолком: снимать долго и шумно"
 color = Color(0.85, 0.7, 0.35, 1)
 length = 70.0
 height = 50.0

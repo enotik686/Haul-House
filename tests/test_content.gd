@@ -165,3 +165,15 @@ func test_fiddler_hears_voices_not_steps() -> void:
 	assert_near(shadow.voice_noise_per_sec, 0.0, 0.0001, "the shadow ignores voices")
 	var radio: ToolData = catalog.tool_by_id(&"radio")
 	assert_true(radio.voice_everywhere and radio.voice_noise_min_per_sec > 0.0, "a radio is heard even by the shadow")
+
+
+## 15A.4: every item with a special behaviour teaches its rule at the object.
+func test_special_items_carry_their_rule() -> void:
+	for path: String in DirAccess.get_files_at("res://resources/items"):
+		if not path.ends_with(".tres"):
+			continue
+		var d: ItemData = load("res://resources/items/" + path) as ItemData
+		var special: bool = d.tilt_noise_per_sec > 0.0 or d.chime_noise > 0.0 or d.unhook_time > 0.0 \
+				or d.flee_speed > 0.0 or d.carried_noise_mul > 1.0 or d.cushion
+		if special:
+			assert_true(not d.rule_text.is_empty(), "%s explains its rule" % d.id)

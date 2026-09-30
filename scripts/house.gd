@@ -1464,6 +1464,9 @@ func _update_hints() -> void:
 			if it.attached > 0.0:
 				# Fixed in place: grab starts unhooking; the hint shows how far along.
 				l.text = (tr("Снимаем… %d%%") % roundi(100.0 * (1.0 - it.attached / it.data.unhook_time))) if it.unhooker == m.id else (tr("E — снять") if reach else "·E·")
+			# Its handling rule, taught right at the object before anyone lifts it.
+			if not it.data.rule_text.is_empty():
+				l.text += "\n" + tr(it.data.rule_text)
 			l.position = View3D.world(sim.grip_pos(it, found.y), it.lane) + Vector3(0, 0.25 + Item3D.HOLD_LIFT, 0.2)
 			continue
 		var hook: int = sim.rack.hook_near(m.pos, GameManager.balance.rack_reach, m.id) if sim.rack != null else -1

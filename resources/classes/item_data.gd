@@ -7,6 +7,9 @@ extends Resource
 @export var id: StringName = &""
 ## Russian message id, shown through tr().
 @export var display_name: String = ""
+## Its handling rule, taught at the object before anyone lifts it (Russian
+## message id; shown under the grab hint). Empty = an ordinary thing.
+@export var rule_text: String = ""
 @export var texture: Texture2D
 ## Placeholder fill until the art pass.
 @export var color: Color = Color(0.72, 0.54, 0.33)

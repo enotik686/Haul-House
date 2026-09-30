@@ -9,6 +9,7 @@ debris = &"sparks"
 debris_color = Color(1, 0.85, 0.4, 1)
 model = "televisionVintage"
 display_name = "Телевизор"
+rule_text = "Хрупкий экран: не роняй"
 color = Color(0.2, 0.22, 0.26, 1)
 length = 50.0
 height = 40.0
