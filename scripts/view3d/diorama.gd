@@ -15,6 +15,8 @@ const SLAB_T: float = 0.12
 ## Doorway size between rooms of one row and between rows (meters).
 const DOOR_W: float = 0.62
 const DOOR_H: float = 1.3
+## A back-wall door stands open this far (radians, into the room behind).
+const DOOR_OPEN: float = 1.75
 ## How dark an empty room's veil is, and how fast rooms light up / go dark.
 const VEIL: float = 0.9
 const LIGHT_RATE: float = 3.0
@@ -55,6 +57,10 @@ var _dust: Array[GPUParticles3D] = []
 ## Per room light multiplier this frame (Mistress dims lights: dim_room()).
 var _dim: PackedFloat32Array = PackedFloat32Array()
 var _flicker_t: float = 0.0
+## Door leaves in the back-wall doorways: {hinge: Node3D, x: float (m), y: float}.
+var _leaves: Array[Dictionary] = []
+## Portrait eyes (RoomDecor): {pupils, rest, room}.
+var _eyes: Array[Dictionary] = []
 ## 0..1 per room: how lit it is now (eases towards lit / dark).
 var _lit: PackedFloat32Array = PackedFloat32Array()
 ## Geometry of each lane that fades while the camera looks deeper (lane -> nodes).
@@ -312,6 +318,7 @@ func _room(i: int) -> void:
 	_wall_with_holes(group, x0, x1, fy, fy + h, zb, holes, paper)
 	for hx: float in holes:
 		_door_frame(group, hx, fy, zb)
+		_door_leaf(group, hx, fy, zb)
 	# Window in a back wall with nothing behind it.
 	if r.window_at >= 0.0 and not _room_behind(r):
 		_window(group, lerpf(x0, x1, r.window_at), fy + h * 0.55, zb + WALL_T + 0.005)
@@ -328,6 +335,7 @@ func _room(i: int) -> void:
 	room_sign.position = Vector3((x0 + x1) * 0.5 + 0.35, fy + h - 0.16, zb + WALL_T + 0.01)
 	room_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	group.add_child(room_sign)
+	var taken: Array[Vector2] = []
 	# Props along the back wall.
 	for spec: String in r.props:
 		var parts: PackedStringArray = spec.split("@")
@@ -340,6 +348,10 @@ func _room(i: int) -> void:
 			# the middle of the room, the rest stand with their back to the wall.
 			var depth: float = model_box(node).size.z
 			node.position.z = (zf + zb) * 0.5 + depth * 0.5 if flat else zb + WALL_T + 0.02 + depth
+			if not flat:
+				var pb: AABB = model_box(node)
+				taken.append(Vector2(pb.position.x, pb.end.x))
+	_eyes.append_array(RoomDecor.dress(self, group, i, taken))
 	# Lamp: a hanging bulb and its light, both off until someone comes in.
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3((x0 + x1) * 0.5, fy + h * 0.78, (zf + zb) * 0.5 + 0.1)
@@ -493,6 +505,84 @@ func _wall_with_holes(group: Node3D, x0: float, x1: float, y0: float, y1: float,
 		cur = b
 	if cur < x1:
 		View3D.box(group, Vector3(cur, y0, z), Vector3(x1, y1, z + WALL_T), mat)
+
+
+## A door in a back-wall doorway, standing open into the room behind (so it
+## never hides anything); a house creak can slam it for a moment.
+func _door_leaf(group: Node3D, x: float, fy: float, z: float) -> void:
+	var hinge := Node3D.new()
+	hinge.position = Vector3(x - DOOR_W * 0.5, fy, z)
+	hinge.rotation.y = DOOR_OPEN
+	group.add_child(hinge)
+	var wood := _flat("door_leaf", Color(0.42, 0.28, 0.18))
+	View3D.box(hinge, Vector3(0.0, 0.0, -0.015), Vector3(DOOR_W, DOOR_H - 0.02, 0.015), wood)
+	View3D.box(hinge, Vector3(DOOR_W - 0.1, DOOR_H * 0.48, 0.015), Vector3(DOOR_W - 0.06, DOOR_H * 0.52, 0.035), _flat("knob", Color(0.8, 0.65, 0.3)))
+	_leaves.append({"hinge": hinge, "x": x, "y": fy})
+
+
+## Slams the door nearest to a house point (a creak) shut for a moment.
+## Returns where, or Vector3.INF when the house has no such door.
+func slam_door_near(at: Vector2) -> Vector3:
+	var p: Vector3 = View3D.world(at)
+	var best: Dictionary = {}
+	var best_d: float = INF
+	for leaf: Dictionary in _leaves:
+		var d: float = absf(leaf["x"] - p.x) + absf(leaf["y"] - p.y) * 3.0
+		if d < best_d:
+			best_d = d
+			best = leaf
+	if best.is_empty():
+		return Vector3.INF
+	var hinge: Node3D = best["hinge"]
+	var tw: Tween = hinge.create_tween()
+	tw.tween_property(hinge, ^"rotation:y", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(hinge, ^"rotation:y", 0.06, 0.08)
+	tw.tween_property(hinge, ^"rotation:y", 0.0, 0.08)
+	tw.tween_interval(0.9)
+	tw.tween_property(hinge, ^"rotation:y", DOOR_OPEN, 1.2).set_trans(Tween.TRANS_SINE)
+	return hinge.global_position
+
+
+## Portrait eyes follow the nearest of these points (movers), in lit rooms.
+func watch(points: PackedVector3Array) -> void:
+	if points.is_empty():
+		return
+	for e: Dictionary in _eyes:
+		if room_lit(e["room"]) < 0.3:
+			continue
+		var pupils: Array = e["pupils"]
+		var rest: Array = e["rest"]
+		var target: Vector3 = points[0]
+		for q: Vector3 in points:
+			if q.distance_squared_to(rest[0]) < target.distance_squared_to(rest[0]):
+				target = q
+		for k: int in pupils.size():
+			var r0: Vector3 = rest[k]
+			var dir := Vector2(target.x - r0.x, target.y + 0.5 - r0.y).limit_length(1.0)
+			(pupils[k] as Node3D).position = r0 + Vector3(dir.x * 0.008, dir.y * 0.006, 0.0)
+
+
+## The brass plate on the plinth's front: the house's name in its colour.
+func plaque(text: String, accent: Color) -> void:
+	var y: float = -View3D.m(layout.floor_y[0])
+	var cx: float = (View3D.m(layout.house_x0()) + View3D.m(layout.house_x1())) * 0.5
+	var brass := View3D.mat(Color(0.72, 0.56, 0.26), 0.3)
+	brass.metallic = 0.8
+	View3D.box(self, Vector3(cx - 0.9, y - 0.42, 0.42), Vector3(cx + 0.9, y - 0.12, 0.445), brass)
+	View3D.box(self, Vector3(cx - 0.86, y - 0.39, 0.445), Vector3(cx + 0.86, y - 0.15, 0.448), View3D.mat(accent.darkened(0.35), 0.5))
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 64
+	label.pixel_size = 0.0035
+	label.modulate = Color(1.0, 0.86, 0.55)
+	label.outline_size = 0
+	label.position = Vector3(cx, y - 0.27, 0.452)
+	add_child(label)
+
+
+## Instances a furniture (or any) model at a floor point for room decor.
+func place_model(path: String, at: Vector3, scale_mul: float, parent: Node3D) -> Node3D:
+	return _model(path, at, scale_mul, 0.0, parent)
 
 
 func _door_frame(group: Node3D, x: float, fy: float, z: float) -> void:

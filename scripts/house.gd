@@ -102,6 +102,7 @@ func _ready() -> void:
 	diorama.name = "Diorama"
 	add_child(diorama)
 	diorama.build(layout)
+	diorama.plaque(tr(house.display_name), house.accent)
 	_actors = Node3D.new()
 	_actors.name = "Actors"
 	add_child(_actors)
@@ -323,6 +324,11 @@ func _update_view(delta: float) -> void:
 	if house.shift_duration > 0.0:
 		dawn = clampf((1.0 - time_left / house.shift_duration - 0.55) / 0.45, 0.0, 1.0)
 	_dim_lights()
+	var eyes_on := PackedVector3Array()
+	for m: MoverState in sim.movers:
+		if m.present:
+			eyes_on.append(View3D.world(m.pos, m.lane))
+	diorama.watch(eyes_on)
 	var focus: Vector3 = View3D.world(focus_p, focus_lane)
 	diorama.update(delta if delta > 0.0 else 10.0, lit, focus, focus_lane, dawn, _zoom)
 	_van_label.visible = player.item != null
@@ -769,6 +775,11 @@ func _exit_tree() -> void:
 
 func _on_house_creaked(at: Vector2) -> void:
 	_sfx(&"creak", at, Sfx.volume_for_noise(house.creak_noise(house.shift_duration - time_left)))
+	# The house answers: somewhere a door slams (view and sound only; the creak
+	# already made its noise).
+	var door: Vector3 = diorama.slam_door_near(at)
+	if door != Vector3.INF:
+		Sfx.play(self, &"thud", door, -8.0)
 	if house.shift_duration - time_left > house.first_creak_time:
 		_hud.toast(tr("Где-то в доме скрипнуло…"), Hud.COL_LAMP)
 
