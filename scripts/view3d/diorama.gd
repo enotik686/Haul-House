@@ -631,24 +631,39 @@ func _wall_with_holes(group: Node3D, x0: float, x1: float, y0: float, y1: float,
 		if a > cur:
 			View3D.box(group, Vector3(cur, y0, z), Vector3(a, y1, z + WALL_T), mat)
 		View3D.box(group, Vector3(a, y0 + DOOR_H, z), Vector3(b, y1, z + WALL_T), mat)
-		# A dark doorway until the room behind is seen.
-		View3D.box(group, Vector3(a, y0, z - 0.02), Vector3(b, y0 + DOOR_H, z - 0.01), _flat("dark", Color(0.02, 0.02, 0.03)))
 		cur = b
 	if cur < x1:
 		View3D.box(group, Vector3(cur, y0, z), Vector3(x1, y1, z + WALL_T), mat)
 
 
-## A door in a back-wall doorway, standing open into the room behind (so it
-## never hides anything); a house creak can slam it for a moment.
+## A door in a back-wall doorway: shut, it swings open into the room behind
+## when somebody comes near (update_doors); a house creak can slam it.
 func _door_leaf(group: Node3D, x: float, fy: float, z: float) -> void:
 	var hinge := Node3D.new()
 	hinge.position = Vector3(x - DOOR_W * 0.5, fy, z)
-	hinge.rotation.y = DOOR_OPEN
+	hinge.rotation.y = 0.0
 	group.add_child(hinge)
 	var wood := _flat("door_leaf", Color(0.42, 0.28, 0.18))
 	View3D.box(hinge, Vector3(0.0, 0.0, -0.015), Vector3(DOOR_W, DOOR_H - 0.02, 0.015), wood)
 	View3D.box(hinge, Vector3(DOOR_W - 0.1, DOOR_H * 0.48, 0.015), Vector3(DOOR_W - 0.06, DOOR_H * 0.52, 0.035), _flat("knob", Color(0.8, 0.65, 0.3)))
 	_leaves.append({"hinge": hinge, "x": x, "y": fy})
+
+
+## Opens the doors somebody (feet in world space) is near and closes the
+## others, swinging.
+func update_doors(bodies: PackedVector3Array, delta: float) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	for leaf: Dictionary in _leaves:
+		if float(leaf.get("busy", 0.0)) > now:
+			continue
+		var hinge: Node3D = leaf["hinge"]
+		var z: float = hinge.global_position.z
+		var near: bool = false
+		for p: Vector3 in bodies:
+			if absf(p.y - float(leaf["y"])) < 0.5 and absf(p.x - float(leaf["x"])) < 0.8 and absf(p.z - z) < 1.3:
+				near = true
+				break
+		hinge.rotation.y = move_toward(hinge.rotation.y, DOOR_OPEN if near else 0.0, delta * 5.0)
 
 
 ## Slams the door nearest to a house point (a creak) shut for a moment.
@@ -665,6 +680,7 @@ func slam_door_near(at: Vector2) -> Vector3:
 	if best.is_empty():
 		return Vector3.INF
 	var hinge: Node3D = best["hinge"]
+	best["busy"] = Time.get_ticks_msec() / 1000.0 + 1.6
 	var tw: Tween = hinge.create_tween()
 	tw.tween_property(hinge, ^"rotation:y", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(hinge, ^"rotation:y", 0.06, 0.08)

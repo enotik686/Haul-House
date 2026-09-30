@@ -447,6 +447,15 @@ func _update_view(delta: float) -> void:
 	dawn = maxf(dawn, director.outro_progress())
 	var focus: Vector3 = View3D.world(focus_p, focus_lane)
 	diorama.update(delta if delta > 0.0 else 10.0, lit, focus, focus_lane, dawn, _zoom)
+	# Doors swing open for whoever walks up to them (movers and monsters).
+	var bodies := PackedVector3Array()
+	for m: MoverState in sim.movers:
+		if m.present:
+			bodies.append(Vector3(View3D.m(m.pos.x), -View3D.m(m.pos.y), View3D.depth_z(m.lane, m.depth)))
+	for ms: MonsterSim in monsters:
+		if ms.active:
+			bodies.append(View3D.world(ms.body.pos, ms.body.lane))
+	diorama.update_doors(bodies, delta)
 	director.apply(delta)
 	_danger_vignette()
 	_drive_van(delta)
@@ -1193,11 +1202,6 @@ func _update_hints() -> void:
 				l.text = tr("E — взять: %s") % tr(t.display_name)
 			l.position = View3D.world(sim.rack.spots[hook], 0) + Vector3(0, 0.95, 0.2)
 			continue
-		var door: int = sim.surfaces.door_at(m.pos, m.lane)
-		if door >= 0 and m.grounded and not m.on_stairs:
-			var to: int = sim.surfaces.through(door, m.lane)
-			l.text = tr("W — вглубь дома") if to > m.lane else tr("S — назад")
-			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.1, 0)
 
 
 func _exit_tree() -> void:
