@@ -107,6 +107,8 @@ var _depth_speed: float = 0.0
 var _was_grounded: bool = true
 var _squash: float = 0.0
 var _t: float = 0.0
+## The clip last started (see the one-shot hold in _process).
+var _last_anim: StringName = &""
 var _lane_z: float = INF
 var _geo: Array[GeometryInstance3D] = []
 var _faded: float = -1.0
@@ -242,9 +244,8 @@ func _process(delta: float) -> void:
 	# Carried out cold: lies over the carrier's shoulders.
 	if mover.down and mover.dragged_by >= 0:
 		position += Vector3(0.0, 0.5, 0.06)
-	# Fear: the figure trembles, and says so once when it gets bad.
-	if mover.fear > 0.3 and not mover.down:
-		position.x += sin(_t * 71.0) * 0.008 * mover.fear
+	# Fear: the figure says so once when it gets bad (no body shake: a fast
+	# tremble read as a glitch on screen).
 	if mover.fear > 0.75 and _scared_cd <= 0.0 and quip_time <= 0.0:
 		_scared_cd = 9.0
 		say(tr(SCARED[randi() % SCARED.size()]), 1.4)
@@ -299,8 +300,12 @@ func _process(delta: float) -> void:
 	elif speed > 0.05:
 		anim = &"sprint" if speed > SPRINT_FROM else &"walk"
 		rate = clampf(speed / (SPRINT_REF if anim == &"sprint" else WALK_REF), 0.5, 2.2)
-	if _anim.current_animation != anim and _anim.has_animation(anim):
+	# A one-shot clip (falling down, sitting down) that has played out holds
+	# its last pose instead of starting over.
+	var held: bool = anim == _last_anim and not _anim.is_playing()
+	if _anim.current_animation != anim and _anim.has_animation(anim) and not held:
 		_anim.play(anim, 0.12)
+		_last_anim = anim
 	var before: float = _anim.current_animation_position
 	_anim.speed_scale = rate
 	_anim.advance(delta)

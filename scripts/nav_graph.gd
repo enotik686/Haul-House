@@ -104,10 +104,13 @@ func next_step(from: Vector2, from_stairs: bool, to: Vector2, to_stairs: bool, f
 	var wp: Vector2 = _point(nodes[k], to)
 	# Hold "climb" while at or approaching a vertex whose next edge is stairs.
 	var climb: bool = false
+	# (The last leg to a target standing on a flight is a stairs leg too: from
+	# its foot "climb" must be held, or a monster dithers at the foot.)
+	var next_stairs: bool = nodes.size() > 1 and ((nodes[1] < 0 and to_stairs) or (nodes[1] >= 0 and _edge_kind(nodes[0], nodes[1]) == Edge.STAIRS))
 	if k == 1:
-		climb = _edge_kind(nodes[0], nodes[1]) == Edge.STAIRS
+		climb = next_stairs
 	elif nodes.size() > 1:
-		climb = _edge_kind(nodes[0], nodes[1]) == Edge.STAIRS and _verts[nodes[0]].distance_to(from) < 48.0
+		climb = next_stairs and _verts[nodes[0]].distance_to(from) < 48.0
 	var d: float = wp.x - from.x
 	if stepping_off and k == 0:
 		d += signf(d) * 8.0 if absf(d) > 0.01 else 0.0

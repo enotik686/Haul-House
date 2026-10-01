@@ -17,7 +17,7 @@ msgstr "G / RB — leave (hold)"
 msgid "L / RB — уехать (удерживать)"
 msgstr "L / RB — leave (hold)"
 
-msgid "ПОВТОР — досрочный отъезд"
+msgid "ВИДЕОПОВТОР — досрочный отъезд"
 msgstr "REPLAY — early departure"
 
 msgid "Фургон $%d · ещё до $%d · %ds · G/L/RB %d%% · готовы %d/%d"
@@ -425,10 +425,10 @@ msgstr "Golden Hands"
 msgid "вынес на $%d"
 msgstr "hauled $%d"
 
-msgid "ПОВТОР — последние секунды перед провалом"
+msgid "ВИДЕОПОВТОР — последние секунды перед провалом"
 msgstr "REPLAY — the last seconds before it went wrong"
 
-msgid "Повтор"
+msgid "Видеоповтор"
 msgstr "Replay"
 
 msgid "Сохранить ролик"
@@ -920,7 +920,7 @@ msgstr "Culprit: %s — %s"
 msgid "▼ здесь"
 msgstr "▼ here"
 
-msgid "ПОВТОР"
+msgid "ВИДЕОПОВТОР"
 msgstr "REPLAY"
 
 msgid "Не удалось сохранить клип"

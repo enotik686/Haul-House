@@ -128,7 +128,7 @@ func _build(r: ShiftResult) -> void:
 	if NetService.is_online() and not NetService.is_host():
 		again.text = tr("Ждём хоста…")
 	if Replay.duration(GameManager.last_replay) > 0.0:
-		var replay := _button(tr("Повтор"))
+		var replay := _button(tr("Видеоповтор"))
 		replay.pressed.connect(GameManager.show_replay)
 	if not GameManager.last_clip_path.is_empty() and FileAccess.file_exists(GameManager.last_clip_path):
 		var mine := _button(tr("Мой клип (F8)"))

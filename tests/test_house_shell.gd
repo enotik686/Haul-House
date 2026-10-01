@@ -57,3 +57,26 @@ func test_a_carried_sofa_past_the_stair_foot_stays_off_the_flight() -> void:
 	sim.step(DT)
 	var s: WalkSurfaces.Hit = sim.surfaces.surface_at(it.base.x, it.base.y - 2.0, it.base.y - 2.0, it.lane)
 	assert_eq(it.on_stairs, s != null and s.stairs and absf(s.y - it.base.y) < 6.0, "a free one by where it lies")
+
+
+## A monster going for a sound on a flight climbs it (it used to dither at the
+## foot: the last leg to a target on the stairs did not hold "climb").
+func test_a_monster_climbs_to_a_sound_on_the_stairs() -> void:
+	var w: Array = _family()
+	var house: HouseData = w[0]
+	var sim: CarrySim = w[1]
+	var ms := MonsterSim.new(house.monster, sim, NavGraph.new(sim.surfaces))
+	var p: MoverState = sim.add_mover(Vector2(-60, 0))
+	p.grounded = true
+	ms.wake(PackedVector2Array([Vector2(1100, 0)]))
+	var flips: int = 0
+	var last: int = ms.body.face
+	for i: int in 900:
+		if i % 60 == 0:
+			ms.hear(30.0, Vector2(300, -140), 0, -1)
+		ms.step(DT, 40.0)
+		if i > 600 and ms.body.face != last:
+			flips += 1
+		last = ms.body.face
+	assert_true(ms.body.on_stairs, "up on the flight")
+	assert_true(flips < 5, "no dithering: %d turns" % flips)

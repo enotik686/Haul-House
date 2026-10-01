@@ -144,6 +144,7 @@ var _flicker_rooms: Dictionary[int, float] = {}
 
 
 func _ready() -> void:
+	_hud.screen_labels.root = self
 	house = GameManager.current_house
 	if house == null:
 		house = load(fallback_house) as HouseData
@@ -266,7 +267,7 @@ func _ready() -> void:
 	_refresh_hud()
 	_update_view(0.0)
 	if replaying:
-		_hud.set_status(tr("ПОВТОР — досрочный отъезд") if replay_clip.get("outcome", "") == "early" else tr("ПОВТОР — последние секунды перед провалом"))
+		_hud.set_status(tr("ВИДЕОПОВТОР — досрочный отъезд") if replay_clip.get("outcome", "") == "early" else tr("ВИДЕОПОВТОР — последние секунды перед провалом"))
 		_replay_titles()
 		return
 	if local_players.size() > 1:

@@ -1,7 +1,7 @@
 class_name Rack3D
 extends Node3D
 ## The van's gear rack in the diorama: a wooden stand, one hook per tool, each
-## tool a colored tag with its first letter; a taken tool leaves the hook bare.
+## tool a little model of itself (ToolModel); a taken tool leaves the hook bare.
 
 const HOOK_H: float = 0.62
 
@@ -26,15 +26,12 @@ func setup(p_rack: ToolRack) -> void:
 		var tag := Node3D.new()
 		tag.position = Vector3(View3D.m(rack.spots[i].x), y + HOOK_H - 0.08, z + 0.04)
 		add_child(tag)
-		View3D.box(tag, Vector3(-0.07, -0.1, -0.02), Vector3(0.07, 0.1, 0.02), Character3D._toy(t.color))
-		var l := Label3D.new()
-		l.text = tr(t.display_name).substr(0, 1)
-		l.font_size = 48
-		l.pixel_size = 0.003
-		l.modulate = Color(0.08, 0.08, 0.12)
-		l.outline_size = 0
-		l.position = Vector3(0, 0, 0.025)
-		tag.add_child(l)
+		# The tool itself on a peg (ToolModel), hanging under the bar.
+		View3D.box(tag, Vector3(-0.008, 0.08, -0.03), Vector3(0.008, 0.16, -0.01), wood)
+		var model: Node3D = ToolModel.build(t.id, t.color)
+		model.scale = Vector3.ONE * 1.4
+		model.position.y = -0.1
+		tag.add_child(model)
 		_tags.append(tag)
 
 

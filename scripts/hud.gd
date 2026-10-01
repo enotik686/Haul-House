@@ -40,9 +40,16 @@ var _talkers: VBoxContainer
 var emote_wheel: EmoteWheel
 
 
+## Crisp 2D copies of the scene's floating labels (House sets its root).
+var screen_labels: ScreenLabels
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
+	# Floating text first, under every panel.
+	screen_labels = ScreenLabels.new()
+	add_child(screen_labels)
 	_build()
 	EventBus.noise_changed.connect(set_noise)
 	set_noise(NoiseManager.level)
@@ -247,7 +254,7 @@ func show_replay_banner(line: String) -> void:
 	var box := VBoxContainer.new()
 	box.position = Vector2(24, 110)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var top := _label("●  " + tr("ПОВТОР"), 40, COL_DANGER)
+	var top := _label("●  " + tr("ВИДЕОПОВТОР"), 40, COL_DANGER)
 	top.add_theme_color_override(&"font_outline_color", Color(0.02, 0.02, 0.05, 0.9))
 	top.add_theme_constant_override(&"outline_size", 12)
 	box.add_child(top)
