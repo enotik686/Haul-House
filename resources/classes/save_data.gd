@@ -43,6 +43,8 @@ var bestiary: Dictionary = {}
 var challenge_week: int = 0
 var challenge_progress: Dictionary = {}
 var challenges_done: Array = []
+## The trophy shelf: rarity id -> times delivered (Catalog.rarities).
+var collection: Dictionary = {}
 
 
 func to_dict() -> Dictionary:
@@ -72,6 +74,7 @@ func to_dict() -> Dictionary:
 		"challenge_week": challenge_week,
 		"challenge_progress": challenge_progress,
 		"challenges_done": challenges_done,
+		"collection": collection,
 	}
 
 
@@ -101,6 +104,7 @@ static func from_dict(data: Dictionary) -> SaveData:
 	s.challenge_week = int(m.get("challenge_week", 0))
 	s.challenge_progress = (m.get("challenge_progress", {}) as Dictionary).duplicate(true)
 	s.challenges_done = (m.get("challenges_done", []) as Array).duplicate(true)
+	s.collection = (m.get("collection", {}) as Dictionary).duplicate(true)
 	var best: Dictionary = m.get("best_scores", {})
 	for key: Variant in best:
 		s.best_scores[StringName(str(key))] = int(best[key])

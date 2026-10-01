@@ -14,6 +14,9 @@ extends Resource
 @export var economy: EconomyData
 ## Kinds of nights a shift can fall on (NightData.pick).
 @export var nights: Array[NightData] = []
+## Rarities that sometimes lie in a house (GameManager.rarity_for), collected
+## on the garage trophy shelf.
+@export var rarities: Array[ItemData] = []
 
 
 ## Tools by ids joined with "+" (a combined loadout, see ToolData.combine).
@@ -51,4 +54,11 @@ func order_by_id(id: StringName) -> OrderData:
 	for o: OrderData in orders:
 		if o.id == id:
 			return o
+	return null
+
+
+func rarity_by_id(id: StringName) -> ItemData:
+	for r: ItemData in rarities:
+		if r.id == id:
+			return r
 	return null

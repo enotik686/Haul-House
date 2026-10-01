@@ -635,6 +635,15 @@ func _journal_card(save: SaveData) -> void:
 		var n: int = int(save.challenge_progress.get(cid, 0)) if save.challenge_week == save.week else 0
 		var txt: String = ("✔ " if done else "• ") + tr(ch[0]) % int(ch[2]) + ("" if done else "  (%d/%d)" % [mini(n, int(ch[2])), int(ch[2])]) + "  +$%d" % int(ch[3])
 		_col.add_child(_label(txt, 13, COL_OK if done else COL_INK, false))
+	# The trophy shelf: rarities found in houses.
+	var rars: Array[ItemData] = GameManager.catalog.rarities
+	var have: int = 0
+	for rd: ItemData in rars:
+		have += int(save.collection.has(String(rd.id)))
+	_col.add_child(UiTheme.heading(tr("Коллекция редкостей: %d из %d") % [have, rars.size()]))
+	for rd: ItemData in rars:
+		var n: int = int(save.collection.get(String(rd.id), 0))
+		_col.add_child(_label(("★ " + tr(rd.display_name) + ("  ×%d" % n if n > 1 else "")) if n > 0 else "?  " + tr("ещё не находили"), 13, COL_INK if n > 0 else COL_MUTE, false))
 	_col.add_child(UiTheme.heading(tr("Бестиарий")))
 	var seen_ids: Dictionary = {}
 	for h: HouseData in GameManager.catalog.houses:
@@ -901,6 +910,19 @@ func _build_dynamic(save: SaveData) -> void:
 		medal.position = Vector3(tx - 0.72 + (k % 5) * 0.36, 0.72 + (k / 5) * 0.55, BACK_Z + 0.2)
 		_dyn.add_child(medal)
 		k += 1
+	# Rarities on the top shelf: the ones brought home, a "?" for the rest.
+	var rars: Array[ItemData] = GameManager.catalog.rarities
+	for ri: int in rars.size():
+		var rd: ItemData = rars[ri]
+		var rx: float = tx - 0.75 + ri * (1.5 / maxf(1.0, rars.size() - 1))
+		if save.collection.has(String(rd.id)):
+			var mdl: Node3D = _model("res://assets/models/furniture/%s.glb" % rd.model, Vector3(rx, 1.7, BACK_Z + 0.2), 1.0, 0.0, _dyn)
+			if mdl != null:
+				var box: AABB = Diorama.model_box(mdl)
+				var fit: float = 0.32 / maxf(0.01, maxf(box.size.x, box.size.y))
+				mdl.scale = Vector3.ONE * fit
+		else:
+			_text3d("?", Vector3(rx, 1.82, BACK_Z + 0.2), 0.004, 0.2, Color(0.45, 0.48, 0.6))
 	# Tools on the pegboard: one silhouette per owned copy, loaded ones bright.
 	var wx: float = zx.call(&"bench")
 	var i: int = 0

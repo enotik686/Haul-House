@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rare_tv"
+display_name = "Телевизор «Рекорд»"
+rule_text = "Редкость! На полку в гараже — неси бережно"
+model = "televisionVintage"
+color = Color(0.4, 0.3, 0.22, 1)
+debris = &"shards"
+length = 40.0
+height = 34.0
+grips = 1
+speed_factor = 0.95
+carry_noise_per_sec = 0.3
+price = 260
+fragility = 1.8
+bonus = true
+collectible = true

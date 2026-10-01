@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rare_bear"
+display_name = "Одноглазый плюшевый мишка"
+rule_text = "Редкость! На полку в гараже — неси бережно"
+model = "bear"
+color = Color(0.62, 0.42, 0.28, 1)
+debris = &"fluff"
+length = 30.0
+height = 34.0
+grips = 1
+speed_factor = 0.95
+carry_noise_per_sec = 0.3
+price = 150
+fragility = 0.4
+bonus = true
+collectible = true

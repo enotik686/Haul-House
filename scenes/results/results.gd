@@ -64,6 +64,10 @@ func _build(r: ShiftResult) -> void:
 		_add(_label(tr("Задание недели выполнено: %s  +$%d") % [tr(ch[0]) % int(ch[2]), int(ch[3])], 15, COL_OK))
 	for mid: String in r.new_medals:
 		_add(_label(tr("Медаль: %s") % tr(Journal.MEDALS[mid][0]), 15, COL_LAMP))
+	for rid: String in r.new_rarities:
+		var rd: ItemData = GameManager.catalog.rarity_by_id(StringName(rid))
+		if rd != null:
+			_add(_label(tr("Новая редкость на полке: %s") % tr(rd.display_name), 15, COL_LAMP))
 
 	# Item list: damage is the story of the shift.
 	var list := VBoxContainer.new()

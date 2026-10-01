@@ -49,3 +49,47 @@ func test_walls_keep_you_in() -> void:
 		sim.step(DT)
 	assert_true(m.pos.x > 0.0, "the left wall")
 	assert_eq(GarageLayout.zone_at(Vector2(90.0, 0.0), 0.6), &"exit")
+
+
+## Rarities: a delivered one goes onto the trophy shelf (SaveData.collection),
+## the first of its kind is news, the save keeps it.
+func test_a_rarity_goes_on_the_shelf() -> void:
+	var catalog: Catalog = load("res://resources/catalog.tres")
+	assert_true(catalog.rarities.size() >= 6, "rarities in the catalog")
+	for r: ItemData in catalog.rarities:
+		assert_true(r.collectible and r.bonus, "%s is a collectible bonus" % r.id)
+	var save := SaveData.new()
+	var c := Company.new(save, catalog)
+	var res := ShiftResult.new()
+	res.collected = PackedStringArray(["rare_bear"])
+	c.record_shift(res)
+	assert_eq(int(save.collection.get("rare_bear", 0)), 1)
+	assert_eq(res.new_rarities, PackedStringArray(["rare_bear"]))
+	var res2 := ShiftResult.new()
+	res2.collected = PackedStringArray(["rare_bear"])
+	c.record_shift(res2)
+	assert_eq(int(save.collection.get("rare_bear", 0)), 2)
+	assert_eq(res2.new_rarities.size(), 0, "not new the second time")
+	var back: SaveData = SaveData.from_dict(save.to_dict())
+	assert_eq(int(back.collection.get("rare_bear", 0)), 2, "saved")
+
+
+## The pick prefers what the crew does not have yet.
+func test_rarity_pick_prefers_missing_ones() -> void:
+	if GameManager.catalog == null:
+		GameManager.catalog = load("res://resources/catalog.tres")
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var saved: Dictionary = SaveManager.data.collection.duplicate()
+	var week: int = SaveManager.data.week
+	var keep_chance: float = GameManager.balance.rarity_chance
+	GameManager.balance.rarity_chance = 1.0
+	for r: ItemData in GameManager.catalog.rarities:
+		SaveManager.data.collection[String(r.id)] = 1
+	SaveManager.data.collection.erase("rare_tv")
+	for w: int in 5:
+		SaveManager.data.week = w + 1
+		assert_eq(GameManager.rarity_for(house).id, &"rare_tv")
+	GameManager.balance.rarity_chance = keep_chance
+	SaveManager.data.collection = saved
+	SaveManager.data.week = week

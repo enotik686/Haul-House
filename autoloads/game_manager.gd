@@ -33,6 +33,8 @@ var selected_order: OrderData = null
 ## The kind of night this shift falls on (NightData; the host decides, "start"
 ## carries it).
 var night: NightData = null
+## The rarity in the house this shift (rarity_for; the host's, sent in "start").
+var rarity: ItemData = null
 ## The host's company rating multiplier on the order bonus (sent in "start").
 var order_mul: float = 1.0
 var state: State = State.MENU
@@ -79,6 +81,24 @@ func night_for(house: HouseData) -> NightData:
 	return NightData.pick(catalog.nights, save.week * 1000 + save.shift_in_week * 37 + absi(hash(String(house.id))) % 97)
 
 
+## The rarity lying in `house` this shift (null = none): seeded like the
+## night; ones the crew has not collected yet come first. The host decides.
+func rarity_for(house: HouseData) -> ItemData:
+	if catalog.rarities.is_empty() or house == null:
+		return null
+	var save: SaveData = SaveManager.data
+	var rng := RandomNumberGenerator.new()
+	rng.seed = save.week * 1000 + save.shift_in_week * 37 + absi(hash(String(house.id))) % 97 + 5
+	if rng.randf() >= balance.rarity_chance:
+		return null
+	var missing: Array[ItemData] = []
+	for r: ItemData in catalog.rarities:
+		if not save.collection.has(String(r.id)):
+			missing.append(r)
+	var pool: Array[ItemData] = missing if not missing.is_empty() else catalog.rarities
+	return pool[rng.randi() % pool.size()]
+
+
 func night_by_id(id: StringName) -> NightData:
 	for n: NightData in catalog.nights:
 		if n.id == id:
@@ -90,6 +110,7 @@ func start_shift(house: HouseData) -> void:
 	get_tree().paused = false
 	if not NetService.is_online() or NetService.is_host():
 		night = night_for(house)
+		rarity = rarity_for(house)
 	if not NetService.is_online() or NetService.is_host():
 		van_tool_ids = PackedStringArray()
 		for t: ToolData in SaveManager.company().van_tools():
@@ -108,7 +129,7 @@ func start_net_shift(house: HouseData) -> void:
 	van_tool_ids = PackedStringArray()
 	for t: ToolData in SaveManager.company().van_tools():
 		van_tool_ids.append(String(t.id))
-	NetService.send(0, &"start", {"house": HouseGenerator.ref(house), "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size(), "order": String(selected_order.id) if selected_order != null else "", "order_mul": order_mul, "night": String(night_for(house).id)}, true)
+	NetService.send(0, &"start", {"house": HouseGenerator.ref(house), "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size(), "order": String(selected_order.id) if selected_order != null else "", "order_mul": order_mul, "night": String(night_for(house).id), "rarity": String(rarity_for(house).id) if rarity_for(house) != null else ""}, true)
 	start_shift(house)
 
 
@@ -174,6 +195,7 @@ func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
 		selected_order = catalog.order_by_id(StringName(data.get("order", "")))
 		order_mul = data.get("order_mul", 1.0)
 		night = night_by_id(StringName(data.get("night", "")))
+		rarity = catalog.rarity_by_id(StringName(data.get("rarity", "")))
 		var h: HouseData = HouseGenerator.from_ref(data["house"])
 		if h != null:
 			start_shift(h)

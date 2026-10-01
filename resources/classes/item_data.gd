@@ -62,6 +62,9 @@ extends Resource
 @export var flee_radius: float = 170.0
 ## A bonus: its money counts, but not for the stars or "everything delivered".
 @export var bonus: bool = false
+## A rarity for the garage trophy shelf (Catalog.rarities): delivered, it goes
+## into SaveData.collection.
+@export var collectible: bool = false
 
 ## Soft: things (and people) landing on it while it lies on the floor land
 ## softly (a mattress under a window).

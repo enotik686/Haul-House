@@ -61,3 +61,6 @@ static func compute_stars(earned: int, maximum: int, thresholds: PackedFloat32Ar
 @export var stats: Dictionary = {}
 @export var challenges_finished: PackedStringArray = PackedStringArray()
 @export var challenge_reward: int = 0
+## Rarities delivered this shift (ids) and the ones new to the shelf.
+@export var collected: PackedStringArray = PackedStringArray()
+@export var new_rarities: PackedStringArray = PackedStringArray()

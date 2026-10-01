@@ -107,6 +107,8 @@ extends Resource
 ## monster's head).
 @export var boost_radius: float = 45.0
 @export var boost_mul: float = 1.4
+## Share of shifts with a rarity for the trophy shelf somewhere in the house.
+@export var rarity_chance: float = 0.45
 ## The same shout at the van is the horn: this loud, from the van, at most
 ## once per horn_cooldown seconds (a decoy for the blind hunter).
 @export var horn_noise: float = 16.0

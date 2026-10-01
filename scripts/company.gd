@@ -209,6 +209,10 @@ func _record_journal(r: ShiftResult) -> void:
 	for id: String in r.monsters_met:
 		var e: Dictionary = save.bestiary.get_or_add(id, {"seen": 0, "caught": 0})
 		e["seen"] = int(e.get("seen", 0)) + 1
+	for id: String in r.collected:
+		if not save.collection.has(id):
+			r.new_rarities.append(id)
+		save.collection[id] = int(save.collection.get(id, 0)) + 1
 	for id: String in r.caught_by:
 		var e: Dictionary = save.bestiary.get_or_add(id, {"seen": 0, "caught": 0})
 		e["caught"] = int(e.get("caught", 0)) + 1

@@ -91,6 +91,13 @@
 [ext_resource type="Resource" path="res://resources/nights/full_moon.tres" id="n3"]
 [ext_resource type="Resource" path="res://resources/nights/dead_silence.tres" id="n4"]
 [ext_resource type="Resource" path="res://resources/nights/blackout.tres" id="n5"]
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="ri"]
+[ext_resource type="Resource" path="res://resources/rarities/rare_bear.tres" id="ra1"]
+[ext_resource type="Resource" path="res://resources/rarities/rare_radio.tres" id="ra2"]
+[ext_resource type="Resource" path="res://resources/rarities/rare_tv.tres" id="ra3"]
+[ext_resource type="Resource" path="res://resources/rarities/rare_toaster.tres" id="ra4"]
+[ext_resource type="Resource" path="res://resources/rarities/rare_lamp.tres" id="ra5"]
+[ext_resource type="Resource" path="res://resources/rarities/rare_blender.tres" id="ra6"]
 
 [resource]
 script = ExtResource("1")
@@ -101,3 +108,4 @@ reviews = Array[ExtResource("rds")]([ExtResource("r300"), ExtResource("r301"), E
 orders = Array[ExtResource("ods")]([ExtResource("o400"), ExtResource("o401"), ExtResource("o402"), ExtResource("o403"), ExtResource("o404"), ExtResource("o405"), ExtResource("o406"), ExtResource("o407")])
 economy = ExtResource("18")
 nights = Array[ExtResource("nd")]([ExtResource("n1"), ExtResource("n2"), ExtResource("n3"), ExtResource("n4"), ExtResource("n5")])
+rarities = Array[ExtResource("ri")]([ExtResource("ra1"), ExtResource("ra2"), ExtResource("ra3"), ExtResource("ra4"), ExtResource("ra5"), ExtResource("ra6")])

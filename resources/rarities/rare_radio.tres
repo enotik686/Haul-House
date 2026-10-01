@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rare_radio"
+display_name = "Ламповое радио «Заря»"
+rule_text = "Редкость! На полку в гараже — неси бережно"
+model = "radio"
+color = Color(0.55, 0.35, 0.2, 1)
+debris = &"sparks"
+length = 32.0
+height = 22.0
+grips = 1
+speed_factor = 0.95
+carry_noise_per_sec = 0.3
+price = 220
+fragility = 1.6
+bonus = true
+collectible = true

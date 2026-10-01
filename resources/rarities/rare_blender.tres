@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rare_blender"
+display_name = "Миксер прабабушки"
+rule_text = "Редкость! На полку в гараже — неси бережно"
+model = "kitchenBlender"
+color = Color(0.6, 0.85, 0.75, 1)
+debris = &"shards"
+length = 20.0
+height = 30.0
+grips = 1
+speed_factor = 0.95
+carry_noise_per_sec = 0.3
+price = 170
+fragility = 1.4
+bonus = true
+collectible = true

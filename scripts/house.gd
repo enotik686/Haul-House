@@ -187,6 +187,7 @@ func _ready() -> void:
 		_item_views.append(view)
 
 	_add_treasure()
+	_add_rarity()
 	_decoy_id = _add_decoy()
 	_build_rack()
 	_build_events()
@@ -660,6 +661,7 @@ func _sfx(sound: StringName, at: Vector2, volume_db: float = 0.0, lane: int = 0)
 func _replay_clip_now() -> Dictionary:
 	var c: Dictionary = recorder.clip(house.id)
 	c["house_ref"] = HouseGenerator.ref(house)
+	c["rarity"] = String(GameManager.rarity.id) if GameManager.rarity != null and replay_clip.is_empty() else str(replay_clip.get("rarity", ""))
 	var colors: Array[String] = []
 	var outfits: Array[String] = []
 	var views: Array[Character3D] = _views.duplicate()
@@ -1733,6 +1735,28 @@ func _add_treasure() -> void:
 	_item_views.append(view)
 
 
+## A rarity for the trophy shelf (GameManager.rarity, the host's pick), in a
+## room picked by its id and the house (the same on every machine).
+func _add_rarity() -> void:
+	var r: ItemData = GameManager.rarity if replay_clip.is_empty() else GameManager.catalog.rarity_by_id(StringName(str(replay_clip.get("rarity", ""))))
+	var centers: PackedVector2Array = layout.room_centers()
+	if r == null or centers.is_empty():
+		return
+	var k: int = absi(hash(String(r.id) + String(house.id))) % centers.size()
+	if k == layout.lair_room() and centers.size() > 1:
+		k = (k + 1) % centers.size()
+	var state: ItemState = sim.add_item(r, centers[k] + Vector2(40.0, 0.0))
+	state.lane = layout.rooms[k].lane
+	state.home_lane = state.lane
+	var view := Item3D.new()
+	view.name = "Rarity"
+	view.diorama = diorama
+	_actors.add_child(view)
+	view.setup(state)
+	_item_views.append(view)
+	_start_toast(tr("В доме есть редкость для полки: %s") % tr(r.display_name), Hud.COL_LAMP)
+
+
 ## False loot: a hidden, too-good copy of the house's priciest item, added on
 ## every machine (same item list for snapshots and clips) when the house has a
 ## &"lure" event. It stays "delivered" (hidden) until FalseLoot puts it out.
@@ -2317,6 +2341,9 @@ func _journal(r: ShiftResult, won: bool, left_early: bool) -> void:
 	for it: ItemState in sim.items:
 		if it.delivered and not it.decoy and house.treasure != null and it.data == house.treasure:
 			add.call("treasure")
+		if it.delivered and not it.decoy and it.data.collectible:
+			r.collected.append(String(it.data.id))
+			add.call("collector")
 	if rush == 2 and not _crew_out():
 		add.call("rush")
 	for d: Variant in _playtest.get("events_done", []):

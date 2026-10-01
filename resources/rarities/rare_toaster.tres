@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rare_toaster"
+display_name = "Тостер, который помнит"
+rule_text = "Редкость! На полку в гараже — неси бережно"
+model = "toaster"
+color = Color(0.75, 0.78, 0.82, 1)
+debris = &"sparks"
+length = 26.0
+height = 20.0
+grips = 1
+speed_factor = 0.95
+carry_noise_per_sec = 0.3
+price = 180
+fragility = 1.2
+bonus = true
+collectible = true

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rare_lamp"
+display_name = "Лампа с бахромой"
+rule_text = "Редкость! На полку в гараже — неси бережно"
+model = "lampRoundTable"
+color = Color(0.9, 0.6, 0.7, 1)
+debris = &"shards"
+length = 22.0
+height = 36.0
+grips = 1
+speed_factor = 0.95
+carry_noise_per_sec = 0.3
+price = 200
+fragility = 1.6
+bonus = true
+collectible = true
