@@ -42,10 +42,24 @@ func setup(p_spot: Dictionary, p_index: int, p_sim: CarrySim, parent_diorama: Di
 			_doors.append(hinge)
 	else:
 		position = Vector3(View3D.m(float(spot["x"])), fy, View3D.lane_z(lane) - 0.35)
-		parent_diorama.place_model("res://assets/models/nature/plant_bushLarge.glb", Vector3.ZERO, 1.7, self)
+		# A round, leafy bush (puffs of toon green), big enough to crouch in.
+		var leaf: Material = View3D.toon(View3D.mat(Color(0.3, 0.62, 0.32), 0.9))
+		var dark_leaf: Material = View3D.toon(View3D.mat(Color(0.2, 0.46, 0.24), 0.9))
+		for puff: Array in [[Vector3(0, 0.26, 0), 0.32], [Vector3(-0.26, 0.2, 0.04), 0.24], [Vector3(0.27, 0.19, 0.02), 0.25],
+				[Vector3(-0.1, 0.44, -0.04), 0.22], [Vector3(0.14, 0.42, 0.06), 0.2], [Vector3(0.05, 0.14, 0.18), 0.2]]:
+			var mi := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = puff[1]
+			sm.height = float(puff[1]) * 1.8
+			sm.radial_segments = 14
+			sm.rings = 8
+			mi.mesh = sm
+			mi.material_override = leaf if randi() % 3 != 0 else dark_leaf
+			mi.position = puff[0]
+			add_child(mi)
 	parent_diorama.add_to_lane(lane, self)
 	_eyes = Node3D.new()
-	_eyes.position = Vector3(0.0, 0.62 if spot["kind"] == &"wardrobe" else 0.3, 0.24)
+	_eyes.position = Vector3(0.0, 0.62, 0.24) if spot["kind"] == &"wardrobe" else Vector3(0.0, 0.32, 0.36)
 	add_child(_eyes)
 	_eye_mat = View3D.glow(Color.WHITE, 3.0)
 	_eye_mat.no_depth_test = true
