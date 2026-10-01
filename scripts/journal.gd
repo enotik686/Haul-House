@@ -43,3 +43,34 @@ static func xp_to_next(xp: int) -> int:
 
 static func xp_for(money: int, feats: int) -> int:
 	return maxi(0, money) / XP_PER_MONEY + feats * XP_PER_MEDAL
+
+
+## Challenges of the week: id -> [text with %d (target), stat, target, reward $].
+## Stats come from ShiftResult.stats (House._journal) and add up over the week.
+const CHALLENGES: Dictionary = {
+	"fives": ["Дайте пять товарищу %d раза", "high_fives", 3, 150],
+	"hides": ["Спрячьтесь в укрытие %d раз", "hides", 5, 120],
+	"money": ["Заработайте $%d за неделю", "money", 3000, 250],
+	"treasure": ["Вынесите шкатулку из логова %d раз", "treasure", 1, 200],
+	"spotless": ["%d смены без единой поимки", "spotless", 2, 200],
+	"rescue": ["Вытащите товарища к фургону %d раз", "revives", 1, 150],
+	"pings": ["Отметьте %d предметов (Z)", "item_pings", 6, 80],
+	"events": ["Справьтесь с %d бедами дома", "events_fixed", 3, 150],
+	"full": ["Вывезите дом целиком %d раз", "full_house", 1, 300],
+}
+const CHALLENGES_PER_WEEK: int = 3
+## Experience for a finished challenge.
+const XP_PER_CHALLENGE: int = 60
+
+
+## The week's challenges (the same for the same week on every machine).
+static func week_challenges(week: int) -> PackedStringArray:
+	var ids: Array = CHALLENGES.keys()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = week * 7919 + 13
+	for i: int in range(ids.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var t: Variant = ids[i]
+		ids[i] = ids[j]
+		ids[j] = t
+	return PackedStringArray(ids.slice(0, CHALLENGES_PER_WEEK))

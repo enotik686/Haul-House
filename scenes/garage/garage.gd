@@ -378,6 +378,14 @@ func _journal_card(save: SaveData) -> void:
 		medal_row.add_child(l)
 	_col.add_child(_label(tr("Медали: %d из %d (наведите — как получить)") % [earned, Journal.MEDALS.size()], 13, COL_MUTE, false))
 	_col.add_child(medal_row)
+	# Challenges of the week.
+	_col.add_child(_label(tr("Задания недели"), 13, COL_MUTE, false))
+	for cid: String in Journal.week_challenges(save.week):
+		var ch: Array = Journal.CHALLENGES[cid]
+		var done: bool = save.challenge_week == save.week and save.challenges_done.has(cid)
+		var n: int = int(save.challenge_progress.get(cid, 0)) if save.challenge_week == save.week else 0
+		var txt: String = ("✔ " if done else "• ") + tr(ch[0]) % int(ch[2]) + ("" if done else "  (%d/%d)" % [mini(n, int(ch[2])), int(ch[2])]) + "  +$%d" % int(ch[3])
+		_col.add_child(_label(txt, 13, COL_OK if done else COL_INK, false))
 	_col.add_child(_label(tr("Бестиарий"), 13, COL_MUTE, false))
 	var seen_ids: Dictionary = {}
 	for h: HouseData in GameManager.catalog.houses:

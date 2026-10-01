@@ -59,6 +59,9 @@ func _build(r: ShiftResult) -> void:
 	if r.rank_after > r.rank_before:
 		jl += "  ·  " + tr("Новое звание: %s!") % tr(Journal.RANKS[r.rank_after])
 	_add(_label(jl, 15, COL_OK if r.rank_after > r.rank_before else COL_INK))
+	for cid: String in r.challenges_finished:
+		var ch: Array = Journal.CHALLENGES[cid]
+		_add(_label(tr("Задание недели выполнено: %s  +$%d") % [tr(ch[0]) % int(ch[2]), int(ch[3])], 15, COL_OK))
 	for mid: String in r.new_medals:
 		_add(_label(tr("Медаль: %s") % tr(Journal.MEDALS[mid][0]), 15, COL_LAMP))
 

@@ -39,6 +39,10 @@ var reviews: Array[Dictionary] = []
 var xp: int = 0
 var medals: Dictionary = {}
 var bestiary: Dictionary = {}
+## Challenges of the week: progress (id -> n) and the ids finished; for week.
+var challenge_week: int = 0
+var challenge_progress: Dictionary = {}
+var challenges_done: Array = []
 
 
 func to_dict() -> Dictionary:
@@ -65,6 +69,9 @@ func to_dict() -> Dictionary:
 		"xp": xp,
 		"medals": medals,
 		"bestiary": bestiary,
+		"challenge_week": challenge_week,
+		"challenge_progress": challenge_progress,
+		"challenges_done": challenges_done,
 	}
 
 
@@ -91,6 +98,9 @@ static func from_dict(data: Dictionary) -> SaveData:
 	s.xp = int(m.get("xp", 0))
 	s.medals = (m.get("medals", {}) as Dictionary).duplicate(true)
 	s.bestiary = (m.get("bestiary", {}) as Dictionary).duplicate(true)
+	s.challenge_week = int(m.get("challenge_week", 0))
+	s.challenge_progress = (m.get("challenge_progress", {}) as Dictionary).duplicate(true)
+	s.challenges_done = (m.get("challenges_done", []) as Array).duplicate(true)
 	var best: Dictionary = m.get("best_scores", {})
 	for key: Variant in best:
 		s.best_scores[StringName(str(key))] = int(best[key])

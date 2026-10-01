@@ -161,3 +161,27 @@ func test_journal_rank_medals_and_bestiary() -> void:
 	assert_eq(int(back.medals["hid"]), 2)
 	var old: SaveData = SaveData.from_dict({"save_version": 4, "money": 5})
 	assert_eq(old.xp, 0, "a v4 save migrates")
+
+
+## Challenges of the week add up over shifts and pay once.
+func test_weekly_challenges_add_up_and_pay_once() -> void:
+	var save := SaveData.new()
+	var company := Company.new(save, load("res://resources/catalog.tres") as Catalog)
+	var ids: PackedStringArray = Journal.week_challenges(save.week)
+	assert_eq(ids.size(), Journal.CHALLENGES_PER_WEEK)
+	assert_eq(ids, Journal.week_challenges(save.week), "the same for the same week")
+	var c: Array = Journal.CHALLENGES[ids[0]]
+	var half: int = maxi(1, int(c[2]) / 2)
+	var r := ShiftResult.new()
+	r.stats = {c[1]: half}
+	company.record_shift(r)
+	var money_before: int = save.money
+	var r2 := ShiftResult.new()
+	r2.stats = {c[1]: int(c[2])}
+	company.record_shift(r2)
+	assert_true(r2.challenges_finished.has(ids[0]), "finished")
+	assert_true(save.money >= money_before + int(c[3]), "paid")
+	var r3 := ShiftResult.new()
+	r3.stats = {c[1]: 99}
+	company.record_shift(r3)
+	assert_true(not r3.challenges_finished.has(ids[0]), "only once")

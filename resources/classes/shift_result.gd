@@ -56,3 +56,8 @@ static func compute_stars(earned: int, maximum: int, thresholds: PackedFloat32Ar
 @export var rank_before: int = 0
 @export var rank_after: int = 0
 @export var new_medals: PackedStringArray = PackedStringArray()
+## Counts for the challenges of the week (stat -> n this shift) and the
+## challenges this shift finished (ids, Company sets them) with their reward.
+@export var stats: Dictionary = {}
+@export var challenges_finished: PackedStringArray = PackedStringArray()
+@export var challenge_reward: int = 0

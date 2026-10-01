@@ -2126,6 +2126,7 @@ func _try_ping() -> void:
 		e["item"] = found.x
 		e["position"] = sim.items[found.x].center
 		e["lane"] = sim.items[found.x].lane
+		_item_pings += 1
 	if net != null and not net.is_host:
 		net.request_ping(e)
 		return
@@ -2248,6 +2249,7 @@ func _thunder(delta: float) -> void:
 ## The journal (Journal, Company._record_journal): what this screen's movers
 ## did, the monsters met and who caught them.
 var _caught_by: PackedStringArray = PackedStringArray()
+var _item_pings: int = 0
 
 func _journal(r: ShiftResult, won: bool, left_early: bool) -> void:
 	for ms: MonsterSim in monsters:
@@ -2280,3 +2282,11 @@ func _journal(r: ShiftResult, won: bool, left_early: bool) -> void:
 	if won and not left_early:
 		add.call("full_house")
 	r.feats = feats
+	# Counts for the challenges of the week (Journal.CHALLENGES).
+	var fixed: int = 0
+	for d: Variant in _playtest.get("events_done", []):
+		fixed += int((d as Dictionary).get("fixed", false))
+	r.stats = {"high_fives": int(_playtest.get("high_fives", 0)), "hides": int(_playtest.get("hides", 0)),
+		"money": r.money, "treasure": int(feats.has("treasure")), "spotless": int(feats.has("spotless")),
+		"revives": int(_playtest.get("revives", 0)), "item_pings": _item_pings, "events_fixed": fixed,
+		"full_house": int(feats.has("full_house"))}

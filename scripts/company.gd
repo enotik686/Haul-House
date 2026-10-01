@@ -200,6 +200,7 @@ func _record_journal(r: ShiftResult) -> void:
 	r.rank_before = Journal.rank_of(save.xp)
 	r.xp_gained = Journal.xp_for(r.money, r.feats.size())
 	save.xp += r.xp_gained
+	_record_challenges(r)
 	r.rank_after = Journal.rank_of(save.xp)
 	for f: String in r.feats:
 		if not save.medals.has(f):
@@ -211,3 +212,24 @@ func _record_journal(r: ShiftResult) -> void:
 	for id: String in r.caught_by:
 		var e: Dictionary = save.bestiary.get_or_add(id, {"seen": 0, "caught": 0})
 		e["caught"] = int(e.get("caught", 0)) + 1
+
+
+## Challenges of the week: the shift's stats add up; a finished one pays its
+## reward and experience at once.
+func _record_challenges(r: ShiftResult) -> void:
+	if save.challenge_week != save.week:
+		save.challenge_week = save.week
+		save.challenge_progress = {}
+		save.challenges_done = []
+	for id: String in Journal.week_challenges(save.week):
+		if save.challenges_done.has(id):
+			continue
+		var c: Array = Journal.CHALLENGES[id]
+		var n: int = int(save.challenge_progress.get(id, 0)) + int(r.stats.get(c[1], 0))
+		save.challenge_progress[id] = n
+		if n >= int(c[2]):
+			save.challenges_done.append(id)
+			r.challenges_finished.append(id)
+			r.challenge_reward += int(c[3])
+			save.money += int(c[3])
+			save.xp += Journal.XP_PER_CHALLENGE

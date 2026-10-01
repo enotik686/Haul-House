@@ -1906,3 +1906,36 @@ msgstr "Down to the last thread"
 
 msgid "Вывезти из дома всё"
 msgstr "Clear the whole house"
+
+msgid "Задания недели"
+msgstr "Challenges of the week"
+
+msgid "Задание недели выполнено: %s  +$%d"
+msgstr "Weekly challenge done: %s  +$%d"
+
+msgid "Дайте пять товарищу %d раза"
+msgstr "High-five a mate %d times"
+
+msgid "Спрячьтесь в укрытие %d раз"
+msgstr "Hide %d times"
+
+msgid "Заработайте $%d за неделю"
+msgstr "Earn $%d this week"
+
+msgid "Вынесите шкатулку из логова %d раз"
+msgstr "Carry the jewel box out of the lair %d time"
+
+msgid "%d смены без единой поимки"
+msgstr "%d shifts without a single catch"
+
+msgid "Вытащите товарища к фургону %d раз"
+msgstr "Drag a mate back to the van %d time"
+
+msgid "Отметьте %d предметов (Z)"
+msgstr "Ping %d items (Z)"
+
+msgid "Справьтесь с %d бедами дома"
+msgstr "Deal with %d house troubles"
+
+msgid "Вывезите дом целиком %d раз"
+msgstr "Clear a whole house %d time"
