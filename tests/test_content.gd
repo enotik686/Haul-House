@@ -177,3 +177,14 @@ func test_special_items_carry_their_rule() -> void:
 				or d.flee_speed > 0.0 or d.carried_noise_mul > 1.0 or d.cushion
 		if special:
 			assert_true(not d.rule_text.is_empty(), "%s explains its rule" % d.id)
+
+
+## Nights: a seeded pick, the same for the same seed; every kind can come up.
+func test_nights_are_seeded_and_varied() -> void:
+	var cat: Catalog = load("res://resources/catalog.tres")
+	assert_true(cat.nights.size() >= 5, "five kinds of nights")
+	assert_eq(NightData.pick(cat.nights, 1234), NightData.pick(cat.nights, 1234), "same seed, same night")
+	var seen: Dictionary = {}
+	for s: int in 400:
+		seen[NightData.pick(cat.nights, s).id] = true
+	assert_eq(seen.size(), cat.nights.size(), "every night comes up")

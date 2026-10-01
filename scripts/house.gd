@@ -130,6 +130,9 @@ var _wakes_total: int = 0
 ## Monster speed at the start of this shift (later weeks are harder).
 var _base_rage: float = 1.0
 var _week_line: String = ""
+## The kind of night (GameManager.night; null = plain) and the thunder clock.
+var night: NightData
+var _thunder_t: float = 20.0
 ## The final rush before dawn: 0 = not yet, 1 = warned, 2 = on.
 var rush: int = 0
 ## Rooms whose lamp flickers (an ambush is coming out there): room -> seconds.
@@ -157,6 +160,9 @@ func _ready() -> void:
 	sim.respawn_point = layout.spawn_point()
 	sim.fall_limit_y = layout.floor_y[0] + balance.fall_limit
 	sim.hides = layout.hide_spots().duplicate(true)
+	night = GameManager.night
+	if night != null:
+		sim.pay_mul = night.pay_mul
 
 	diorama = Diorama.new()
 	diorama.name = "Diorama"
@@ -228,6 +234,10 @@ func _ready() -> void:
 		_bob_view.set_outfit(Outfit.decode(balance.bot.outfit))
 
 	_build_hides()
+	# A night with the fuses out from the start.
+	if night != null and night.start_outage and power != null:
+		power.forced = true
+		power.armed = true
 	_build_monsters(replaying, peers.size())
 	if bob != null:
 		bob.monsters = monsters
@@ -238,6 +248,8 @@ func _ready() -> void:
 	else:
 		if net == null or net.is_host:
 			NoiseManager.begin_shift(house, layout.room_centers())
+			if night != null:
+				NoiseManager.model.decay_per_sec *= night.noise_decay_mul
 		else:
 			NoiseManager.reset()
 		EventBus.house_creaked.connect(_on_house_creaked)
@@ -296,6 +308,8 @@ func _start_intro() -> void:
 		if not names.has(tr(ms.data.display_name)):
 			names.append(tr(ms.data.display_name))
 	lines.append(tr("В доме: %s") % ", ".join(names))
+	if night != null and night.id != &"plain":
+		lines.append(tr("Ночь: %s — %s") % [tr(night.display_name), tr(night.description)])
 	_hud.show_title(tr(house.display_name), lines, house.accent, 1.3, seconds - 3.2)
 
 
@@ -405,6 +419,7 @@ func _physics_process(delta: float) -> void:
 		_shouts()
 		_final_rush()
 		_high_fives()
+		_thunder(delta)
 	elif house_events != null:
 		_client_fix()
 	if bob != null:
@@ -1158,6 +1173,15 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_playtest["high_fives"] = int(_playtest.get("high_fives", 0)) + 1
 				_sfx(&"grab", e["position"], 0.0, e["lane"])
 				Fx3D.popup(_actors, View3D.world(e["position"], e["lane"]) + Vector3(0, 1.2, 0), tr("✋ +сила"), Hud.COL_OK)
+			&"thunder":
+				if net == null or net.is_host:
+					for tm: MonsterSim in monsters:
+						tm.deaf = night.thunder_mask if night != null else 2.5
+				Sfx.play(self, &"thunder", View3D.world(e["position"], 0), 0.0)
+				if SettingsManager.camera_flashes:
+					_flash = maxf(_flash, 0.55)
+				director.shake(0.25)
+				_hud.toast(tr("Гром! Пара секунд — шуми смело"), Hud.COL_LAMP)
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
@@ -2021,7 +2045,7 @@ func _week_difficulty() -> void:
 	var b: GameBalance = GameManager.balance
 	var weeks: int = maxi(0, SaveManager.data.week - 1)
 	wake_drop = minf(b.week_wake_drop_max, b.week_wake_drop * weeks)
-	_base_rage = 1.0 + b.week_rage * weeks
+	_base_rage = (1.0 + b.week_rage * weeks) * (night.rage_mul if night != null else 1.0)
 	if weeks > 0 and replay_clip.is_empty():
 		_week_line = tr("Неделя %d: дома чутче (порог %d), монстры злее") % [weeks + 1, roundi(house.monster.wake_noise - wake_drop)]
 	for ms: MonsterSim in monsters:
@@ -2201,3 +2225,18 @@ func _rubble_view(r: HouseEvent) -> void:
 	v.visible = on
 	if on:
 		v.position = Vector3(View3D.m(r.spot.x), -View3D.m(r.spot.y), diorama.walk_z(r.spot, r.lane, HouseLayout.STAIR_BAND + 0.25))
+
+
+## A stormy night (host): thunder now and then; right after a clap the
+## monsters hear nothing for a moment (drop things under the thunder!).
+func _thunder(delta: float) -> void:
+	if night == null or not night.thunder or director.intro_active():
+		return
+	_thunder_t -= delta
+	if _thunder_t > 0.0:
+		return
+	_thunder_t = randf_range(night.thunder_min, night.thunder_max)
+	var e: Dictionary = {"type": &"thunder", "position": layout.attic_point()}
+	dispatch([e])
+	if net != null:
+		net.forward_event(e)

@@ -12,6 +12,8 @@ extends Resource
 ## Client orders for the garage job board (Orders.board).
 @export var orders: Array[OrderData] = []
 @export var economy: EconomyData
+## Kinds of nights a shift can fall on (NightData.pick).
+@export var nights: Array[NightData] = []
 
 
 ## Tools by ids joined with "+" (a combined loadout, see ToolData.combine).

@@ -94,6 +94,9 @@ static func stream(name: StringName) -> AudioStreamWAV:
 		&"ping":
 			# A bright two-note blip.
 			s = _concat(_tone(880.0, 880.0, 0.07, 0.35, &"sine"), _tone(1320.0, 1320.0, 0.12, 0.3, &"sine"))
+		&"thunder":
+			# A crack, then a long rolling rumble.
+			s = _concat(_noise(0.15, 0.9, 0.7), _mix([_noise(2.2, 0.6, 0.04), _tone(45.0, 30.0, 2.2, 0.5, &"sine")]))
 		&"heartbeat":
 			s = _concat(_tone(58.0, 44.0, 0.12, 0.9, &"sine"), _tone(52.0, 40.0, 0.16, 0.7, &"sine"))
 		_:

@@ -50,6 +50,8 @@ var rack: ToolRack
 var hides: Array[Dictionary] = []
 ## Seconds simulated so far (hiding spot reuse).
 var clock: float = 0.0
+## Every delivery is worth this much more (the night's pay, NightData).
+var pay_mul: float = 1.0
 ## Walk speed share while the power is out (PowerGrid.walk_mul; 1 = lights on).
 var dark_walk_mul: float = 1.0
 
@@ -1117,7 +1119,7 @@ func _deliver(it: ItemState) -> void:
 			movers[id].grip = -1
 			it.holders[i] = -1
 	it.delivered = true
-	var value: int = it.data.delivered_value(it.integrity)
+	var value: int = roundi(it.data.delivered_value(it.integrity) * pay_mul)
 	# A mate packing at the van (spare-mover job): careful loading pays more.
 	var loader: int = loader_at_van(carriers)
 	var bonus: int = roundi(value * balance.loader_bonus) if loader >= 0 else 0

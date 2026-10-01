@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NightData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/night_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"blackout"
+display_name = "Пробки выбиты с вечера"
+description = "Света нет с самого начала: щиток ждёт вас."
+weight = 1.0
+color = Color(1, 0.45, 0.4, 1)
+pay_mul = 1.1
+start_outage = true

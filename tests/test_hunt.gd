@@ -262,3 +262,19 @@ func test_bob_panics_next_to_a_monster() -> void:
 			break
 	assert_true(bob_body.item == null, "Bob dropped his end")
 	assert_true(player.item != null, "the player still holds theirs")
+
+
+## Thunder: a deaf monster hears nothing.
+func test_thunder_masks_sounds() -> void:
+	var w: Array = _world()
+	var sim: CarrySim = w[0]
+	var ms: MonsterSim = w[1]
+	var m: MoverState = sim.add_mover(Vector2(900, 0))
+	ms.wake(PackedVector2Array([Vector2(500, 0)]))
+	ms.deaf = 2.0
+	ms.hear(20.0, m.pos, 0, m.id)
+	assert_eq(ms.hunt_target, -1, "a crash under the thunder goes unheard")
+	for i: int in 150:
+		ms.step(DT, 30.0)
+	ms.hear(20.0, m.pos, 0, m.id)
+	assert_eq(ms.hunt_target, m.id, "after it, heard again")

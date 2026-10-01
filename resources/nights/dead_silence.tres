@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NightData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/night_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dead_silence"
+display_name = "Мёртвая тишина"
+description = "Шум держится долго. Оплата в полтора раза больше — если справитесь."
+weight = 1.0
+color = Color(0.75, 0.6, 1, 1)
+pay_mul = 1.5
+noise_decay_mul = 0.6

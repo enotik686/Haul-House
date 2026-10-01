@@ -71,6 +71,8 @@ var last_seen: Vector2 = Vector2.INF
 var last_lane: int = 0
 var _stomp: float = 0.0
 var _creep: float = 0.0
+## Thunder (a stormy night): seconds left it hears nothing.
+var deaf: float = 0.0
 var _mutter: float = 3.0
 ## The night gets worse: the house multiplies the chase speed by this (every
 ## wake so far adds GameBalance.rage_per_wake; the final rush more).
@@ -155,6 +157,8 @@ func wake(spawns: PackedVector2Array, lanes: PackedInt32Array = PackedInt32Array
 ## Only the blind hunter cares where sounds come from.
 ## `who` = the mover who made it (-1 = the house, an item): a hunter locks on.
 func hear(amount: float, at: Vector2, lane: int = 0, who: int = -1) -> void:
+	if deaf > 0.0:
+		return
 	if mood == Mood.LURK:
 		return
 	if active and data.hunts:
@@ -176,6 +180,7 @@ func hear(amount: float, at: Vector2, lane: int = 0, who: int = -1) -> void:
 
 func step(dt: float, noise: float) -> void:
 	events.clear()
+	deaf = maxf(0.0, deaf - dt)
 	if cooldown > 0.0:
 		cooldown -= dt
 	if not active:

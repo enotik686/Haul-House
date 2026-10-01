@@ -30,6 +30,9 @@ const PLAYTEST_LOG: String = "user://playtest.jsonl"
 const DEMO_HOUSES: Array[StringName] = [&"family_house"]
 var demo: bool = false
 var selected_order: OrderData = null
+## The kind of night this shift falls on (NightData; the host decides, "start"
+## carries it).
+var night: NightData = null
 ## The host's company rating multiplier on the order bonus (sent in "start").
 var order_mul: float = 1.0
 var state: State = State.MENU
@@ -69,8 +72,24 @@ func _ready() -> void:
 	get_tree().root.theme = UiTheme.build()
 
 
+## The night a shift in `house` falls on this week and shift (seeded: the
+## garage shows the same one the shift then gets).
+func night_for(house: HouseData) -> NightData:
+	var save: SaveData = SaveManager.data
+	return NightData.pick(catalog.nights, save.week * 1000 + save.shift_in_week * 37 + absi(hash(String(house.id))) % 97)
+
+
+func night_by_id(id: StringName) -> NightData:
+	for n: NightData in catalog.nights:
+		if n.id == id:
+			return n
+	return null
+
+
 func start_shift(house: HouseData) -> void:
 	get_tree().paused = false
+	if not NetService.is_online() or NetService.is_host():
+		night = night_for(house)
 	if not NetService.is_online() or NetService.is_host():
 		van_tool_ids = PackedStringArray()
 		for t: ToolData in SaveManager.company().van_tools():
@@ -89,7 +108,7 @@ func start_net_shift(house: HouseData) -> void:
 	van_tool_ids = PackedStringArray()
 	for t: ToolData in SaveManager.company().van_tools():
 		van_tool_ids.append(String(t.id))
-	NetService.send(0, &"start", {"house": HouseGenerator.ref(house), "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size(), "order": String(selected_order.id) if selected_order != null else "", "order_mul": order_mul}, true)
+	NetService.send(0, &"start", {"house": HouseGenerator.ref(house), "seats": seats, "rack": van_tool_ids, "monsters": house.monsters_for(seats.size()).size(), "order": String(selected_order.id) if selected_order != null else "", "order_mul": order_mul, "night": String(night_for(house).id)}, true)
 	start_shift(house)
 
 
@@ -154,6 +173,7 @@ func _on_net_received(_from: int, kind: StringName, data: Variant) -> void:
 		skip_intro = data.get("dropin", false)
 		selected_order = catalog.order_by_id(StringName(data.get("order", "")))
 		order_mul = data.get("order_mul", 1.0)
+		night = night_by_id(StringName(data.get("night", "")))
 		var h: HouseData = HouseGenerator.from_ref(data["house"])
 		if h != null:
 			start_shift(h)

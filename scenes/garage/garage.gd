@@ -230,6 +230,12 @@ func _job_board(save: SaveData) -> void:
 	_col.add_child(_label(tr("Рейтинг компании: %.1f★  ·  бонусы за заказы ×%.2f") % [_company.rating(), GameManager.order_mul], 13, COL_INK, false))
 	if GameManager.selected_order != null and not offers.has(GameManager.selected_order):
 		GameManager.selected_order = null
+	# The kind of night this shift falls on.
+	var night: NightData = GameManager.night_for(house)
+	if night != null:
+		var nl := _label(tr("Ночь: %s — %s") % [tr(night.display_name), tr(night.description)], 14, night.color, false)
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_col.add_child(nl)
 	_col.add_child(_label(tr("Заказы клиента (бонус, если выполнить)"), 13, COL_MUTE, false))
 	var row := HFlowContainer.new()
 	var choices: Array = [null]

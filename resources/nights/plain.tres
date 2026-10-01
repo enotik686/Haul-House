@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="NightData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/night_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plain"
+display_name = "Обычная ночь"
+description = "Ничего особенного. Пока что."
+weight = 3.0

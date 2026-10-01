@@ -85,6 +85,13 @@
 [ext_resource type="Resource" path="res://resources/cosmetics/look_female_e.tres" id="c210"]
 [ext_resource type="Resource" path="res://resources/cosmetics/look_female_f.tres" id="c211"]
 
+[ext_resource type="Script" path="res://resources/classes/night_data.gd" id="nd"]
+[ext_resource type="Resource" path="res://resources/nights/plain.tres" id="n1"]
+[ext_resource type="Resource" path="res://resources/nights/storm.tres" id="n2"]
+[ext_resource type="Resource" path="res://resources/nights/full_moon.tres" id="n3"]
+[ext_resource type="Resource" path="res://resources/nights/dead_silence.tres" id="n4"]
+[ext_resource type="Resource" path="res://resources/nights/blackout.tres" id="n5"]
+
 [resource]
 script = ExtResource("1")
 houses = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("h7"), ExtResource("h8")])
@@ -93,3 +100,4 @@ cosmetics = Array[ExtResource("12")]([ExtResource("c100"), ExtResource("c101"), 
 reviews = Array[ExtResource("rds")]([ExtResource("r300"), ExtResource("r301"), ExtResource("r302"), ExtResource("r303"), ExtResource("r304"), ExtResource("r305"), ExtResource("r306"), ExtResource("r307"), ExtResource("r308"), ExtResource("r309"), ExtResource("r310"), ExtResource("r311"), ExtResource("r312"), ExtResource("r313")])
 orders = Array[ExtResource("ods")]([ExtResource("o400"), ExtResource("o401"), ExtResource("o402"), ExtResource("o403"), ExtResource("o404"), ExtResource("o405"), ExtResource("o406"), ExtResource("o407")])
 economy = ExtResource("18")
+nights = Array[ExtResource("nd")]([ExtResource("n1"), ExtResource("n2"), ExtResource("n3"), ExtResource("n4"), ExtResource("n5")])

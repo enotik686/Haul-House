@@ -22,7 +22,7 @@ const ITEM_F: int = 13
 const MONSTER_F: int = 11
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp", &"hide", &"unhide", &"sniff", &"found", &"gave_up", &"hurt", &"downed", &"drag", &"drag_end", &"revived", &"rush", &"lurk", &"emerge_warn", &"emerge", &"creep", &"tossed", &"horn", &"mutter", &"jingle", &"ping", &"high_five"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp", &"hide", &"unhide", &"sniff", &"found", &"gave_up", &"hurt", &"downed", &"drag", &"drag_end", &"revived", &"rush", &"lurk", &"emerge_warn", &"emerge", &"creep", &"tossed", &"horn", &"mutter", &"jingle", &"ping", &"high_five", &"thunder"]
 
 var house: House
 var sim: CarrySim
@@ -82,7 +82,7 @@ func _on_peer_joined(peer: int) -> void:
 	var m: MoverState = house.add_seat()
 	m.simulated = false
 	_take_seat(peer, m.id)
-	NetService.send(peer, &"start", {"house": HouseGenerator.ref(house.house), "seats": seats, "rack": GameManager.van_tool_ids, "monsters": house.monsters.size(), "dropin": true, "order": String(GameManager.selected_order.id) if GameManager.selected_order != null else "", "order_mul": GameManager.order_mul}, true)
+	NetService.send(peer, &"start", {"house": HouseGenerator.ref(house.house), "seats": seats, "rack": GameManager.van_tool_ids, "monsters": house.monsters.size(), "dropin": true, "order": String(GameManager.selected_order.id) if GameManager.selected_order != null else "", "order_mul": GameManager.order_mul, "night": String(GameManager.night.id) if GameManager.night != null else ""}, true)
 
 
 ## Host: a player left. Their mover drops what it holds and disappears.

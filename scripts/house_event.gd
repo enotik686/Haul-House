@@ -6,7 +6,8 @@ extends RefCounted
 ##        -> ACTIVE (something is in the way at `spot`) -> DONE, when a mover
 ##           holds E at the spot for fix_seconds or active_seconds run out.
 ##
-## Starts when `armed` (HouseEvents decides the order of the deck) and a
+## `forced` (a night that starts with it) skips the trigger. Starts when
+## `armed` (HouseEvents decides the order of the deck) and a
 ## trigger fits: a valuable delivery, a noise milestone or enough shift clock;
 ## never early, never near dawn, once per shift. Kinds override _choose_spot,
 ## _begin and _end (PowerGrid, DoorJam). Clients and replays only mirror the
@@ -65,7 +66,11 @@ func can_fix(m: MoverState) -> bool:
 			and absf(m.pos.x - spot.x) <= data.fix_radius and absf(m.pos.y - spot.y) < 40.0
 
 
+var forced: bool = false
+
 func triggered(elapsed: float, time_left: float, noise: float) -> bool:
+	if forced:
+		return true
 	if elapsed < data.min_time or time_left < data.min_time_left:
 		return false
 	return best_delivery >= data.trigger_value or noise >= data.trigger_noise \

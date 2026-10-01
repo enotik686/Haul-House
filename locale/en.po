@@ -1771,3 +1771,39 @@ msgstr "Cleared! Lifted together: %s and the crew"
 
 msgid "Завал на лестнице осыпался сам."
 msgstr "The heap on the stairs gave way by itself."
+
+msgid "Ночь: %s — %s"
+msgstr "Night: %s — %s"
+
+msgid "Гром! Пара секунд — шуми смело"
+msgstr "Thunder! A couple of seconds — make noise freely"
+
+msgid "Обычная ночь"
+msgstr "An ordinary night"
+
+msgid "Ничего особенного. Пока что."
+msgstr "Nothing special. For now."
+
+msgid "Гроза"
+msgstr "Thunderstorm"
+
+msgid "Гром заглушает всё: после раската пару секунд монстры ничего не слышат. Роняйте под гром!"
+msgstr "Thunder drowns everything: for a couple of seconds after a clap the monsters hear nothing. Drop things under the thunder!"
+
+msgid "Полнолуние"
+msgstr "Full moon"
+
+msgid "Монстры злее и быстрее, зато клиенты платят на четверть больше."
+msgstr "Monsters are angrier and faster, but clients pay a quarter more."
+
+msgid "Мёртвая тишина"
+msgstr "Dead silence"
+
+msgid "Шум держится долго. Оплата в полтора раза больше — если справитесь."
+msgstr "Noise lingers. Pay is one and a half times more — if you manage."
+
+msgid "Пробки выбиты с вечера"
+msgstr "Fuses blown since the evening"
+
+msgid "Света нет с самого начала: щиток ждёт вас."
+msgstr "No power from the start: the fuse box is waiting for you."
