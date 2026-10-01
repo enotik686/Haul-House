@@ -56,6 +56,9 @@
 [ext_resource type="Resource" path="res://resources/orders/grand.tres" id="o405"]
 [ext_resource type="Resource" path="res://resources/orders/no_wakes.tres" id="o406"]
 [ext_resource type="Resource" path="res://resources/orders/all.tres" id="o407"]
+[ext_resource type="Resource" path="res://resources/orders/museum.tres" id="o408"]
+[ext_resource type="Resource" path="res://resources/orders/lullaby.tres" id="o409"]
+[ext_resource type="Resource" path="res://resources/orders/legend.tres" id="o410"]
 [ext_resource type="Script" path="res://resources/classes/order_data.gd" id="ods"]
 [ext_resource type="Resource" path="res://resources/reviews/piano_broken.tres" id="r300"]
 [ext_resource type="Resource" path="res://resources/reviews/aquarium_broken.tres" id="r301"]
@@ -105,7 +108,7 @@ houses = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResourc
 tools = Array[ExtResource("3")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("11r")])
 cosmetics = Array[ExtResource("12")]([ExtResource("c100"), ExtResource("c101"), ExtResource("c102"), ExtResource("c103"), ExtResource("c104"), ExtResource("c105"), ExtResource("c106"), ExtResource("c107"), ExtResource("c108"), ExtResource("c109"), ExtResource("c110"), ExtResource("c111"), ExtResource("c112"), ExtResource("c113"), ExtResource("c114"), ExtResource("c115"), ExtResource("c116"), ExtResource("c117"), ExtResource("c118"), ExtResource("c119"), ExtResource("c120"), ExtResource("c121"), ExtResource("c122"), ExtResource("c123"), ExtResource("c124"), ExtResource("c125"), ExtResource("c126"), ExtResource("c127"), ExtResource("c150"), ExtResource("c151"), ExtResource("c152"), ExtResource("c153"), ExtResource("c200"), ExtResource("c201"), ExtResource("c202"), ExtResource("c203"), ExtResource("c204"), ExtResource("c205"), ExtResource("c206"), ExtResource("c207"), ExtResource("c208"), ExtResource("c209"), ExtResource("c210"), ExtResource("c211")])
 reviews = Array[ExtResource("rds")]([ExtResource("r300"), ExtResource("r301"), ExtResource("r302"), ExtResource("r303"), ExtResource("r304"), ExtResource("r305"), ExtResource("r306"), ExtResource("r307"), ExtResource("r308"), ExtResource("r309"), ExtResource("r310"), ExtResource("r311"), ExtResource("r312"), ExtResource("r313")])
-orders = Array[ExtResource("ods")]([ExtResource("o400"), ExtResource("o401"), ExtResource("o402"), ExtResource("o403"), ExtResource("o404"), ExtResource("o405"), ExtResource("o406"), ExtResource("o407")])
+orders = Array[ExtResource("ods")]([ExtResource("o400"), ExtResource("o401"), ExtResource("o402"), ExtResource("o403"), ExtResource("o404"), ExtResource("o405"), ExtResource("o406"), ExtResource("o407"), ExtResource("o408"), ExtResource("o409"), ExtResource("o410")])
 economy = ExtResource("18")
 nights = Array[ExtResource("nd")]([ExtResource("n1"), ExtResource("n2"), ExtResource("n3"), ExtResource("n4"), ExtResource("n5")])
 rarities = Array[ExtResource("ri")]([ExtResource("ra1"), ExtResource("ra2"), ExtResource("ra3"), ExtResource("ra4"), ExtResource("ra5"), ExtResource("ra6")])

@@ -11,3 +11,4 @@ style = &"cowboy"
 color = Color(0.55, 0.36, 0.2, 1)
 color2 = Color(0.3, 0.18, 0.1, 1)
 price = 260
+min_rank = 2

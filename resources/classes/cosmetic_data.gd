@@ -21,3 +21,5 @@ const SLOTS: Array[StringName] = [&"hat", &"glasses", &"top", &"bottom", &"look"
 @export var player_tint: bool = false
 ## 0 = everyone has it from the start.
 @export var price: int = 150
+## Crew rank (Journal.RANKS index) that opens the piece in the shop.
+@export var min_rank: int = 0

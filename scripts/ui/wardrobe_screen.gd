@@ -196,7 +196,8 @@ func _card(c: CosmeticData, worn: bool) -> Button:
 	b.add_theme_stylebox_override(&"pressed", worn_sb)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var price: String = tr("Надето") if worn else tr("Есть") if owned else "$%d" % c.price
+	var locked: bool = _company.rank_locked(c)
+	var price: String = tr("Надето") if worn else tr("Есть") if owned else (tr("🔒 звание: %s") % tr(Journal.RANKS[c.min_rank]) if locked else "$%d" % c.price)
 	b.text = tr(c.display_name) + "\n" + price
 	for k: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_disabled_color"]:
 		b.add_theme_color_override(k, UiTheme.BUTTER if worn else UiTheme.CREAM)
@@ -214,10 +215,10 @@ func _card(c: CosmeticData, worn: bool) -> Button:
 	dot.position = Vector2(20, 18)
 	dot.size = Vector2(16, 16)
 	sw.add_child(dot)
-	var affordable: bool = owned or _company.save.money >= c.price
+	var affordable: bool = owned or (_company.save.money >= c.price and not locked)
 	if not affordable:
 		b.modulate = Color(1, 1, 1, 0.55)
-		b.tooltip_text = tr("Не хватает денег")
+		b.tooltip_text = tr("Откроется со званием «%s»") % tr(Journal.RANKS[c.min_rank]) if locked else tr("Не хватает денег")
 	# Hover = try it on in the mirror.
 	b.mouse_entered.connect(func() -> void:
 		var trial: Dictionary[StringName, StringName] = _wearing().duplicate()

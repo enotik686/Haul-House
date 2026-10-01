@@ -11,3 +11,4 @@ style = &"suit"
 color = Color(0.15, 0.15, 0.2, 1)
 color2 = Color(0.9, 0.9, 0.95, 1)
 price = 380
+min_rank = 4

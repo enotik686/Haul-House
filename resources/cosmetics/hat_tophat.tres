@@ -11,3 +11,4 @@ style = &"tophat"
 color = Color(0.1, 0.1, 0.12, 1)
 color2 = Color(0.7, 0.15, 0.2, 1)
 price = 340
+min_rank = 3

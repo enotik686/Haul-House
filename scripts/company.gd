@@ -175,6 +175,8 @@ func buy_or_wear(c: CosmeticData, second: bool = false) -> bool:
 	if c == null:
 		return false
 	if not owns_cosmetic(c.id):
+		if rank_locked(c):
+			return false
 		if save.money < c.price:
 			return false
 		save.money -= c.price
@@ -237,3 +239,8 @@ func _record_challenges(r: ShiftResult) -> void:
 			r.challenge_reward += int(c[3])
 			save.money += int(c[3])
 			save.xp += Journal.XP_PER_CHALLENGE
+
+
+## The piece needs a higher crew rank before it can be bought.
+func rank_locked(c: CosmeticData) -> bool:
+	return c != null and not owns_cosmetic(c.id) and Journal.rank_of(save.xp) < c.min_rank

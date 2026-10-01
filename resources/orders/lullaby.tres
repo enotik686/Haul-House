@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="OrderData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/order_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lullaby"
+text = "Спит младенец: шум ни разу не выше 45."
+condition = &"quiet"
+threshold = 45.0
+bonus = 300
+min_rank = 3

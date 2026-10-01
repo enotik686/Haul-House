@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="OrderData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/order_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"museum"
+text = "Музейщики: всё доставленное не хуже 95%."
+condition = &"no_broken"
+threshold = 95.0
+bonus = 320
+min_rank = 2

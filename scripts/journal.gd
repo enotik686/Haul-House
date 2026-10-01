@@ -75,3 +75,17 @@ static func week_challenges(week: int) -> PackedStringArray:
 		ids[i] = ids[j]
 		ids[j] = t
 	return PackedStringArray(ids.slice(0, CHALLENGES_PER_WEEK))
+
+
+## What reaching `rank` opens (Russian display names): shop pieces and orders.
+static func unlocks_at(rank: int, catalog: Catalog) -> PackedStringArray:
+	var out := PackedStringArray()
+	if catalog == null:
+		return out
+	for c: CosmeticData in catalog.cosmetics:
+		if c.min_rank == rank:
+			out.append(c.display_name)
+	for o: OrderData in catalog.orders:
+		if o.min_rank == rank:
+			out.append(o.text)
+	return out

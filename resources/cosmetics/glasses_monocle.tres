@@ -11,3 +11,4 @@ style = &"monocle"
 color = Color(0.85, 0.7, 0.3, 1)
 color2 = Color(0.8, 0.9, 1, 1)
 price = 260
+min_rank = 3

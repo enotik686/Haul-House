@@ -15,3 +15,6 @@ extends Resource
 @export var bonus: int = 100
 ## Company rating tier (EconomyData.rating_steps) this client wants first.
 @export var min_tier: int = 0
+## Crew rank (Journal.RANKS index) the order needs: veterans get harder,
+## better-paid jobs.
+@export var min_rank: int = 0

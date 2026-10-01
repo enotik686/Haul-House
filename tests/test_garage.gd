@@ -93,3 +93,25 @@ func test_rarity_pick_prefers_missing_ones() -> void:
 	GameManager.balance.rarity_chance = keep_chance
 	SaveManager.data.collection = saved
 	SaveManager.data.week = week
+
+
+## Ranks open shop pieces and harder, better-paid orders.
+func test_ranks_open_pieces_and_orders() -> void:
+	var catalog: Catalog = load("res://resources/catalog.tres")
+	var save := SaveData.new()
+	save.money = 5000
+	var c := Company.new(save, catalog)
+	var suit: CosmeticData = catalog.cosmetic_by_id(&"top_suit")
+	assert_true(suit.min_rank > 0, "the suit needs a rank")
+	assert_true(c.rank_locked(suit))
+	assert_true(not c.buy_or_wear(suit), "a trainee cannot buy it")
+	save.xp = Journal.RANK_XP[suit.min_rank]
+	assert_true(not c.rank_locked(suit))
+	assert_true(c.buy_or_wear(suit), "now it is for sale")
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var low: Array[OrderData] = Orders.for_house(catalog.orders, house, 99, 0)
+	var high: Array[OrderData] = Orders.for_house(catalog.orders, house, 99, 4)
+	assert_true(high.size() > low.size(), "more orders for veterans")
+	for o: OrderData in low:
+		assert_eq(o.min_rank, 0)
+	assert_true(Journal.unlocks_at(4, catalog).size() > 0, "the top rank opens something")

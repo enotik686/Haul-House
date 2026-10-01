@@ -11,3 +11,4 @@ style = &"ski"
 color = Color(0.95, 0.4, 0.2, 1)
 color2 = Color(0.95, 0.75, 0.25, 1)
 price = 220
+min_rank = 1

@@ -494,7 +494,7 @@ func _do(ok: bool) -> void:
 func _job_board(save: SaveData) -> void:
 	var house: HouseData = GameManager.selected_house
 	var seed: int = save.week * 100 + save.shift_in_week * 10 + absi(hash(house.id)) % 10
-	var offers: Array[OrderData] = Orders.board(GameManager.catalog.orders, house, seed, 3, _company.rating_tier())
+	var offers: Array[OrderData] = Orders.board(GameManager.catalog.orders, house, seed, 3, _company.rating_tier(), Journal.rank_of(save.xp))
 	if not _is_guest():
 		GameManager.order_mul = _company.order_bonus_mul()
 	# The company rating: better reviews, better clients and bigger bonuses.
@@ -616,6 +616,14 @@ func _journal_card(save: SaveData) -> void:
 	if next > 0:
 		head += "  ·  " + tr("до следующего %d") % next
 	_col.add_child(_label(head, 15, COL_LAMP, false))
+	if rank + 1 < Journal.RANKS.size():
+		var opens := PackedStringArray()
+		for u: String in Journal.unlocks_at(rank + 1, GameManager.catalog):
+			opens.append(tr(u))
+		if not opens.is_empty():
+			var nl := _label(tr("Звание «%s» откроет: %s") % [tr(Journal.RANKS[rank + 1]), ", ".join(opens)], 13, COL_MUTE, false)
+			nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_col.add_child(nl)
 	var earned: int = 0
 	var medal_row := HFlowContainer.new()
 	for id: String in Journal.MEDALS:

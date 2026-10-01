@@ -11,3 +11,4 @@ style = &"poodle"
 color = Color(1, 0.55, 0.62, 1)
 color2 = Color(0.98, 0.98, 0.98, 1)
 price = 240
+min_rank = 1

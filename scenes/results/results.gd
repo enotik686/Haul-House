@@ -59,6 +59,14 @@ func _build(r: ShiftResult) -> void:
 	if r.rank_after > r.rank_before:
 		jl += "  ·  " + tr("Новое звание: %s!") % tr(Journal.RANKS[r.rank_after])
 	_add(_label(jl, 15, COL_OK if r.rank_after > r.rank_before else COL_INK))
+	for rk: int in range(r.rank_before + 1, r.rank_after + 1):
+		var opened := PackedStringArray()
+		for u: String in Journal.unlocks_at(rk, GameManager.catalog):
+			opened.append(tr(u))
+		if not opened.is_empty():
+			var ol := _label(tr("Открыто: %s") % ", ".join(opened), 14, COL_OK)
+			ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_add(ol)
 	for cid: String in r.challenges_finished:
 		var ch: Array = Journal.CHALLENGES[cid]
 		_add(_label(tr("Задание недели выполнено: %s  +$%d") % [tr(ch[0]) % int(ch[2]), int(ch[3])], 15, COL_OK))

@@ -11,3 +11,4 @@ style = &"bowling"
 color = Color(0.24, 0.78, 0.75, 1)
 color2 = Color(0.96, 0.95, 0.88, 1)
 price = 260
+min_rank = 2
