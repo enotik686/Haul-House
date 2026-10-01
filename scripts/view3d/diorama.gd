@@ -1103,12 +1103,6 @@ static func model_box(root: Node3D) -> AABB:
 ## middle while it is on the stairs (they stand along the back wall, so a
 ## climber moves back onto them instead of floating in front).
 func walk_z(feet: Vector2, lane: int, depth: float = 0.0, on_stairs: int = -1) -> float:
-	# In the yard, walk along the camera-facing side of the van. The vehicle
-	# fills the normal walking depth and otherwise hides movers up to the head.
-	if lane == 0 and absf(feet.y - layout.floor_y[0]) < 50.0:
-		var van_distance: float = absf(feet.x - layout.van_x())
-		if van_distance < 300.0:
-			return View3D.depth_z(lane, depth) + 1.0 * (1.0 - smoothstep(150.0, 300.0, van_distance))
 	for st: StairData in layout.stairs:
 		if st.lane != lane:
 			continue
