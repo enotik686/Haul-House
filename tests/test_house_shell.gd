@@ -80,3 +80,23 @@ func test_a_monster_climbs_to_a_sound_on_the_stairs() -> void:
 		last = ms.body.face
 	assert_true(ms.body.on_stairs, "up on the flight")
 	assert_true(flips < 5, "no dithering: %d turns" % flips)
+
+
+## Movers are solid: two walking into each other stop a body apart (or step
+## round each other in depth), they do not overlap.
+func test_movers_do_not_walk_through_each_other() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var s := WalkSurfaces.new()
+	s.add_floor(Vector2(-500, 0), Vector2(500, 0))
+	var sim := CarrySim.new(GameManager.balance, s)
+	var a: MoverState = sim.add_mover(Vector2(-100, 0))
+	var b: MoverState = sim.add_mover(Vector2(100, 0))
+	a.grounded = true
+	b.grounded = true
+	a.move = 1.0
+	b.move = -1.0
+	var closest: float = INF
+	for i: int in 120:
+		sim.step(DT)
+		closest = minf(closest, Vector2(b.pos.x - a.pos.x, (b.depth - a.depth) * CarrySim.DEPTH_PX).length())
+	assert_true(closest > GameManager.balance.body_radius * 1.6, "kept apart: %.1f px" % closest)

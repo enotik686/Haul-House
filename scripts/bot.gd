@@ -209,6 +209,14 @@ func _walk_to(target: Vector2, target_stairs: bool, target_lane: int = 0) -> voi
 	# Otherwise walk on the walking line (clear of furniture).
 	if step["depth"] == 0 and not body.on_stairs and not body.climb:
 		body.back = body.depth > 0.05
+	# Somebody in the way on the walking line (bodies are solid): step round
+	# them, in front (S) or behind (W) whichever side is freer.
+	var in_way: MoverState = _body_ahead()
+	if in_way != null and step["depth"] == 0 and not body.on_stairs:
+		# They stand back in the room: pass in front of them; else go behind.
+		var pass_front: bool = in_way.depth >= 0.15 or body.depth <= in_way.depth
+		body.back = pass_front
+		body.climb = not pass_front and sim.surfaces.stairs_foot_near(body.pos, 40.0, body.lane) == null
 	if step["dir"] == 0 and step["depth"] == 0 and absf(target.x - body.pos.x) > 1.0:
 		# Same segment but inside the arrive margin: creep the last pixels.
 		body.move = signf(target.x - body.pos.x) * 0.5
@@ -333,3 +341,20 @@ func _say(text: String, time: float) -> void:
 		events.append({"type": &"say", "text": text})
 	bubble = text
 	bubble_time = time
+
+
+## A mover standing right ahead of Bob on his walking line (-> step round it).
+func _body_ahead() -> MoverState:
+	if body.move == 0.0:
+		return null
+	var r: float = sim.balance.body_radius
+	for m: MoverState in sim.movers:
+		if m == body or not m.present or m.down or m.hidden or m.lane != body.lane or m.on_stairs:
+			continue
+		if body.item != null and m.item == body.item:
+			continue
+		var dx: float = (m.pos.x - body.pos.x) * signf(body.move)
+		if dx > 0.0 and dx < r * 2.6 and absf(m.pos.y - body.pos.y) < 30.0 \
+				and absf(m.depth - body.depth) * CarrySim.DEPTH_PX < r * 2.0:
+			return m
+	return null

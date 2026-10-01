@@ -104,6 +104,7 @@ func step(dt: float) -> void:
 			# steps and jumps.
 			_remote_jump_noise(m)
 			_step_noise(m, dt)
+	_separate_bodies()
 	_step_health(dt)
 	for it: ItemState in items:
 		if it.delivered:
@@ -438,6 +439,65 @@ func _step_hidden(m: MoverState, pressed: bool) -> void:
 			leave_hide(m)
 		else:
 			events.append({"type": &"hide_request", "mover": m.id, "spot": -1})
+
+
+# --- bodies ------------------------------------------------------------------
+
+## Px per MoverState.depth unit (a depth step measured like a step along x).
+const DEPTH_PX: float = HouseLayout.DEPTH_UNIT_M / HouseLayout.M_PER_PX
+
+
+## Movers are solid to each other: two bodies closer than 2 x body_radius on
+## the floor plane (x and depth) are pushed apart, half each (all of it onto
+## the one this machine moves when the other is remote). Walls and furniture
+## still win: a push into them is undone.
+func _separate_bodies() -> void:
+	var r: float = balance.body_radius
+	if r <= 0.0:
+		return
+	for i: int in movers.size():
+		var a: MoverState = movers[i]
+		if not _solid(a):
+			continue
+		for j: int in range(i + 1, movers.size()):
+			var b: MoverState = movers[j]
+			if not _solid(b) or a.lane != b.lane or absf(a.pos.y - b.pos.y) > 30.0:
+				continue
+			if a.item != null and a.item == b.item:
+				continue
+			var d := Vector2(b.pos.x - a.pos.x, (b.depth - a.depth) * DEPTH_PX)
+			var dist: float = d.length()
+			if dist >= 2.0 * r:
+				continue
+			if dist < 0.01:
+				d = Vector2(1.0 if a.id < b.id else -1.0, 0.0)
+				dist = 1.0
+			# Head-on (same depth): step aside in depth, so one walks round the
+			# other instead of the two pushing like walls (Bob going for the far end).
+			if absf(d.y) < r * 0.5:
+				d.y = (r * 0.6 if a.depth <= b.depth and a.id < b.id else -r * 0.6) if absf(d.y) < 0.01 else signf(d.y) * r * 0.6
+				dist = d.length()
+			var push: Vector2 = d / dist * (2.0 * r - dist)
+			var share_a: float = 0.5 if a.simulated and b.simulated else (1.0 if a.simulated else 0.0)
+			var share_b: float = 1.0 - share_a if a.simulated or b.simulated else 0.0
+			_nudge(a, -push * share_a)
+			_nudge(b, push * share_b)
+
+
+func _solid(m: MoverState) -> bool:
+	return m.present and not m.down and not m.hidden and m.dragged_by < 0 and not m.on_stairs \
+			and m.depth <= balance.depth_free_max + 0.01
+
+
+func _nudge(m: MoverState, by: Vector2) -> void:
+	if by == Vector2.ZERO or not m.simulated:
+		return
+	var x: float = surfaces.clamp_x(m.pos.x, m.pos.x + by.x, m.pos.y, balance.body_margin, m.lane)
+	if not surfaces.blocked(x, m.depth, m.pos.y, m.lane) or surfaces.blocked(m.pos.x, m.depth, m.pos.y, m.lane):
+		m.pos.x = x
+	var depth: float = clampf(m.depth + by.y / DEPTH_PX, balance.depth_min, balance.depth_free_max)
+	if not surfaces.blocked(m.pos.x, depth, m.pos.y, m.lane):
+		m.depth = depth
 
 
 # --- health, down and dragging (owner request 2026-09-30) -------------------

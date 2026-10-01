@@ -162,6 +162,10 @@ extends Resource
 @export var snap_down: float = 14.0
 ## Distance from a wall to a body's feet point.
 @export var body_margin: float = 10.0
+## Movers do not walk through each other: bodies this wide (radius, px) push
+## apart on the floor (not on stairs or deep in a doorway, not carriers of the
+## same thing, not a body being carried).
+@export var body_radius: float = 20.0
 ## Accel/decel never drop below this share when carrying heavy things.
 @export var accel_min_factor: float = 0.5
 ## Jump height with an item never drops below this share.

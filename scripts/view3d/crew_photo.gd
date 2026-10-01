@@ -89,10 +89,15 @@ func _stage() -> void:
 		world.add_child(fig)
 		var m := MoverState.new()
 		m.face = 1 if i < n * 0.5 else -1
+		# Character3D places itself from its mover every frame: put the mover
+		# where the figure should stand (in a row), not only the node.
+		var fx: float = (i - (n - 1) * 0.5) * 0.75
+		m.pos = Vector2(fx / View3D.S, 0.0)
+		fig.nudge_z = 0.2 - View3D.lane_z(0)
 		fig.setup(m, c["color"], "")
 		fig.set_outfit(c["outfit"])
 		fig.forced_anim = &"emote-no" if c.get("bob", false) else (&"emote-yes" if i % 2 == 0 else &"idle")
-		fig.position = Vector3((i - (n - 1) * 0.5) * 0.75, 0.0, 0.2)
+		fig.position = Vector3(fx, 0.0, 0.2)
 		fig.scale = Vector3.ONE * 1.1
 		var label := Label3D.new()
 		label.text = c["name"]
