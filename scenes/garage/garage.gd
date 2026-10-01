@@ -493,8 +493,8 @@ func _do(ok: bool) -> void:
 ## week and shift), take one for its bonus or none. Online only the host picks.
 func _job_board(save: SaveData) -> void:
 	var house: HouseData = GameManager.selected_house
-	var seed: int = save.week * 100 + save.shift_in_week * 10 + absi(hash(house.id)) % 10
-	var offers: Array[OrderData] = Orders.board(GameManager.catalog.orders, house, seed, 3, _company.rating_tier(), Journal.rank_of(save.xp))
+	var board_seed: int = save.week * 100 + save.shift_in_week * 10 + absi(hash(house.id)) % 10
+	var offers: Array[OrderData] = Orders.board(GameManager.catalog.orders, house, board_seed, 3, _company.rating_tier(), Journal.rank_of(save.xp))
 	if not _is_guest():
 		GameManager.order_mul = _company.order_bonus_mul()
 	# The company rating: better reviews, better clients and bigger bonuses.
@@ -796,21 +796,21 @@ func _build_world() -> void:
 		lamp.shadow_enabled = i % 2 == 0 and SettingsManager.quality != "low"
 		lamp.position = Vector3(lx, HEIGHT_M - 0.7, -0.9)
 		add_child(lamp)
-	_build_props(w)
+	_build_props()
 	for z: Dictionary in GarageLayout.ZONES:
-		var sign := Label3D.new()
-		sign.text = tr(z["title"])
-		sign.font = UiTheme.font(900)
-		sign.font_size = 64
-		sign.pixel_size = 0.0028
-		sign.outline_size = 16
-		sign.position = Vector3(View3D.m(float(z["x"])), 2.55 if z["id"] != &"van" else 2.35, BACK_Z + 0.2)
-		add_child(sign)
-		_signs[z["id"]] = sign
+		var plate := Label3D.new()
+		plate.text = tr(z["title"])
+		plate.font = UiTheme.font(900)
+		plate.font_size = 64
+		plate.pixel_size = 0.0028
+		plate.outline_size = 16
+		plate.position = Vector3(View3D.m(float(z["x"])), 2.55 if z["id"] != &"van" else 2.35, BACK_Z + 0.2)
+		add_child(plate)
+		_signs[z["id"]] = plate
 
 
 ## The fixed furniture of every zone.
-func _build_props(w: float) -> void:
+func _build_props() -> void:
 	var zx := func(id: StringName) -> float: return View3D.m(float(GarageLayout.zone(id)["x"]))
 	var wood := View3D.mat(Color("8a5a3c"), 0.7)
 	var dark := View3D.mat(Color("2a2f45"), 0.6)
@@ -915,7 +915,7 @@ func _build_dynamic(save: SaveData) -> void:
 		medal.mesh = cyl
 		medal.material_override = View3D.glow(View3D.LOOT, 0.8) if got else View3D.mat(Color(0.3, 0.32, 0.4), 0.8)
 		medal.rotation_degrees.x = 90.0
-		medal.position = Vector3(tx - 0.72 + (k % 5) * 0.36, 0.72 + (k / 5) * 0.55, BACK_Z + 0.2)
+		medal.position = Vector3(tx - 0.72 + (k % 5) * 0.36, 0.72 + floorf(k / 5.0) * 0.55, BACK_Z + 0.2)
 		_dyn.add_child(medal)
 		k += 1
 	# Rarities on the top shelf: the ones brought home, a "?" for the rest.
@@ -940,7 +940,7 @@ func _build_dynamic(save: SaveData) -> void:
 			var loaded: bool = c < _company.loaded_count(t.id)
 			var col: Color = View3D.PASTELS[i % View3D.PASTELS.size()]
 			var px: float = wx - 0.75 + (i % 8) * 0.2
-			var py: float = 1.85 - (i / 8) * 0.35
+			var py: float = 1.85 - floorf(i / 8.0) * 0.35
 			View3D.box(_dyn, Vector3(px - 0.05, py - 0.14, BACK_Z + 0.03), Vector3(px + 0.05, py + 0.1, BACK_Z + 0.08),
 					View3D.mat(col if not loaded else col.lightened(0.3), 0.6))
 			i += 1
@@ -950,7 +950,7 @@ func _build_dynamic(save: SaveData) -> void:
 	var px2: float = zx.call(&"phone")
 	for r: int in mini(4, save.reviews.size()):
 		var stars: int = int((save.reviews[r] as Dictionary).get("stars", 3))
-		var at := Vector3(px2 - 0.45 + (r % 2) * 0.9, 1.9 - (r / 2) * 0.5, BACK_Z + 0.03)
+		var at := Vector3(px2 - 0.45 + (r % 2) * 0.9, 1.9 - floorf(r / 2.0) * 0.5, BACK_Z + 0.03)
 		View3D.box(_dyn, at - Vector3(0.22, 0.14, 0.0), at + Vector3(0.22, 0.14, 0.01), View3D.mat(UiTheme.CREAM, 0.95))
 		_text3d("★".repeat(stars), at + Vector3(0, 0, 0.012), 0.0022, 0.5, Color("d24a3c"))
 

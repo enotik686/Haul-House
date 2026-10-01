@@ -1939,3 +1939,147 @@ msgstr "Deal with %d house troubles"
 
 msgid "Вывезите дом целиком %d раз"
 msgstr "Clear a whole house %d time"
+
+msgid "Верстак"
+msgstr "Workbench"
+
+msgid "Доска заказов"
+msgstr "Job board"
+
+msgid "Зеркало"
+msgstr "Mirror"
+
+msgid "Коллекционер"
+msgstr "Collector"
+
+msgid "Привезти редкость на полку трофеев"
+msgstr "Bring a rarity home for the trophy shelf"
+
+msgid "Подсадить"
+msgstr "Boost"
+
+msgid "Полка трофеев"
+msgstr "Trophy shelf"
+
+msgid "Телефон"
+msgstr "Phone"
+
+msgid "в меню"
+msgstr "to the menu"
+
+msgid "дом, ночь и заказ"
+msgstr "house, night and order"
+
+msgid "журнал и коллекция"
+msgstr "journal and collection"
+
+msgid "на смену"
+msgstr "off to work"
+
+msgid "отзывы и бригада"
+msgstr "reviews and crew"
+
+msgid "переодеться"
+msgstr "change clothes"
+
+msgid "снаряжение"
+msgstr "gear"
+
+msgid "🤲 Подсажу!"
+msgstr "🤲 Up you go!"
+
+msgid "В доме: %s"
+msgstr "In the house: %s"
+
+msgid "%s → %s: %s"
+msgstr "%s → %s: %s"
+
+msgid "E — %s: %s"
+msgstr "E — %s: %s"
+
+msgid "Z — передать: %s"
+msgstr "Z — hand over: %s"
+
+msgid "В доме есть редкость для полки: %s"
+msgstr "There is a rarity for the shelf in this house: %s"
+
+msgid "Держи!"
+msgstr "Here!"
+
+msgid "Дом и заказ выбирает хост бригады."
+msgstr "The crew's host picks the house and the order."
+
+msgid "Едем: %s"
+msgstr "Heading to: %s"
+
+msgid "Звание «%s» откроет: %s"
+msgstr "Rank \"%s\" opens: %s"
+
+msgid "Коллекция редкостей: %d из %d"
+msgstr "Rarities collected: %d of %d"
+
+msgid "Лампа с бахромой"
+msgstr "Fringed lamp"
+
+msgid "Ламповое радио «Заря»"
+msgstr "\"Dawn\" valve radio"
+
+msgid "Легендарный заказ: дом целиком, до последней ложки."
+msgstr "Legendary job: the whole house, down to the last spoon."
+
+msgid "Миксер прабабушки"
+msgstr "Great-grandma's mixer"
+
+msgid "Музейщики: всё доставленное не хуже 95%."
+msgstr "Museum folk: everything delivered at 95% or better."
+
+msgid "Новая редкость на полке: %s"
+msgstr "New rarity on the shelf: %s"
+
+msgid "Одноглазый плюшевый мишка"
+msgstr "One-eyed teddy bear"
+
+msgid "Откроется со званием «%s»"
+msgstr "Opens at the rank \"%s\""
+
+msgid "Открыто: %s"
+msgstr "Unlocked: %s"
+
+msgid "Подойди к стене (W) — там дела гаража"
+msgstr "Walk up to the wall (W): that's where the garage business is"
+
+msgid "Пусто"
+msgstr "Empty"
+
+msgid "Редкость! На полку в гараже — неси бережно"
+msgstr "A rarity! For the garage shelf: carry it gently"
+
+msgid "Спасибо!"
+msgstr "Thanks!"
+
+msgid "Спит младенец: шум ни разу не выше 45."
+msgstr "Baby asleep: noise never above 45."
+
+msgid "Телевизор «Рекорд»"
+msgstr "\"Record\" TV set"
+
+msgid "Телефон молчит: отзывов пока нет."
+msgstr "The phone is silent: no reviews yet."
+
+msgid "Тостер, который помнит"
+msgstr "The toaster that remembers"
+
+msgid "Уйти из гаража?"
+msgstr "Leave the garage?"
+
+msgid "Хоп!"
+msgstr "Hup!"
+
+msgid "ещё не находили"
+msgstr "not found yet"
+
+msgid "🔒 звание: %s"
+msgstr "🔒 rank: %s"
+
+msgid "🤲 Подсадка!"
+msgstr "🤲 Boost!"
