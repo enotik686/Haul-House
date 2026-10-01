@@ -46,3 +46,13 @@ static func compute_stars(earned: int, maximum: int, thresholds: PackedFloat32Ar
 		if share >= threshold - 0.00001:
 			result += 1
 	return result
+## The journal: feats (Journal.MEDALS ids) earned this shift, monsters met
+## (woke during it) and those that caught one of our movers.
+@export var feats: PackedStringArray = PackedStringArray()
+@export var monsters_met: PackedStringArray = PackedStringArray()
+@export var caught_by: PackedStringArray = PackedStringArray()
+## Crew experience this shift and the rank before / after (Company sets them).
+@export var xp_gained: int = 0
+@export var rank_before: int = 0
+@export var rank_after: int = 0
+@export var new_medals: PackedStringArray = PackedStringArray()

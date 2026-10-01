@@ -1807,3 +1807,102 @@ msgstr "Fuses blown since the evening"
 
 msgid "Света нет с самого начала: щиток ждёт вас."
 msgstr "No power from the start: the fuse box is waiting for you."
+
+msgid "Журнал бригады"
+msgstr "Crew journal"
+
+msgid "Звание: %s  ·  опыт %d"
+msgstr "Rank: %s  ·  xp %d"
+
+msgid "до следующего %d"
+msgstr "%d to the next"
+
+msgid "Медали: %d из %d (наведите — как получить)"
+msgstr "Medals: %d of %d (hover to see how)"
+
+msgid "Бестиарий"
+msgstr "Bestiary"
+
+msgid "ещё не встречали"
+msgstr "not met yet"
+
+msgid "встреч %d, поймал вас %d"
+msgstr "met %d, caught you %d"
+
+msgid "Опыт бригады +%d"
+msgstr "Crew xp +%d"
+
+msgid "Новое звание: %s!"
+msgstr "New rank: %s!"
+
+msgid "Медаль: %s"
+msgstr "Medal: %s"
+
+msgid "Стажёр"
+msgstr "Trainee"
+
+msgid "Грузчик"
+msgstr "Mover"
+
+msgid "Старший грузчик"
+msgstr "Senior mover"
+
+msgid "Бригадир"
+msgstr "Foreman"
+
+msgid "Мастер переездов"
+msgstr "Master mover"
+
+msgid "Легенда ночных переездов"
+msgstr "Legend of night moves"
+
+msgid "Тень в шкафу"
+msgstr "Shadow in the closet"
+
+msgid "Спрятаться, когда за тобой охотятся"
+msgstr "Hide while something hunts you"
+
+msgid "Своих не бросаем"
+msgstr "No one left behind"
+
+msgid "Дотащить товарища до фургона"
+msgstr "Drag a mate back to the van"
+
+msgid "Дать пять товарищу на смене"
+msgstr "High-five a mate during a shift"
+
+msgid "Ловкие руки"
+msgstr "Light fingers"
+
+msgid "Вынести шкатулку из логова"
+msgstr "Carry the jewel box out of the lair"
+
+msgid "Утро наступило"
+msgstr "Morning came"
+
+msgid "Пережить рывок перед рассветом"
+msgstr "Survive the rush before dawn"
+
+msgid "Раз-два, взяли!"
+msgstr "One, two, lift!"
+
+msgid "Разобрать завал вдвоём"
+msgstr "Clear a rubble pile together"
+
+msgid "Гром не помеха"
+msgstr "Thunder is no excuse"
+
+msgid "Заработать в грозу"
+msgstr "Earn money in a thunderstorm"
+
+msgid "Ни царапины"
+msgstr "Not a scratch"
+
+msgid "Смена без поимок, с выручкой"
+msgstr "A shift with earnings and no catches"
+
+msgid "Всё до нитки"
+msgstr "Down to the last thread"
+
+msgid "Вывезти из дома всё"
+msgstr "Clear the whole house"

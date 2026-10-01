@@ -54,6 +54,14 @@ func _build(r: ShiftResult) -> void:
 		var line: String = "%s — %s (%s)" % [tr(a["title"]), a["name"], tr(a["detail"]) % a["value"]]
 		_add(_label(line, 15, COL_LAMP))
 
+	# The crew journal: experience, a new rank, new medals.
+	var jl: String = tr("Опыт бригады +%d") % r.xp_gained
+	if r.rank_after > r.rank_before:
+		jl += "  ·  " + tr("Новое звание: %s!") % tr(Journal.RANKS[r.rank_after])
+	_add(_label(jl, 15, COL_OK if r.rank_after > r.rank_before else COL_INK))
+	for mid: String in r.new_medals:
+		_add(_label(tr("Медаль: %s") % tr(Journal.MEDALS[mid][0]), 15, COL_LAMP))
+
 	# Item list: damage is the story of the shift.
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 4)

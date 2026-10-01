@@ -49,6 +49,7 @@ func rent_due() -> int:
 ## kept, unlocked houses kept). Returns a report for the results screen:
 ## {week, shift, shifts_per_week, rent, week_earnings, settled, paid, next_week, new_best}.
 func record_shift(r: ShiftResult) -> Dictionary:
+	_record_journal(r)
 	save.money += r.money
 	save.money += r.order_bonus
 	# Random addresses keep no records (there are too many of them).
@@ -192,3 +193,21 @@ func cosmetics_for(slot: StringName) -> Array[CosmeticData]:
 		if c.kind == slot:
 			out.append(c)
 	return out
+
+
+## The crew journal: experience (and the rank it buys), medals, the bestiary.
+func _record_journal(r: ShiftResult) -> void:
+	r.rank_before = Journal.rank_of(save.xp)
+	r.xp_gained = Journal.xp_for(r.money, r.feats.size())
+	save.xp += r.xp_gained
+	r.rank_after = Journal.rank_of(save.xp)
+	for f: String in r.feats:
+		if not save.medals.has(f):
+			r.new_medals.append(f)
+		save.medals[f] = int(save.medals.get(f, 0)) + 1
+	for id: String in r.monsters_met:
+		var e: Dictionary = save.bestiary.get_or_add(id, {"seen": 0, "caught": 0})
+		e["seen"] = int(e.get("seen", 0)) + 1
+	for id: String in r.caught_by:
+		var e: Dictionary = save.bestiary.get_or_add(id, {"seen": 0, "caught": 0})
+		e["caught"] = int(e.get("caught", 0)) + 1

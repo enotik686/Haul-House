@@ -124,6 +124,8 @@ func _rebuild() -> void:
 		_col.add_child(_label(tr(GameManager.selected_house.rule_text), 13, COL_MUTE, false))
 	_col = UiTheme.card(left, tr("Заказ клиента"))
 	_job_board(save)
+	_col = UiTheme.card(left, tr("Журнал бригады"))
+	_journal_card(save)
 	_col = UiTheme.card(left, tr("Отзывы клиентов"))
 	_review_wall(save)
 	if save.reviews.is_empty():
@@ -354,3 +356,41 @@ func _daily_board(save: SaveData) -> void:
 ## A new random address from the default neighbourhood.
 func _random_house() -> HouseData:
 	return HouseGenerator.house(randi() % 1000000, load(HouseGenerator.DEFAULT_THEME) as ThemeData)
+
+
+## The crew journal: rank and experience, medals (earned or still to get) and
+## the bestiary (a monster's page opens once it woke on one of your shifts).
+func _journal_card(save: SaveData) -> void:
+	var rank: int = Journal.rank_of(save.xp)
+	var next: int = Journal.xp_to_next(save.xp)
+	var head: String = tr("Звание: %s  ·  опыт %d") % [tr(Journal.RANKS[rank]), save.xp]
+	if next > 0:
+		head += "  ·  " + tr("до следующего %d") % next
+	_col.add_child(_label(head, 15, COL_LAMP, false))
+	var earned: int = 0
+	var medal_row := HFlowContainer.new()
+	for id: String in Journal.MEDALS:
+		var got: bool = save.medals.has(id)
+		earned += int(got)
+		var l := _label(("🏅 " if got else "○ ") + tr(Journal.MEDALS[id][0]), 13, COL_INK if got else COL_MUTE, false)
+		l.tooltip_text = tr(Journal.MEDALS[id][1])
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		medal_row.add_child(l)
+	_col.add_child(_label(tr("Медали: %d из %d (наведите — как получить)") % [earned, Journal.MEDALS.size()], 13, COL_MUTE, false))
+	_col.add_child(medal_row)
+	_col.add_child(_label(tr("Бестиарий"), 13, COL_MUTE, false))
+	var seen_ids: Dictionary = {}
+	for h: HouseData in GameManager.catalog.houses:
+		for md: MonsterData in h.monsters_for(99):
+			if md == null or seen_ids.has(md.id):
+				continue
+			seen_ids[md.id] = true
+			var entry: Dictionary = save.bestiary.get(String(md.id), {})
+			var line: String
+			if entry.is_empty():
+				line = "???  " + tr("ещё не встречали")
+			else:
+				line = "%s — %s  (%s)" % [tr(md.display_name), tr(md.trick_text), tr("встреч %d, поймал вас %d") % [int(entry.get("seen", 0)), int(entry.get("caught", 0))]]
+			var bl := _label(line, 13, COL_INK if not entry.is_empty() else COL_MUTE, false)
+			bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_col.add_child(bl)

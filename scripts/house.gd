@@ -1199,6 +1199,8 @@ func dispatch(events: Array[Dictionary]) -> void:
 					if SettingsManager.camera_flashes:
 						_flash = 1.0
 				EventBus.mover_caught.emit(e["mover"], e["position"])
+				if local_players.has(cm):
+					_caught_by.append(String(monsters[clampi(e.get("monster", 0), 0, monsters.size() - 1)].data.id))
 				_mark_highlight(Replay.interest(&"caught"), e["mover"], tr("попался"), e["position"], cm.lane)
 				_sfx(&"catch", e["position"], Sfx.volume_for_noise(10.0), cm.lane)
 				EventBus.money_changed.emit(sim.money)
@@ -1377,6 +1379,7 @@ func _finish(won: bool, left_early: bool = false) -> void:
 			"integrity": it.integrity, "value": it.data.delivered_value(it.integrity) if it.delivered else 0,
 		})
 	r.stars = ShiftResult.compute_stars(r.money, r.max_money, GameManager.balance.star_thresholds)
+	_journal(r, won, left_early)
 	r.peak_noise = _peak_noise
 	# The same review on every machine: the seed comes from the shared result.
 	r.review = Reviews.pick(GameManager.catalog.reviews, r, r.money * 31 + r.delivered_count * 7 + r.stuns)
@@ -2240,3 +2243,40 @@ func _thunder(delta: float) -> void:
 	dispatch([e])
 	if net != null:
 		net.forward_event(e)
+
+
+## The journal (Journal, Company._record_journal): what this screen's movers
+## did, the monsters met and who caught them.
+var _caught_by: PackedStringArray = PackedStringArray()
+
+func _journal(r: ShiftResult, won: bool, left_early: bool) -> void:
+	for ms: MonsterSim in monsters:
+		if ms.wakes > 0 and not r.monsters_met.has(String(ms.data.id)):
+			r.monsters_met.append(String(ms.data.id))
+	r.caught_by = _caught_by
+	var feats := PackedStringArray()
+	var add := func(id: String) -> void:
+		if not feats.has(id):
+			feats.append(id)
+	for m: MoverState in local_players:
+		if m.hides_used > 0 and m.times_hunted > 0:
+			add.call("hid")
+		if m.rescues > 0:
+			add.call("rescue")
+	if int(_playtest.get("high_fives", 0)) > 0:
+		add.call("high_five")
+	for it: ItemState in sim.items:
+		if it.delivered and not it.decoy and house.treasure != null and it.data == house.treasure:
+			add.call("treasure")
+	if rush == 2 and not _crew_out():
+		add.call("rush")
+	for d: Variant in _playtest.get("events_done", []):
+		if (d as Dictionary).get("id", "") == "stair_rubble" and (d as Dictionary).get("fixed", false):
+			add.call("rubble")
+	if night != null and night.thunder and r.money > 0:
+		add.call("storm")
+	if r.stuns == 0 and r.money > 0:
+		add.call("spotless")
+	if won and not left_early:
+		add.call("full_house")
+	r.feats = feats

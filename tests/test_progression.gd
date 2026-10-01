@@ -135,3 +135,29 @@ func test_save_v3_gets_reviews() -> void:
 	assert_eq(s.save_version, SaveData.SAVE_VERSION)
 	assert_eq(s.reviews.size(), 0)
 	assert_eq(s.money, 50)
+
+
+## The crew journal: experience and rank, medals, the bestiary; old saves get it.
+func test_journal_rank_medals_and_bestiary() -> void:
+	var save := SaveData.new()
+	var company := Company.new(save, load("res://resources/catalog.tres") as Catalog)
+	var r := ShiftResult.new()
+	r.money = 3000
+	r.feats = PackedStringArray(["hid", "rescue"])
+	r.monsters_met = PackedStringArray(["shadow"])
+	r.caught_by = PackedStringArray(["shadow"])
+	company.record_shift(r)
+	assert_eq(save.xp, 300 + 2 * Journal.XP_PER_MEDAL)
+	assert_eq(r.rank_after, 1, "a rank up")
+	assert_eq(r.new_medals.size(), 2)
+	assert_eq(int(save.bestiary["shadow"]["seen"]), 1)
+	assert_eq(int(save.bestiary["shadow"]["caught"]), 1)
+	var r2 := ShiftResult.new()
+	r2.feats = PackedStringArray(["hid"])
+	company.record_shift(r2)
+	assert_eq(r2.new_medals.size(), 0, "an old medal is not new")
+	var back: SaveData = SaveData.from_dict(save.to_dict())
+	assert_eq(back.xp, save.xp, "saved and loaded")
+	assert_eq(int(back.medals["hid"]), 2)
+	var old: SaveData = SaveData.from_dict({"save_version": 4, "money": 5})
+	assert_eq(old.xp, 0, "a v4 save migrates")
