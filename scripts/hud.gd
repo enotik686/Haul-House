@@ -29,6 +29,7 @@ var _monster_active: bool = false
 var _threshold: int = 100
 var _chips: GridContainer
 var _status: Label
+var _controls: VBoxContainer
 var _pace: Label
 var _gear: Label
 var _toasts: VBoxContainer
@@ -173,14 +174,14 @@ func toast(text: String, color: Color = COL_INK) -> void:
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.025, 0.035, 0.085, 0.92)
+	style.bg_color = Color(0.025, 0.035, 0.085, 0.8)
 	style.border_color = color.darkened(0.35)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(8)
-	style.set_content_margin_all(7)
+	style.set_content_margin_all(5)
 	panel.add_theme_stylebox_override(&"panel", style)
-	var l := _label(text, 15, color)
-	l.custom_minimum_size.x = 480
+	var l := _label(text, 13, color)
+	l.custom_minimum_size.x = 360
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel.add_child(l)
@@ -311,7 +312,7 @@ func _build() -> void:
 	col.add_child(top)
 
 	# Money + item chips
-	var money_box := _panel(top, 205)
+	var money_box := _panel(top, 165)
 	var money_col := VBoxContainer.new()
 	money_box.add_child(money_col)
 	var row := HBoxContainer.new()
@@ -321,7 +322,7 @@ func _build() -> void:
 	_money_max.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_money_max.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(_money_max)
-	_money = _label("$0", 24, COL_LAMP)
+	_money = _label("$0", 20, COL_LAMP)
 	money_col.add_child(_money)
 	_chips = GridContainer.new()
 	_chips.columns = 10
@@ -330,7 +331,7 @@ func _build() -> void:
 	money_col.add_child(_chips)
 	_gear = _label("", 12, COL_MUTE)
 	_gear.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_gear.custom_minimum_size.x = 180
+	_gear.custom_minimum_size.x = 145
 	money_col.add_child(_gear)
 
 	# Dawn
@@ -338,7 +339,7 @@ func _build() -> void:
 	spacer_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(spacer_l)
-	var dawn_box := _panel(top, 170)
+	var dawn_box := _panel(top, 120)
 	var dawn_col := VBoxContainer.new()
 	dawn_box.add_child(dawn_col)
 	_dawn = _bar(1.0, Color(0.94, 0.64, 0.37))
@@ -346,7 +347,7 @@ func _build() -> void:
 	var dawn_label := _label(tr("ДО РАССВЕТА"), 11, COL_MUTE)
 	dawn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dawn_col.add_child(dawn_label)
-	_time = _label("0:00", 23, COL_INK)
+	_time = _label("0:00", 20, COL_INK)
 	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dawn_col.add_child(_time)
 	var spacer_r := Control.new()
@@ -355,7 +356,7 @@ func _build() -> void:
 	top.add_child(spacer_r)
 
 	# Noise
-	var noise_box := _panel(top, 216)
+	var noise_box := _panel(top, 170)
 	var noise_col := VBoxContainer.new()
 	noise_box.add_child(noise_col)
 	var nrow := HBoxContainer.new()
@@ -366,7 +367,7 @@ func _build() -> void:
 	_noise_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	nrow.add_child(_noise_state)
 	_noise = VuMeter.new()
-	_noise.custom_minimum_size = Vector2(180, 62)
+	_noise.custom_minimum_size = Vector2(150, 48)
 	noise_col.add_child(_noise)
 	_monster_state = _label(tr("порог 100"), 11, COL_MUTE)
 	noise_col.add_child(_monster_state)
@@ -421,12 +422,15 @@ func _build() -> void:
 func _panel(parent: Control, width: float) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.custom_minimum_size.x = width
+	# Each panel only as tall as what it holds (an HBox stretches them all to
+	# the tallest one otherwise).
+	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.035, 0.05, 0.11, 0.82)
+	sb.bg_color = Color(0.035, 0.05, 0.11, 0.7)
 	sb.border_color = Color(0.15, 0.19, 0.31)
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(12)
-	sb.set_content_margin_all(12)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(8)
 	p.add_theme_stylebox_override(&"panel", sb)
 	parent.add_child(p)
 	return p
@@ -490,3 +494,24 @@ func _button(parent: Control, text: String, sig: Signal) -> Button:
 	b.pressed.connect(sig.emit)
 	parent.add_child(b)
 	return b
+
+
+## The keys, as a small see-through column in the bottom right corner.
+func set_controls(lines: PackedStringArray) -> void:
+	if _controls == null:
+		_controls = VBoxContainer.new()
+		_controls.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		_controls.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_controls.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_controls.offset_right = -14
+		_controls.offset_bottom = -12
+		_controls.add_theme_constant_override(&"separation", 0)
+		_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_controls.modulate = Color(1, 1, 1, 0.55)
+		add_child(_controls)
+	for c: Node in _controls.get_children():
+		c.queue_free()
+	for line: String in lines:
+		var l := _label(line, 12, COL_INK)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_controls.add_child(l)

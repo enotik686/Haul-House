@@ -2086,3 +2086,39 @@ msgstr "🤲 Boost!"
 
 msgid "Кто-то хихикает и роняет вещи…"
 msgstr "Someone giggles and knocks things over…"
+
+msgid "Игрок 1: E — взять, Пробел — прыжок, колесо — темп"
+msgstr "Player 1: E — grab, Space — jump, wheel — pace"
+
+msgid "Игрок 2: Enter — взять, правый Ctrl — прыжок, PgUp/PgDn — темп"
+msgstr "Player 2: Enter — grab, right Ctrl — jump, PgUp/PgDn — pace"
+
+msgid "E — взять"
+msgstr "E — grab"
+
+msgid "Пробел — прыжок"
+msgstr "Space — jump"
+
+msgid "Колесо — темп"
+msgstr "Wheel — pace"
+
+msgid "Q — позвать Боба"
+msgstr "Q — call Bob"
+
+msgid "T — эмоции"
+msgstr "T — emotes"
+
+msgid "Z — метка"
+msgstr "Z — ping"
+
+msgid "ПКМ — камера"
+msgstr "RMB — camera"
+
+msgid "СКМ — сброс камеры"
+msgstr "MMB — reset camera"
+
+msgid "F8 — клип"
+msgstr "F8 — clip"
+
+msgid "Esc — пауза"
+msgstr "Esc — pause"

@@ -272,13 +272,17 @@ func _ready() -> void:
 		_hud.set_status(tr("ВИДЕОПОВТОР — досрочный отъезд") if replay_clip.get("outcome", "") == "early" else tr("ВИДЕОПОВТОР — последние секунды перед провалом"))
 		_replay_titles()
 		return
+	# The keys: a small column bottom right (walking needs no telling).
+	var keys := PackedStringArray()
 	if local_players.size() > 1:
-		_hud.set_status(tr("Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      T — эмоции   Z — метка   F8 — клип   Esc — пауза"))
-	elif bob != null:
-		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   T — эмоции   Z — метка   F8 — клип   Esc — пауза"))
+		keys.append_array([tr("Игрок 1: E — взять, Пробел — прыжок, колесо — темп"), tr("Игрок 2: Enter — взять, правый Ctrl — прыжок, PgUp/PgDn — темп")])
 	else:
-		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   T — эмоции   Z — метка   F8 — клип   Esc — пауза"))
-	_controls_status = _hud.status_text()
+		keys.append_array([tr("E — взять"), tr("Пробел — прыжок"), tr("Колесо — темп")])
+		if bob != null:
+			keys.append(tr("Q — позвать Боба"))
+	keys.append_array([tr("T — эмоции"), tr("Z — метка"), tr("ПКМ — камера"), tr("СКМ — сброс камеры"), tr("F8 — клип"), tr("Esc — пауза")])
+	_hud.set_controls(keys)
+	_controls_status = ""
 	# Later weeks say how much harder it got instead of the plain opener.
 	if _week_line.is_empty():
 		_start_toast(tr("Вывезите всё до рассвета. Тихо!"))
