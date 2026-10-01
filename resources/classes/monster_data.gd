@@ -143,6 +143,10 @@ extends Resource
 ## takes one back to the van rack instead of catching. Runs from a flashlight
 ## within light_fear_radius.
 @export var steals_tools: bool = false
+## With nothing to steal it wanders the rooms and every prank_interval s
+## shoves a lying thing near it (prank_noise; 0 = never).
+@export var prank_interval: float = 0.0
+@export var prank_noise: float = 12.0
 @export var lonely_radius: float = 380.0
 @export var fears_light: bool = false
 @export var light_fear_radius: float = 240.0

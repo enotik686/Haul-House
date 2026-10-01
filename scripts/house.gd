@@ -66,6 +66,8 @@ var recorder := Replay.new()
 var replay_clip: Dictionary = {}
 ## Dev (tools/house_tour.gd): every room lit, to look the house over.
 var debug_lit_all: bool = false
+## The ghost's prank toast waits this long between two.
+var _prank_toast_ready: float = 0.0
 ## A 9:16 video render: frame the highlight spot tightly instead of the player.
 var vertical_frame: bool = false
 var _highlight: Dictionary = {}
@@ -989,6 +991,11 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_sfx(&"hum", e["position"], -8.0, _monster_lane(e))
 			&"tidy":
 				_hud.toast(tr("Горничная уносит на место: %s") % tr(sim.items[e["item"]].data.display_name), Hud.COL_LAMP)
+			&"prank":
+				_sfx(&"giggle", e["position"], -4.0, _monster_lane(e))
+				if int(e.get("item", -1)) >= 0 and _prank_toast_ready < _elapsed:
+					_prank_toast_ready = _elapsed + 20.0
+					_hud.toast(tr("Кто-то хихикает и роняет вещи…"), Hud.COL_LAMP)
 			&"stole":
 				var thief_tool: ToolData = GameManager.catalog.tool_by_id(StringName(e["tool"]))
 				_sfx(&"giggle", e["position"], -2.0, sim.movers[e["mover"]].lane)

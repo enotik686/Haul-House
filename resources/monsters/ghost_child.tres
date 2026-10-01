@@ -16,3 +16,4 @@ attack_cooldown = 12.0
 color = Color(0.9, 0.93, 1, 1)
 glow_color = Color(0.6, 0.85, 1, 1)
 trick_text = "Ребёнок-призрак ворует инструменты у тех, кто один и без фонарика."
+prank_interval = 9.0

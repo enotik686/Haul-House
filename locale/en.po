@@ -2083,3 +2083,6 @@ msgstr "🔒 rank: %s"
 
 msgid "🤲 Подсадка!"
 msgstr "🤲 Boost!"
+
+msgid "Кто-то хихикает и роняет вещи…"
+msgstr "Someone giggles and knocks things over…"

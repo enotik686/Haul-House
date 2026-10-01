@@ -417,9 +417,51 @@ func _thief_goal() -> Dictionary:
 			best_d = d
 			best = m
 	if best == null:
-		return none
+		return _wander_goal()
 	var step_info: Dictionary = nav.next_step(body.pos, body.on_stairs, best.pos, best.on_stairs, body.lane, best.lane)
 	return {"dir": step_info["dir"], "climb": step_info["climb"], "depth": step_info["depth"]}
+
+
+## Nothing to steal: wander from room to room (the wake spots) and play
+## pranks now and then (MonsterData.prank_interval): a lying thing close by
+## gets a shove, it giggles, and the house hears the clatter.
+var _wander: Vector2 = Vector2.INF
+var _wander_lane: int = 0
+var _prank: float = 0.0
+
+func _wander_goal() -> Dictionary:
+	var none: Dictionary = {"dir": 0, "climb": false}
+	if _spawns.is_empty():
+		return none
+	if _wander == Vector2.INF or (absf(_wander.x - body.pos.x) < 20.0 and absf(_wander.y - body.pos.y) < 40.0 and body.lane == _wander_lane):
+		var k: int = sim.rng.randi() % _spawns.size()
+		_wander = _spawns[k]
+		_wander_lane = _spawn_lanes[k] if k < _spawn_lanes.size() else 0
+	if data.prank_interval > 0.0:
+		_prank -= 1.0 / 60.0
+		if _prank <= 0.0:
+			_prank = data.prank_interval * sim.rng.randf_range(0.7, 1.3)
+			_prank_nearby()
+	var step_info: Dictionary = nav.next_step(body.pos, body.on_stairs, _wander, false, body.lane, _wander_lane)
+	if step_info["distance"] == INF:
+		_wander = Vector2.INF
+		return none
+	return {"dir": step_info["dir"], "climb": step_info["climb"], "depth": step_info["depth"]}
+
+
+func _prank_nearby() -> void:
+	for it: ItemState in sim.items:
+		if it.delivered or it.is_held() or it.lane != body.lane or it.attached > 0.0 or it.decoy:
+			continue
+		if absf(it.base.x - body.pos.x) > 160.0 or absf(it.base.y - body.pos.y) > 40.0:
+			continue
+		it.vel = Vector2(signf(it.base.x - body.pos.x) * 160.0, -140.0)
+		it.grounded = false
+		events.append({"type": &"prank", "position": it.center, "monster": index, "item": it.id})
+		events.append({"type": &"noise", "amount": data.prank_noise, "position": it.center, "loud": true, "kind": &"impact", "lane": it.lane})
+		return
+	# Nothing to push: just the giggle.
+	events.append({"type": &"prank", "position": body.pos, "monster": index, "item": -1})
 
 
 func _alone(m: MoverState) -> bool:

@@ -204,3 +204,31 @@ func test_ghost_child_steals_from_a_lonely_mover_but_fears_light() -> void:
 	for i: int in roundi(2.0 / DT):
 		ms2.step(DT, 60.0)
 	assert_true(ms2.body.pos.x > 450.0, "it backs off from the light (at %.0f)" % ms2.body.pos.x)
+
+
+## With nothing to steal the ghost child does not just stand: it wanders the
+## rooms and shoves lying things now and then.
+func test_ghost_child_wanders_and_plays_pranks() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var sim := CarrySim.new(GameManager.balance, house.layout.build_surfaces())
+	sim.rack = ToolRack.new()
+	var ghost: MonsterData = load("res://resources/monsters/ghost_child.tres")
+	var ms := MonsterSim.new(ghost, sim, NavGraph.new(sim.surfaces))
+	var p: MoverState = sim.add_mover(Vector2(-60, 0))
+	p.grounded = true
+	var box: ItemData = load("res://resources/items/box.tres")
+	sim.add_item(box, Vector2(700, 0))
+	ms.wake(house.layout.room_centers())
+	var start: Vector2 = ms.body.pos
+	var travelled: float = 0.0
+	var pranks: int = 0
+	for i: int in 60 * 40:
+		var before: Vector2 = ms.body.pos
+		ms.step(1.0 / 60.0, 50.0)
+		travelled += before.distance_to(ms.body.pos)
+		for e: Dictionary in ms.events:
+			if e["type"] == &"prank":
+				pranks += 1
+	assert_true(travelled > 400.0, "it walks about: %.0f px from %s" % [travelled, start])
+	assert_true(pranks >= 2, "and plays pranks: %d" % pranks)
