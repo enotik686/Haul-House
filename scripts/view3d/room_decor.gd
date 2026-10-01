@@ -57,7 +57,7 @@ static func dress(d: Diorama, group: Node3D, index: int, taken: Array[Vector2]) 
 		else:
 			var n: Node3D = d.place_model("res://assets/models/furniture/%s.glb" % what, Vector3(x, fy + h * (0.55 if what == "lampWall" else 0.45), 0.0), 1.0, group)
 			if n != null:
-				n.position.z = zb + Diorama.model_box(n).size.z
+				Diorama.to_wall(n, zb + 0.01)
 				n.position.x -= Diorama.model_box(n).size.x * 0.5
 	# Floor things against the back wall, only on real floor (not the stairwell).
 	var spans: Array[Vector2] = []
@@ -71,7 +71,7 @@ static func dress(d: Diorama, group: Node3D, index: int, taken: Array[Vector2]) 
 		var what: String = FLOOR_POOL[rng.randi() % FLOOR_POOL.size()]
 		var n: Node3D = d.place_model("res://assets/models/furniture/%s.glb" % what, Vector3(x, fy, 0.0), 1.0, group)
 		if n != null:
-			n.position.z = zb + 0.02 + Diorama.model_box(n).size.z
+			Diorama.to_wall(n, zb + 0.02)
 	# Cobwebs in the upper back corners: always under the roof (top storey),
 	# sometimes elsewhere.
 	var attic: bool = r.storey == l.storeys() - 1 and l.storeys() >= 2

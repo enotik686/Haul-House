@@ -19,6 +19,7 @@ func _world() -> CarrySim:
 	s.add_floor(Vector2(-800, 0), Vector2(800, 0))
 	s.add_floor(Vector2(WALL_X, UP), Vector2(800, UP))
 	s.add_wall(WALL_X, UP - 280.0, UP - HouseLayout.WINDOW_H)
+	s.add_wall(WALL_X, UP - HouseLayout.SILL_H, UP + 10.0)
 	s.add_window(WALL_X, UP)
 	return CarrySim.new(balance, s)
 
@@ -72,3 +73,19 @@ func test_rope_lowers_it_whole_and_quietly() -> void:
 	assert_near(it.base.y, 0.0, 1.0, "down in the yard")
 	assert_near(it.integrity, 100.0, 0.01, "whole")
 	assert_true(not it.roped, "off the rope once down")
+
+
+## The sill stops a walker; a jump takes you over it and out.
+func test_the_sill_stops_walking_but_not_a_jump() -> void:
+	var sim := _world()
+	var m: MoverState = sim.add_mover(Vector2(WALL_X + 40.0, UP))
+	m.grounded = true
+	m.move = -1.0
+	for i: int in 60:
+		sim.step(DT)
+	assert_true(m.pos.x > WALL_X, "walking: the sill holds you in")
+	m.jump = true
+	for i: int in 90:
+		sim.step(DT)
+		m.jump = false
+	assert_true(m.pos.x < WALL_X, "a jump takes you out")

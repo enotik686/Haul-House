@@ -40,6 +40,9 @@ extends Resource
 const MIN_FLOOR: float = 100.0
 ## How high a throw window is from its floor (px): feet in it pass the wall.
 const WINDOW_H: float = 150.0
+## The sill of a throw window (px): a jump clears it (out you go), walking
+## does not; a thrown thing goes over it.
+const SILL_H: float = 50.0
 
 
 func storeys() -> int:
@@ -155,6 +158,9 @@ const HEADROOM: float = 150.0
 ## Walls, railings and the low end of a flight: taller than any jump, lower
 ## than a storey (a block must not reach the floor above).
 const WALL_H: float = 200.0
+## The railing upstairs along a stairwell: waist high, a jump clears it (and
+## you drop down the stairwell: a shortcut that hurts a little and is heard).
+const RAIL_H: float = 60.0
 ## Props that never block: flat, small or on the wall.
 const NO_BLOCK: PackedStringArray = ["rug", "Upper", "Mirror", "lamp", "Wall", "bear", "plant", "trashcan", "speaker"]
 static var _prop_sizes: Dictionary = {}
@@ -229,6 +235,9 @@ func _house_blocks() -> Array[Array]:
 			var sc: float = float(parts[2]) if parts.size() > 2 else 1.0
 			var x0: float = r.x0 + float(parts[1]) + float(size[0]) * sc / M_PER_PX
 			var x1: float = x0 + float(size[1]) * sc / M_PER_PX
+			# Over the stairwell there is no floor to stand on.
+			if not on_floor(r.storey, r.lane, x0, x1):
+				continue
 			var in_gap: bool = false
 			for g: Vector2 in gaps:
 				in_gap = in_gap or (x0 < g.y and x1 > g.x)
@@ -252,7 +261,7 @@ func _house_blocks() -> Array[Array]:
 		else:
 			out.append([st.x_bottom - low, st.x_bottom - 26.0, STAIR_BAND - 0.12, 2.0, floor_y[st.storey], st.lane, WALL_H])
 		# Upstairs a railing along the stairwell: the flight is reached at the back.
-		out.append([minf(st.x_bottom, st.x_top), maxf(st.x_bottom, st.x_top), -2.0, STAIR_BAND - 0.12, floor_y[st.storey + 1], st.lane, WALL_H])
+		out.append([minf(st.x_bottom, st.x_top), maxf(st.x_bottom, st.x_top), -2.0, STAIR_BAND - 0.12, floor_y[st.storey + 1], st.lane, RAIL_H])
 	return out
 
 
@@ -277,6 +286,7 @@ func build_surfaces() -> WalkSurfaces:
 			elif lane == 0 and throw_windows.has(storey):
 				# A throw window: only the wall above it blocks.
 				s.add_wall(r.x, y - h, y - WINDOW_H, lane)
+				s.add_wall(r.x, y - SILL_H, y + 10.0, lane)
 				s.add_window(r.x, y, lane)
 			else:
 				s.add_wall(r.x, y - h, y + 10.0, lane)
@@ -284,6 +294,7 @@ func build_surfaces() -> WalkSurfaces:
 				s.add_wall(back_yard_x1(), y - h, y + 10.0, lane)
 			elif lane == 0 and throw_windows_right.has(storey):
 				s.add_wall(r.y, y - h, y - WINDOW_H, lane)
+				s.add_wall(r.y, y - SILL_H, y + 10.0, lane)
 				s.add_window(r.y, y, lane)
 			else:
 				s.add_wall(r.y, y - h, y + 10.0, lane)
@@ -468,3 +479,11 @@ func lair_room() -> int:
 		if rooms[i].storey == top and (best < 0 or rooms[i].lane > rooms[best].lane):
 			best = i
 	return best
+
+
+## Does real floor (not the stairwell) carry everything between x0 and x1?
+func on_floor(storey: int, lane: int, x0: float, x1: float) -> bool:
+	for s: Vector2 in floor_spans(storey, lane):
+		if x0 >= s.x - 2.0 and x1 <= s.y + 2.0:
+			return true
+	return false

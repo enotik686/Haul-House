@@ -493,6 +493,15 @@ func _room(i: int) -> void:
 	for hx: float in holes:
 		_door_frame(group, hx, fy, zb)
 		_door_leaf(group, hx, fy, zb)
+	# Nothing behind: the back wall is an outer wall, faced outside in the
+	# facade colour with a lit window (seen in the intro and from the yard).
+	if not _room_behind(r):
+		var facade: Material = _flat("outer_%s" % layout.facade_color.to_html(), layout.facade_color)
+		var outer_top: float = fy + h + (SLAB_T if r.storey == layout.storeys() - 1 else 0.0)
+		View3D.box(group, Vector3(x0 - WALL_T, fy, zb - WALL_T), Vector3(x1 + WALL_T, outer_top, zb), facade)
+		for k: int in maxi(1, floori((x1 - x0) / 2.2)):
+			var wx: float = lerpf(x0, x1, (k + 0.5) / maxi(1, floori((x1 - x0) / 2.2)))
+			_outer_window(group, Vector3(wx, fy + h * 0.55, zb - WALL_T - 0.005), true)
 	# Window in a back wall with nothing behind it.
 	if r.window_at >= 0.0 and not _room_behind(r):
 		_window(group, lerpf(x0, x1, r.window_at), fy + h * 0.55, zb + WALL_T + 0.005)
@@ -532,6 +541,13 @@ func _room(i: int) -> void:
 				node.scale.z *= View3D.PROP_DEPTH / depth
 				depth = View3D.PROP_DEPTH
 			node.position.z = (zf + zb) * 0.5 + depth * 0.5 if flat else zb + WALL_T + 0.02 + depth
+			if not flat:
+				to_wall(node, zb + WALL_T + 0.02)
+			# Nothing stands (or lies) over the stairwell: there is no floor there.
+			var fb: AABB = model_box(node)
+			if not layout.on_floor(r.storey, r.lane, fb.position.x / View3D.S, fb.end.x / View3D.S):
+				node.queue_free()
+				continue
 			if not flat:
 				var pb: AABB = model_box(node)
 				var blocks: bool = false
@@ -679,34 +695,74 @@ func _side_wall(group: Node3D, r: RoomData, x: float, fy: float, h: float, zf: f
 	var xa: float = x - t if left else x
 	var xb: float = x + t if left else x + t
 	var mat: Material = paper if inner else _flat("outer_%s" % layout.facade_color.to_html(), layout.facade_color)
+	# Inner walls stop half a slab under the next floor (no z-fighting strips);
+	# outer walls run up through the slab so the shell has no slit between
+	# storeys (and over the top ceiling).
+	var top_y: float = fy + h - SLAB_T * 0.5
+	if not inner:
+		top_y = fy + h + (SLAB_T if r.storey == layout.storeys() - 1 else 0.0)
 	if inner or front_door or back_door or window:
 		var walk: float = View3D.lane_z(r.lane)
 		var half: float = DOOR_W * 0.5 if inner else 0.42
-		# A window opens from the floor up to WINDOW_H (things go out at feet level).
+		# A window opens from its sill up to WINDOW_H (HouseLayout.SILL_H: a
+		# jump clears it, a thrown thing flies out over it).
 		var top: float = fy + (View3D.m(HouseLayout.WINDOW_H) if window else DOOR_H)
+		var bottom: float = fy + (View3D.m(HouseLayout.SILL_H) if window else 0.0)
 		# Between rooms the opening reaches HouseLayout.SIDE_OPEN deep (walkers
 		# go round the furniture through it); doors and windows stay narrow.
 		var back_edge: float = View3D.depth_z(r.lane, HouseLayout.SIDE_OPEN) if inner else walk - half
 		var front_edge: float = walk + 0.45 if inner else walk + half
-		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h - SLAB_T * 0.5, back_edge), mat)
-		View3D.box(group, Vector3(xa, fy, front_edge), Vector3(xb, fy + h - SLAB_T * 0.5, zf), mat)
-		View3D.box(group, Vector3(xa, top, back_edge), Vector3(xb, fy + h - SLAB_T * 0.5, front_edge), mat)
+		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, top_y, back_edge), mat)
+		View3D.box(group, Vector3(xa, fy, front_edge), Vector3(xb, top_y, zf), mat)
+		View3D.box(group, Vector3(xa, top, back_edge), Vector3(xb, top_y, front_edge), mat)
+		if bottom > fy:
+			View3D.box(group, Vector3(xa, fy, back_edge), Vector3(xb, bottom, front_edge), mat)
 		if window:
-			_window_frame(group, x, fy, top, walk, half)
+			_window_frame(group, x, bottom, top, walk, half, left)
+		elif front_door or back_door:
+			_outer_door(group, x, fy, walk, half, left)
 	else:
-		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, fy + h - SLAB_T * 0.5, zf), mat)
+		View3D.box(group, Vector3(xa, fy, zb), Vector3(xb, top_y, zf), mat)
+		if not inner:
+			var out: float = -1.0 if left else 1.0
+			_outer_window(group, Vector3(x + out * (WALL_T + 0.002), fy + h * 0.55, (zf + zb) * 0.5), false, out)
 
 
-## The frame of a throw window: posts, a lintel and open shutters.
-func _window_frame(group: Node3D, x: float, fy: float, top: float, walk: float, half: float) -> void:
-	var wood := _flat("wframe", Color(0.85, 0.83, 0.78))
+## A door in an outer wall: a frame, the leaf swung open outwards against the
+## wall, a step and a little porch light.
+func _outer_door(group: Node3D, x: float, fy: float, walk: float, half: float, left: bool) -> void:
+	var out: float = -1.0 if left else 1.0
+	var wood := _flat("frame", Color(0.36, 0.24, 0.16))
+	var face: float = x + out * (WALL_T + 0.005)
 	for z: float in [walk - half, walk + half]:
-		View3D.box(group, Vector3(x - 0.05, fy, z - 0.03), Vector3(x + 0.05, top, z + 0.03), wood)
-	View3D.box(group, Vector3(x - 0.05, top - 0.04, walk - half), Vector3(x + 0.05, top, walk + half), wood)
+		View3D.box(group, Vector3(face - 0.04, fy, z - 0.05), Vector3(face + 0.04, fy + DOOR_H + 0.05, z + 0.05), wood)
+	View3D.box(group, Vector3(face - 0.04, fy + DOOR_H, walk - half - 0.05), Vector3(face + 0.04, fy + DOOR_H + 0.08, walk + half + 0.05), wood)
+	# The leaf, hinged at the back post, swung out flat along the facade.
+	var leaf := _flat("door_leaf", Color(0.42, 0.28, 0.18))
+	var lx: float = face + out * 0.02
+	View3D.box(group, Vector3(minf(lx, lx + out * 0.04), fy, walk - half - 2.0 * half + 0.02), Vector3(maxf(lx, lx + out * 0.04), fy + DOOR_H - 0.03, walk - half - 0.02), leaf)
+	View3D.box(group, Vector3(minf(lx, lx + out * 0.07), fy + DOOR_H * 0.48, walk - half - 2.0 * half + 0.1), Vector3(maxf(lx, lx + out * 0.07), fy + DOOR_H * 0.53, walk - half - 2.0 * half + 0.16), _flat("knob", Color(0.8, 0.65, 0.3)))
+	# A step outside and a lamp over the door.
+	View3D.box(group, Vector3(minf(x, x + out * 0.45), fy - 0.02, walk - half - 0.08), Vector3(maxf(x, x + out * 0.45), fy + 0.05, walk + half + 0.08), _flat("step", Color(0.62, 0.6, 0.58)))
+	var lamp_pos := Vector3(face + out * 0.06, fy + DOOR_H + 0.22, walk + half + 0.18)
+	View3D.box(group, lamp_pos - Vector3(0.05, 0.07, 0.05), lamp_pos + Vector3(0.05, 0.07, 0.05), View3D.glow(View3D.LAMP, 2.0))
+
+
+## The frame of a throw window: a sill, posts, a lintel, a cross bar of the
+## open casement and shutters folded back against the facade.
+func _window_frame(group: Node3D, x: float, bottom: float, top: float, walk: float, half: float, left: bool) -> void:
+	var out: float = -1.0 if left else 1.0
+	var wood := _flat("wframe", Color(0.92, 0.9, 0.85))
+	var face: float = x + out * (WALL_T + 0.005)
+	for z: float in [walk - half, walk + half]:
+		View3D.box(group, Vector3(face - 0.04, bottom, z - 0.05), Vector3(face + 0.04, top, z + 0.05), wood)
+	View3D.box(group, Vector3(face - 0.04, top - 0.02, walk - half - 0.05), Vector3(face + 0.04, top + 0.06, walk + half + 0.05), wood)
+	# The sill sticks out a little.
+	View3D.box(group, Vector3(minf(x, face + out * 0.1), bottom - 0.04, walk - half - 0.08), Vector3(maxf(x, face + out * 0.1), bottom + 0.01, walk + half + 0.08), wood)
 	var shutter := _flat("shutter", Color(0.3, 0.42, 0.34))
 	for side: float in [-1.0, 1.0]:
-		var z0: float = walk + side * half
-		View3D.box(group, Vector3(x - 0.02, fy + 0.1, minf(z0, z0 + side * 0.4)), Vector3(x + 0.02, top - 0.1, maxf(z0, z0 + side * 0.4)), shutter)
+		var z0: float = walk + side * (half + 0.05)
+		View3D.box(group, Vector3(minf(face, face + out * 0.03), bottom + 0.02, minf(z0, z0 + side * 0.42)), Vector3(maxf(face, face + out * 0.03), top - 0.02, maxf(z0, z0 + side * 0.42)), shutter)
 
 
 func _wall_with_holes(group: Node3D, x0: float, x1: float, y0: float, y1: float, z: float, holes: Array[float], mat: Material) -> void:
@@ -901,6 +957,25 @@ func _staircase(st: StairData) -> void:
 	rail_bar.position = Vector3(mid.x, mid.y, zf - 0.025)
 	rail_bar.rotation.z = atan2(b.y - a.y, b.x - a.x)
 	group.add_child(rail_bar)
+	# Upstairs: a waist-high railing on each edge of the stairwell where there
+	# is floor beside it, from the front of the row back to where the flight
+	# is reached (HouseLayout.RAIL_H: a jump clears it).
+	var up_y: float = b.y
+	var rail_h: float = View3D.m(HouseLayout.RAIL_H)
+	var z_front: float = View3D.lane_front(st.lane) - 0.06
+	var z_back: float = View3D.depth_z(st.lane, HouseLayout.STAIR_BAND - 0.12)
+	for edge: float in [minf(st.x_bottom, st.x_top), maxf(st.x_bottom, st.x_top)]:
+		var has_floor: bool = false
+		for span: Vector2 in layout.floor_spans(st.storey + 1, st.lane):
+			has_floor = has_floor or is_equal_approx(span.x, edge) or is_equal_approx(span.y, edge)
+		if not has_floor:
+			continue
+		var ex: float = View3D.m(edge)
+		var n: int = maxi(2, ceili((z_front - z_back) / 0.3))
+		for k: int in n + 1:
+			var z: float = lerpf(z_front, z_back, float(k) / n)
+			View3D.box(group, Vector3(ex - 0.02, up_y, z - 0.02), Vector3(ex + 0.02, up_y + rail_h, z + 0.02), rail)
+		View3D.box(group, Vector3(ex - 0.035, up_y + rail_h - 0.03, z_back - 0.02), Vector3(ex + 0.035, up_y + rail_h + 0.02, z_front + 0.02), rail)
 	add_to_lane(st.lane, group)
 
 
@@ -1027,7 +1102,7 @@ static func model_box(root: Node3D) -> AABB:
 ## Depth a body at `feet` walks at: the row's walking line, or the staircase's
 ## middle while it is on the stairs (they stand along the back wall, so a
 ## climber moves back onto them instead of floating in front).
-func walk_z(feet: Vector2, lane: int, depth: float = 0.0) -> float:
+func walk_z(feet: Vector2, lane: int, depth: float = 0.0, on_stairs: int = -1) -> float:
 	# In the yard, walk along the camera-facing side of the van. The vehicle
 	# fills the normal walking depth and otherwise hides movers up to the head.
 	if lane == 0 and absf(feet.y - layout.floor_y[0]) < 50.0:
@@ -1044,7 +1119,10 @@ func walk_z(feet: Vector2, lane: int, depth: float = 0.0) -> float:
 		var t: float = (feet.x - st.x_bottom) / (st.x_top - st.x_bottom)
 		var y: float = lerpf(layout.floor_y[st.storey], layout.floor_y[st.storey + 1], t)
 		# On the flight (not on the floor under it or the floor above).
-		if absf(feet.y - y) < 14.0 and feet.y < layout.floor_y[st.storey] - 3.0 and feet.y > layout.floor_y[st.storey + 1] + 3.0:
+		# on_stairs: 1 / 0 = the sim says so (movers, items), -1 = by height.
+		if on_stairs == 0:
+			break
+		if on_stairs == 1 or absf(feet.y - y) < 14.0 and feet.y < layout.floor_y[st.storey] - 3.0 and feet.y > layout.floor_y[st.storey + 1] + 3.0:
 			return View3D.lane_back(lane) + WALL_T + STAIR_DEPTH * 0.5
 	return View3D.depth_z(lane, depth)
 
@@ -1097,3 +1175,33 @@ func jam_door(at: Vector2, lane: int, on: bool, warn: bool) -> void:
 			b.rotation.z = s * 0.9
 	if boards != null:
 		boards.visible = on
+
+
+## Puts a model's back face on the wall at `wall_z` (its real bounding box,
+## whatever its origin: some Kenney models are not modelled from a corner).
+static func to_wall(n: Node3D, wall_z: float) -> void:
+	n.position.z += wall_z - model_box(n).position.z
+
+
+## A plain window on an outer wall, seen from outside: warm glass, a white
+## frame and a cross. `on_z`: on a wall facing -z (the back); else on a side
+## wall facing along x (`at.x` is its outer face, `side` -1 left / 1 right).
+func _outer_window(group: Node3D, at: Vector3, on_z: bool, side: float = 1.0) -> void:
+	var w: float = 0.55
+	var h: float = 0.65
+	var glass := View3D.glow(Color(1.0, 0.8, 0.45), 0.7)
+	var frame := _flat("wframe", Color(0.92, 0.9, 0.85))
+	if on_z:
+		View3D.box(group, Vector3(at.x - w * 0.5, at.y - h * 0.5, at.z - 0.01), Vector3(at.x + w * 0.5, at.y + h * 0.5, at.z), glass)
+		for r: Array in [[-w * 0.5 - 0.05, -h * 0.5 - 0.05, w * 0.5 + 0.05, -h * 0.5], [-w * 0.5 - 0.05, h * 0.5, w * 0.5 + 0.05, h * 0.5 + 0.05],
+				[-w * 0.5 - 0.05, -h * 0.5, -w * 0.5, h * 0.5], [w * 0.5, -h * 0.5, w * 0.5 + 0.05, h * 0.5], [-0.015, -h * 0.5, 0.015, h * 0.5], [-w * 0.5, -0.015, w * 0.5, 0.015]]:
+			View3D.box(group, Vector3(at.x + r[0], at.y + r[1], at.z - 0.035), Vector3(at.x + r[2], at.y + r[3], at.z), frame)
+		return
+	var x0: float = minf(at.x, at.x + side * 0.01)
+	var x1: float = maxf(at.x, at.x + side * 0.01)
+	View3D.box(group, Vector3(x0, at.y - h * 0.5, at.z - w * 0.5), Vector3(x1, at.y + h * 0.5, at.z + w * 0.5), glass)
+	var fx0: float = minf(at.x, at.x + side * 0.035)
+	var fx1: float = maxf(at.x, at.x + side * 0.035)
+	for r: Array in [[-w * 0.5 - 0.05, -h * 0.5 - 0.05, w * 0.5 + 0.05, -h * 0.5], [-w * 0.5 - 0.05, h * 0.5, w * 0.5 + 0.05, h * 0.5 + 0.05],
+			[-w * 0.5 - 0.05, -h * 0.5, -w * 0.5, h * 0.5], [w * 0.5, -h * 0.5, w * 0.5 + 0.05, h * 0.5], [-0.015, -h * 0.5, 0.015, h * 0.5], [-w * 0.5, -0.015, w * 0.5, 0.015]]:
+		View3D.box(group, Vector3(fx0, at.y + r[1], at.z + r[0]), Vector3(fx1, at.y + r[3], at.z + r[2]), frame)

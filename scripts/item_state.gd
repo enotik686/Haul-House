@@ -43,6 +43,9 @@ var home_lane: int = 0
 ## False loot (a house event, FalseLoot): a fake that shrieks when grabbed.
 ## Hidden as "delivered" while not in play; never counts as cargo.
 var decoy: bool = false
+## On a flight of stairs (held: a holder is on one; free: lies on one). The
+## view puts it on the flight's depth only then (Diorama.walk_z).
+var on_stairs: bool = false
 
 
 func holder_count() -> int:

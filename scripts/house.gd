@@ -64,6 +64,8 @@ var _voices: Dictionary[int, VoiceSpeaker] = {}
 var recorder := Replay.new()
 ## When set before _ready, the house plays this clip instead of a live shift.
 var replay_clip: Dictionary = {}
+## Dev (tools/house_tour.gd): every room lit, to look the house over.
+var debug_lit_all: bool = false
 ## A 9:16 video render: frame the highlight spot tightly instead of the player.
 var vertical_frame: bool = false
 var _highlight: Dictionary = {}
@@ -535,6 +537,8 @@ func _update_view(delta: float) -> void:
 	diorama.watch(eyes_on)
 	if director.intro_active():
 		lit = director.intro_lit_rooms()
+	if debug_lit_all:
+		lit = PackedInt32Array(range(layout.rooms.size()))
 	dawn = maxf(dawn, director.outro_progress())
 	var focus: Vector3 = View3D.world(focus_p, focus_lane)
 	diorama.update(delta if delta > 0.0 else 10.0, lit, focus, focus_lane, dawn, _zoom)

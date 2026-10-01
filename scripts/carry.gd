@@ -109,6 +109,7 @@ func step(dt: float) -> void:
 		if it.delivered:
 			continue
 		_carry_depth(it)
+		_stairs_flag(it)
 		if not authority and not held_locally(it):
 			continue
 		if it.is_held():
@@ -119,6 +120,19 @@ func step(dt: float) -> void:
 			_item_specials(it, dt)
 		if authority and not it.delivered and not it.decoy and it.lane == delivery_lane and delivery_zone.has_point(it.center):
 			_deliver(it)
+
+
+## ItemState.on_stairs for the view: a held item is on the stairs when one of
+## its holders is; a free one when it rests on a flight.
+func _stairs_flag(it: ItemState) -> void:
+	if it.is_held():
+		it.on_stairs = false
+		for h: int in it.holders:
+			if h >= 0 and h < movers.size() and movers[h].on_stairs:
+				it.on_stairs = true
+		return
+	var s: WalkSurfaces.Hit = surfaces.surface_at(it.base.x, it.base.y - 2.0, it.base.y - 2.0, it.lane)
+	it.on_stairs = it.grounded and s != null and s.stairs and absf(s.y - it.base.y) < 6.0
 
 
 ## A carried item goes as deep into the room as its holders.
@@ -329,6 +343,8 @@ func release(m: MoverState) -> void:
 		if not is_nan(wx):
 			var out_dir: float = -1.0 if m.pos.x >= wx else 1.0
 			if m.tool == null or not m.tool.rope:
+				# Over the sill: it leaves the house at once and flies on.
+				it.base.x = wx + out_dir * (it.data.length * 0.5 + 6.0)
 				it.vel = Vector2(out_dir * balance.window_throw_speed, -balance.window_throw_lift)
 				events.append({"type": &"thrown", "item": it.id, "position": it.base})
 			else:
