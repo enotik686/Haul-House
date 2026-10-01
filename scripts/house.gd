@@ -231,6 +231,7 @@ func _ready() -> void:
 	_build_monsters(replaying, peers.size())
 	if bob != null:
 		bob.monsters = monsters
+		bob.house_events = house_events
 	_week_difficulty()
 	if replaying:
 		NoiseManager.reset()
@@ -1861,6 +1862,8 @@ func _update_event_view() -> void:
 				l.position = Vector3(View3D.m(r.spot.x), -View3D.m(r.spot.y) + 1.25, View3D.lane_back(r.lane) + 0.15)
 			else:
 				l.position = View3D.world(r.spot, r.lane) + Vector3(0, 1.1, 0)
+		if r is StairRubble:
+			_rubble_view(r)
 		if r is DoorJam and r.target >= 0:
 			diorama.jam_door(r.spot, r.lane, r.state == HouseEvent.State.ACTIVE, r.state == HouseEvent.State.WARNING)
 
@@ -2171,3 +2174,30 @@ func _high_fives() -> void:
 			dispatch([e])
 			if net != null:
 				net.forward_event(e)
+
+
+## The heap on a flight (StairRubble): a toppled wardrobe and boards, shown
+## while the flight is closed.
+var _rubble_views: Dictionary[int, Node3D] = {}
+
+func _rubble_view(r: HouseEvent) -> void:
+	var on: bool = r.is_active() and r.target >= 0
+	var v: Node3D = _rubble_views.get(r.index, null)
+	if v == null:
+		if not on:
+			return
+		v = Node3D.new()
+		var wood := View3D.toon(View3D.mat(Color(0.47, 0.31, 0.22)))
+		var dark := View3D.mat(Color(0.3, 0.2, 0.14))
+		var w: MeshInstance3D = View3D.box(v, Vector3(-0.5, 0.0, -0.22), Vector3(0.5, 0.36, 0.22), wood)
+		w.rotation.z = 0.35
+		View3D.box(v, Vector3(-0.35, 0.05, 0.22), Vector3(0.3, 0.3, 0.24), dark).rotation.z = 0.35
+		for k: int in 3:
+			var b: MeshInstance3D = View3D.box(v, Vector3(-0.4, -0.02, -0.03), Vector3(0.4, 0.03, 0.03), wood)
+			b.position = Vector3(-0.3 + 0.3 * k, 0.04, 0.25 - 0.15 * k)
+			b.rotation.y = 0.6 * (k - 1)
+		_actors.add_child(v)
+		_rubble_views[r.index] = v
+	v.visible = on
+	if on:
+		v.position = Vector3(View3D.m(r.spot.x), -View3D.m(r.spot.y), diorama.walk_z(r.spot, r.lane, HouseLayout.STAIR_BAND + 0.25))

@@ -828,6 +828,14 @@ func _step_noise(m: MoverState, dt: float) -> void:
 ## AI bodies outside `movers` walk by the same rules. Returns the vertical speed
 ## of a landing this step (0 if none).
 func walk_body(m: MoverState, dt: float) -> float:
+	# Movers (not monsters) find closed flights shut (WalkSurfaces.closed_stairs).
+	surfaces.mover_query = m.id >= 0
+	var landing: float = _walk_body(m, dt)
+	surfaces.mover_query = false
+	return landing
+
+
+func _walk_body(m: MoverState, dt: float) -> float:
 	if m.grounded:
 		# Holding "climb" at a stair foot lets the stairs into the query.
 		var stairs_ok: bool = m.on_stairs

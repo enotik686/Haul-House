@@ -53,7 +53,9 @@ extends Resource
 @export var active_seconds: float = 0.0
 
 @export_group("Fix")
-## Hold E this long within fix_radius (same row) to end it (0 = cannot).
+## Hold E this long within fix_radius (same row) to end it (0 = cannot);
+## fix_holders movers have to hold at once (2 = a job for two).
+@export var fix_holders: int = 1
 @export var fix_seconds: float = 2.5
 @export var fix_radius: float = 70.0
 ## Letting go keeps the progress but it drains at this rate per second.

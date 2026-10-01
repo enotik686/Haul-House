@@ -34,6 +34,7 @@
 [ext_resource type="Resource" path="res://resources/events/door_jam.tres" id="ev_jam"]
 [ext_resource type="Resource" path="res://resources/events/furniture_shove.tres" id="ev_shove"]
 [ext_resource type="Resource" path="res://resources/events/false_loot.tres" id="ev_lure"]
+[ext_resource type="Resource" path="res://resources/events/stair_rubble.tres" id="ev_rubble"]
 [ext_resource type="Resource" path="res://resources/items/jewel_box.tres" id="treasure_jb"]
 
 [resource]
@@ -86,5 +87,5 @@ items = Array[ExtResource("ids")]([ExtResource("i1"), ExtResource("i2"), ExtReso
 item_weights = PackedFloat32Array(3, 2, 1.5, 1.5, 1.5, 1.5, 1.5, 1, 0.7, 0.8, 0.6, 0.5, 0.8, 0.5, 0.5, 0.4, 0.4, 0.3)
 monsters = Array[ExtResource("mds")]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6")])
 cushion_item = ExtResource("mat")
-events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage"), ExtResource("ev_jam"), ExtResource("ev_shove"), ExtResource("ev_lure")])
+events = Array[ExtResource("ev_cls")]([ExtResource("ev_outage"), ExtResource("ev_jam"), ExtResource("ev_shove"), ExtResource("ev_lure"), ExtResource("ev_rubble")])
 treasure = ExtResource("treasure_jb")

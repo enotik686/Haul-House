@@ -1744,3 +1744,30 @@ msgstr "High five!"
 
 msgid "✋ +сила"
 msgstr "✋ +stamina"
+
+msgid "Взяли! Раз-два!"
+msgstr "Lift! One, two!"
+
+msgid "Иду помогать!"
+msgstr "Coming to help!"
+
+msgid "У лестницы что-то трещит и шатается…"
+msgstr "Something is creaking and swaying by the stairs…"
+
+msgid "Шкаф рухнул на лестницу! Разбирать вдвоём: оба держите E у завала"
+msgstr "A wardrobe crashed onto the stairs! A job for two: both hold E at the heap"
+
+msgid "✖ ЗАВАЛ — вдвоём E"
+msgstr "✖ BLOCKED — two hold E"
+
+msgid "Лестницу завалило — нужны двое: оба держите E у завала (или ждите, само осыплется)"
+msgstr "The stairs are blocked — it takes two: both hold E at the heap (or wait, it will give way)"
+
+msgid "Вдвоём держите E — разобрать %d%%"
+msgstr "Both hold E — clear it %d%%"
+
+msgid "Завал разобран! Взялись вместе: %s и команда"
+msgstr "Cleared! Lifted together: %s and the crew"
+
+msgid "Завал на лестнице осыпался сам."
+msgstr "The heap on the stairs gave way by itself."

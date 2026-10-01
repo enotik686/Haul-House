@@ -329,3 +329,69 @@ func test_false_loot_shrieks_and_never_counts() -> void:
 	assert_true(shriek, "it shrieks")
 	assert_true(fake.delivered and m.item == null, "and is gone")
 	assert_true(not sim.all_delivered() or cargo == 0, "all_delivered ignores it")
+
+
+## A job for two: the rubble closes a flight for movers until two hold E.
+func test_rubble_needs_two() -> void:
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var sim := _house_sim(house)
+	var ev: HouseEventData = load("res://resources/events/stair_rubble.tres")
+	var a: MoverState = sim.add_mover(house.layout.spawn_point())
+	a.grounded = true
+	var rb := StairRubble.new(ev, 0, house.layout)
+	rb.armed = true
+	rb.on_delivered(900)
+	for i: int in 60:
+		rb.step(0.1, 100.0, 100.0, 0.0, sim, _hold)
+	assert_eq(rb.state, HouseEvent.State.ACTIVE)
+	assert_true(sim.surfaces.closed_stairs.has(rb.target), "the flight is closed")
+	sim.surfaces.mover_query = true
+	var seg: PackedVector2Array = sim.surfaces.stairs()[rb.target]
+	var mid: Vector2 = (seg[0] + seg[1]) * 0.5
+	var hit: WalkSurfaces.Hit = sim.surfaces.surface_at(mid.x, mid.y - 2.0, -INF, rb.lane)
+	assert_true(hit == null or not hit.stairs, "no stairs for movers")
+	sim.surfaces.mover_query = false
+	a.pos = rb.spot
+	a.lane = rb.lane
+	a.grab = true
+	for i: int in 40:
+		rb.step(0.1, 110.0, 90.0, 0.0, sim, _hold)
+	assert_eq(rb.state, HouseEvent.State.ACTIVE, "one alone cannot")
+	var b: MoverState = sim.add_mover(rb.spot + Vector2(20.0, 0.0))
+	b.lane = rb.lane
+	b.grounded = true
+	b.grab = true
+	for i: int in 40:
+		rb.step(0.1, 115.0, 85.0, 0.0, sim, _hold)
+	assert_eq(rb.state, HouseEvent.State.DONE, "two together can")
+	assert_true(not sim.surfaces.closed_stairs.has(rb.target), "open again")
+
+
+func test_bob_lends_a_hand_with_the_rubble() -> void:
+	var house: HouseData = load("res://resources/houses/family_house.tres")
+	var sim := _house_sim(house)
+	var ev: HouseEventData = load("res://resources/events/stair_rubble.tres")
+	var rb := StairRubble.new(ev, 0, house.layout)
+	var hev := HouseEvents.new()
+	hev.runners.append(rb)
+	rb._choose_target(0)
+	rb.state = HouseEvent.State.ACTIVE
+	rb.timer = 60.0
+	rb._begin(sim)
+	var player: MoverState = sim.add_mover(rb.spot)
+	player.lane = rb.lane
+	player.grounded = true
+	var bob_body: MoverState = sim.add_mover(rb.spot + Vector2(-260.0, 0.0))
+	bob_body.lane = rb.lane
+	bob_body.grounded = true
+	var bob := BotBrain.new(GameManager.balance.bot, sim, NavGraph.new(sim.surfaces), bob_body, player, 9)
+	bob.house_events = hev
+	for i: int in 60 * 12:
+		player.grab = true
+		bob.think(1.0 / 60.0)
+		sim.step(1.0 / 60.0)
+		rb.step(1.0 / 60.0, 120.0, 80.0, 0.0, sim, func(m: MoverState) -> bool: return m.grab)
+		if rb.state == HouseEvent.State.DONE:
+			break
+	assert_eq(rb.state, HouseEvent.State.DONE, "Bob came and they cleared it")
+	assert_true(rb.progress >= 1.0, "cleared, not given way by itself")

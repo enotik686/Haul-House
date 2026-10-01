@@ -30,6 +30,9 @@ var events: Array[Dictionary] = []
 ## player's hiding spot and hides when one hunts him.
 var monsters: Array[MonsterSim] = []
 var _shout_cd: float = 0.0
+## The shift's house events (House sets them): Bob lends a hand with a job
+## for two (a rubble the player is holding E at).
+var house_events: HouseEvents
 var _safe: float = 0.0
 
 ## -1 / 1: which side of the partner Bob holds the item on.
@@ -80,6 +83,8 @@ func think(dt: float) -> void:
 		return
 	_shout_cd = maxf(0.0, _shout_cd - dt)
 	if _react_to_monsters(dt):
+		return
+	if _help_with_job():
 		return
 	# The player is out cold: drop everything and drag them to the van.
 	if partner.down or body.dragging >= 0:
@@ -207,6 +212,29 @@ func _walk_to(target: Vector2, target_stairs: bool, target_lane: int = 0) -> voi
 	if step["dir"] == 0 and step["depth"] == 0 and absf(target.x - body.pos.x) > 1.0:
 		# Same segment but inside the arrive margin: creep the last pixels.
 		body.move = signf(target.x - body.pos.x) * 0.5
+
+
+## A job for two the player is working at (holding E): Bob comes and holds
+## E there too. True = the step is taken care of.
+func _help_with_job() -> bool:
+	if house_events == null or partner.down:
+		return false
+	for r: HouseEvent in house_events.runners:
+		if not r.is_active() or r.data.fix_holders < 2 or not r.can_fix(partner):
+			continue
+		if body.item != null:
+			body.grab = not _grab_cooldown
+			_grab_cooldown = not _grab_cooldown
+			return true
+		if r.can_fix(body):
+			_say("Взяли! Раз-два!", 0.5)
+			body.grab = true
+			return true
+		_say("Иду помогать!", 0.5)
+		body.pace = 1.0
+		_walk_to(r.spot + Vector2(30.0 * signf(body.pos.x - r.spot.x if body.pos.x != r.spot.x else 1.0), 0.0), false, r.lane)
+		return true
+	return false
 
 
 ## The player is down: let go of any load, get to them, take them by the

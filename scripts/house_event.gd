@@ -92,10 +92,15 @@ func step(dt: float, elapsed: float, time_left: float, noise: float, sim: CarryS
 					events.append({"type": &"noise", "amount": data.start_noise, "position": spot, "loud": true, "kind": &"impact", "lane": lane})
 		State.ACTIVE:
 			fixer = -1
+			var holders: int = 0
 			for m: MoverState in sim.movers:
 				if can_fix(m) and holding.call(m):
-					fixer = m.id
-					break
+					holders += 1
+					if fixer < 0:
+						fixer = m.id
+			# A job for two: one alone does not move it.
+			if holders < data.fix_holders:
+				fixer = -1
 			if fixer >= 0:
 				progress = minf(1.0, progress + dt / data.fix_seconds)
 			elif data.fix_seconds > 0.0:

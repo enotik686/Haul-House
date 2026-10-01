@@ -98,6 +98,11 @@ func add_door(x: float, y: float, lane_a: int, lane_b: int, half_width: float = 
 	_doors.append([x, y, lane_a, lane_b, half_width])
 
 
+## Flights closed to movers (a rubble house event; monsters still climb),
+## and whether the current query is for a mover (CarrySim.walk_body sets it).
+var closed_stairs: Dictionary[int, bool] = {}
+var mover_query: bool = false
+
 ## Slippery floor spans (tiles): [x0, x1, floor y, lane].
 var _slick: Array[Array] = []
 
@@ -198,7 +203,7 @@ func surface_at(x: float, min_y: float, stairs_min_y: float = INF, lane: int = 0
 			best = _better(best, _floors[i], x, min_y, false)
 	if stairs_min_y < INF:
 		for i: int in _stairs.size():
-			if _stairs_lanes[i] != lane:
+			if _stairs_lanes[i] != lane or (mover_query and closed_stairs.has(i)):
 				continue
 			var seg: PackedVector2Array = _stairs[i]
 			var y: float = _y_on(seg, x)
@@ -210,7 +215,7 @@ func surface_at(x: float, min_y: float, stairs_min_y: float = INF, lane: int = 0
 ## Lower end of a staircase whose foot is within `radius` of `feet`, or null.
 func stairs_foot_near(feet: Vector2, radius: float, lane: int = 0) -> Variant:
 	for i: int in _stairs.size():
-		if _stairs_lanes[i] != lane:
+		if _stairs_lanes[i] != lane or (mover_query and closed_stairs.has(i)):
 			continue
 		var seg: PackedVector2Array = _stairs[i]
 		var foot: Vector2 = seg[0] if seg[0].y > seg[1].y else seg[1]

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="HouseEventData" format=3]
+
+[ext_resource type="Script" path="res://resources/classes/house_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stair_rubble"
+kind = &"rubble"
+min_time = 45.0
+min_time_left = 50.0
+trigger_value = 250
+trigger_noise = 65.0
+trigger_time = 100.0
+warning_seconds = 3.0
+warn_text = "У лестницы что-то трещит и шатается…"
+warn_sound = &"creak"
+start_text = "Шкаф рухнул на лестницу! Разбирать вдвоём: оба держите E у завала"
+start_sound = &"thud_splinters"
+start_noise = 14.0
+mark_text = "✖ ЗАВАЛ — вдвоём E"
+status_text = "Лестницу завалило — нужны двое: оба держите E у завала (или ждите, само осыплется)"
+fix_hint = "Вдвоём держите E — разобрать %d%%"
+active_seconds = 60.0
+fix_seconds = 2.5
+fix_radius = 90.0
+fix_holders = 2
+fix_noise = 10.0
+end_text = "Завал разобран! Взялись вместе: %s и команда"
+end_text_self = "Завал на лестнице осыпался сам."
+end_sound = &"thud"
