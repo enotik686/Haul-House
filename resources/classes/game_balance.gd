@@ -62,10 +62,11 @@ extends Resource
 ## Landing faster than this (px/s) hurts: (speed - fall_hurt_speed) x this.
 @export var fall_hurt_speed: float = 620.0
 @export var fall_hurt_per_speed: float = 0.14
-## Dragging a downed mover: reach (px), walk speed share, scraping noise/s.
+## Carrying a downed mover on your back: reach (px), walk speed share,
+## puffing noise/s (the body rides on the carrier, up and down stairs too).
 @export var drag_reach: float = 55.0
-@export var drag_body_speed_mul: float = 0.6
-@export var drag_body_noise_per_sec: float = 2.0
+@export var drag_body_speed_mul: float = 0.72
+@export var drag_body_noise_per_sec: float = 1.2
 ## Going down is heard.
 @export var down_noise: float = 8.0
 

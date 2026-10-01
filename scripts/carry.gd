@@ -445,8 +445,8 @@ func request_drag(m: MoverState, target: int) -> void:
 		start_drag(m, movers[target])
 
 
-## Host: very slow healing; dragged bodies trail their dragger (along the
-## floor, scraping) and come to in the van's drop zone.
+## Host: very slow healing; a downed body rides on its carrier's back (the
+## view lifts it) and comes to in the van's drop zone.
 func _step_health(dt: float) -> void:
 	for m: MoverState in movers:
 		if m.dragging >= 0:
@@ -455,7 +455,7 @@ func _step_health(dt: float) -> void:
 				if authority:
 					stop_drag(m)
 				continue
-			body.pos = Vector2(m.pos.x - float(m.face) * 30.0, m.pos.y)
+			body.pos = m.pos
 			body.prev_x = body.pos.x
 			body.lane = m.lane
 			body.depth = m.depth

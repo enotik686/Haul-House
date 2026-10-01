@@ -242,7 +242,7 @@ func _help_with_job() -> bool:
 func _rescue() -> void:
 	body.pace = 1.0
 	if body.dragging >= 0:
-		_say("Держись, тащу к фургону!", 0.5)
+		_say("Держись, несу к фургону!", 0.5)
 		var zone: Rect2 = sim.delivery_zone
 		_walk_to(Vector2(zone.get_center().x, sim.respawn_point.y), false, sim.delivery_lane)
 		return

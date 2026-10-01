@@ -1112,7 +1112,7 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_playtest["downs"] = int(_playtest.get("downs", 0)) + 1
 				_sfx(&"catch", e["position"], -2.0, dm2.lane)
 				_mark_highlight(Replay.interest(&"caught"), e["mover"], tr("вырубился"), e["position"], dm2.lane)
-				_hud.toast(tr("%s без сознания! Дотащите до рамки у фургона (E)") % seat_names()[e["mover"]], Hud.COL_DANGER)
+				_hud.toast(tr("%s без сознания! Донесите до рамки у фургона (E)") % seat_names()[e["mover"]], Hud.COL_DANGER)
 			&"drag":
 				_sfx(&"grab", e["position"], -8.0, sim.movers[e["mover"]].lane)
 			&"drag_end":
@@ -1589,16 +1589,16 @@ func _update_hints() -> void:
 		if over or not replay_clip.is_empty() or not m.present:
 			continue
 		if m.down:
-			l.text = tr("Без сознания… ждём, пока дотащат до фургона")
-			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 0.7, 0.2)
+			l.text = tr("Без сознания… ждём, пока донесут до фургона")
+			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.45 if m.dragged_by >= 0 else 0.7, 0.2)
 			continue
 		if m.dragging >= 0:
-			l.text = tr("Тащи в рамку у фургона · E — отпустить")
+			l.text = tr("Неси в рамку у фургона · E — опустить")
 			l.position = View3D.world(m.pos, m.lane) + Vector3(0, 1.3, 0.2)
 			continue
 		var body: int = sim.downed_near(m)
 		if body >= 0 and m.item == null:
-			l.text = tr("E — тащить к фургону")
+			l.text = tr("E — взвалить на спину")
 			l.position = View3D.world(sim.movers[body].pos, m.lane) + Vector3(0, 0.8, 0.2)
 			continue
 		if m.hidden:
@@ -2104,6 +2104,12 @@ func _flush_start_toasts() -> void:
 ## stand. Seen by everyone (forwarded by the host), in the pinger's colour.
 const PING_LIFE: float = 4.0
 var _ping_ready: float = 0.0
+
+## Dev hook (tools/screenshot.gd call=debug_knock:0@t): knocks a mover out.
+func debug_knock(i: int) -> void:
+	if i >= 0 and i < sim.movers.size():
+		sim.hurt(sim.movers[i], 9999.0)
+
 
 func _try_ping() -> void:
 	if player == null or over or not replay_clip.is_empty() or director.intro_active():

@@ -237,6 +237,9 @@ func _process(delta: float) -> void:
 	_lane_z = target_z if _lane_z == INF else lerpf(_lane_z, target_z, minf(1.0, delta * 6.0))
 	var p: Vector3 = View3D.world(mover.pos, mover.lane)
 	position = Vector3(p.x, p.y, _lane_z + nudge_z)
+	# Carried out cold: lies over the carrier's shoulders.
+	if mover.down and mover.dragged_by >= 0:
+		position += Vector3(0.0, 0.5, 0.06)
 	# Fear: the figure trembles, and says so once when it gets bad.
 	if mover.fear > 0.3 and not mover.down:
 		position.x += sin(_t * 71.0) * 0.008 * mover.fear
@@ -304,7 +307,7 @@ func _process(delta: float) -> void:
 	_footsteps(anim, before, speed)
 	# Carrying: the arms hold the kit's carry pose over whatever the legs do;
 	# a heavy load bends the back a little.
-	var carrying: bool = mover.item != null and mover.stun <= 0.0
+	var carrying: bool = (mover.item != null or mover.dragging >= 0) and mover.stun <= 0.0
 	_carry = move_toward(_carry, 1.0 if carrying else 0.0, delta * 6.0)
 	if _carry > 0.0:
 		for i: int in _arm_bones.size():

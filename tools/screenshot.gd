@@ -14,6 +14,8 @@ var _time: float = 2.0
 var _presses: Array = []
 ## [level, time]: set NoiseManager level once (e.g. to wake the monster).
 var _noise: Array = []
+## [method, arg, time]: call=... once.
+var _call: Array = []
 var _t: float = 0.0
 var _started: bool = false
 
@@ -49,6 +51,10 @@ func _initialize() -> void:
 			"noise":
 				var nv: PackedStringArray = kv[1].split("@")
 				_noise = [nv[0].to_float(), nv[1].to_float()]
+			"call":
+				# call=method:arg@t calls a method of the scene once (dev hooks).
+				var cv: PackedStringArray = kv[1].split("@")
+				_call = [cv[0].get_slice(":", 0), cv[0].get_slice(":", 1), cv[1].to_float()]
 			"press":
 				for spec: String in kv[1].split(";", false):
 					var parts: PackedStringArray = spec.split("@")
@@ -71,6 +77,9 @@ func _process(delta: float) -> bool:
 	if not _noise.is_empty() and _t >= _noise[1]:
 		root.get_node(^"NoiseManager").call(&"set_level", _noise[0])
 		_noise = []
+	if not _call.is_empty() and _t >= _call[2] and current_scene != null:
+		current_scene.call(StringName(_call[0]), int(_call[1]))
+		_call = []
 	if _t >= _time and not _started:
 		_started = true
 		_save.call_deferred()
