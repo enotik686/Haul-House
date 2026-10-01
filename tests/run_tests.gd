@@ -26,7 +26,7 @@ func _initialize() -> void:
 	var failed: PackedStringArray = PackedStringArray()
 	for file_name: String in _test_files():
 		var script: GDScript = load(TESTS_DIR.path_join(file_name)) as GDScript
-		if script == null:
+		if script == null or not script.can_instantiate():
 			failed.append("%s: cannot load" % file_name)
 			continue
 		var case: TestCase = script.new() as TestCase

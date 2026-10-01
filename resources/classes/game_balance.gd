@@ -99,6 +99,9 @@ extends Resource
 ## (once per pair per high_five_cooldown seconds).
 @export var high_five_radius: float = 100.0
 @export var high_five_cooldown: float = 20.0
+## Handing a tool over: Z next to a mate this close (px, same row) gives
+## them the tool you took last (if they have room for it).
+@export var give_tool_radius: float = 70.0
 ## The same shout at the van is the horn: this loud, from the van, at most
 ## once per horn_cooldown seconds (a decoy for the blind hunter).
 @export var horn_noise: float = 16.0

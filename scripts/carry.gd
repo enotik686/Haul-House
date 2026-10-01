@@ -249,6 +249,38 @@ func request_gear(m: MoverState, hook: int, hold: bool) -> void:
 		events.append({"type": &"gear", "mover": m.id, "hook": hook, "hold": hold})
 
 
+## A standing mate close enough to hand a tool to (-1 = none): same row, on
+## their feet, room for one more tool.
+func give_target(m: MoverState) -> int:
+	if rack == null or rack.count_of(m.id) == 0:
+		return -1
+	for o: MoverState in movers:
+		if o == m or not o.present or o.down or o.hidden or o.lane != m.lane:
+			continue
+		if rack.count_of(o.id) >= rack.max_per_mover:
+			continue
+		if absf(o.pos.x - m.pos.x) <= balance.give_tool_radius and absf(o.pos.y - m.pos.y) < 50.0:
+			return o.id
+	return -1
+
+
+## Host: `m` hands the tool it took last to `to` (hand to hand, no trip to
+## the van). Returns true if a tool changed hands.
+func give_tool(m: MoverState, to: MoverState) -> bool:
+	if rack == null or m == to or m.down or to.down or not to.present or rack.count_of(to.id) >= rack.max_per_mover:
+		return false
+	if absf(to.pos.x - m.pos.x) > balance.give_tool_radius + 20.0 or to.lane != m.lane:
+		return false
+	for i: int in range(rack.holders.size() - 1, -1, -1):
+		if rack.holders[i] == m.id:
+			rack.holders[i] = to.id
+			apply_gear(m)
+			apply_gear(to)
+			events.append({"type": &"tool_given", "mover": m.id, "target": to.id, "hook": i, "position": to.pos})
+			return true
+	return false
+
+
 ## A mover's tool = everything it took from the rack, combined.
 func apply_gear(m: MoverState) -> void:
 	if rack != null:

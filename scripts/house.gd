@@ -1015,6 +1015,15 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_mark_highlight(Replay.interest(&"corner_drop"), e["mover"], tr("шёл не в ногу — угол упал"), e["position"], sim.movers[e["mover"]].lane)
 				var who: String = seat_names()[e["mover"]]
 				_hud.toast(tr("Не в ногу! Угол упал у: %s") % who, Hud.COL_DANGER)
+			&"tool_given":
+				var giver: MoverState = sim.movers[e["mover"]]
+				var taker: MoverState = sim.movers[e["target"]]
+				var gt: ToolData = sim.rack.tools[e["hook"]] if sim.rack != null and int(e["hook"]) < sim.rack.tools.size() else null
+				_sfx(&"gear", taker.pos + Vector2(0, -40), -4.0, taker.lane)
+				_say(giver.id, tr("Держи!"), 1.2)
+				_say(taker.id, tr("Спасибо!"), 1.2)
+				if gt != null and (local_players.has(taker) or local_players.has(giver)):
+					_hud.toast(tr("%s → %s: %s") % [seat_names()[giver.id], seat_names()[taker.id], tr(gt.display_name)], Hud.COL_OK)
 			&"gear":
 				var gm: MoverState = sim.movers[e["mover"]]
 				_sfx(&"gear", gm.pos + Vector2(0, -40), -4.0, gm.lane)
@@ -1666,6 +1675,13 @@ func _update_hints() -> void:
 				l.text = tr("E — взять: %s") % tr(t.display_name)
 			l.position = View3D.world(sim.rack.spots[hook], 0) + Vector3(0, 0.95, 0.2)
 			continue
+		# A mate close by and a tool in hand: Z hands it over.
+		var gto: int = sim.give_target(m)
+		if gto >= 0 and m.item == null:
+			var last: ToolData = sim.rack.tools_of(m.id).back()
+			l.text = tr("Z — передать: %s") % tr(last.display_name)
+			l.position = View3D.world(sim.movers[gto].pos, m.lane) + Vector3(0, 1.3, 0.2)
+			continue
 
 
 func _exit_tree() -> void:
@@ -2118,6 +2134,14 @@ func _try_ping() -> void:
 		return
 	_ping_ready = _elapsed + 0.6
 	var m: MoverState = player
+	# Next to a mate with a tool in hand: Z hands it over instead.
+	var mate: int = sim.give_target(m)
+	if mate >= 0:
+		if net != null and not net.is_host:
+			net.request_give(mate)
+		else:
+			remote_give(m.id, mate)
+		return
 	var e: Dictionary = {"type": &"ping", "kind": &"here", "position": m.pos, "lane": m.lane, "mover": m.id, "item": -1}
 	var danger: MonsterSim = null
 	for ms: MonsterSim in monsters:
@@ -2139,6 +2163,18 @@ func _try_ping() -> void:
 	dispatch([e])
 	if net != null:
 		net.forward_event(e)
+
+
+## Host: `from` hands its last tool to `to` (Z next to them; a client asks
+## through NetShift "give").
+func remote_give(from: int, to: int) -> void:
+	if from < 0 or to < 0 or from >= sim.movers.size() or to >= sim.movers.size():
+		return
+	if sim.give_tool(sim.movers[from], sim.movers[to]):
+		var e: Dictionary = sim.events.pop_back()
+		dispatch([e])
+		if net != null:
+			net.forward_event(e)
 
 
 ## Host: a client's ping (their own seat only).

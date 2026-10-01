@@ -22,7 +22,7 @@ const ITEM_F: int = 13
 const MONSTER_F: int = 11
 
 ## Gameplay events the host forwards to clients (for rings, toasts, popups).
-const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp", &"hide", &"unhide", &"sniff", &"found", &"gave_up", &"hurt", &"downed", &"drag", &"drag_end", &"revived", &"rush", &"lurk", &"emerge_warn", &"emerge", &"creep", &"tossed", &"horn", &"mutter", &"jingle", &"ping", &"high_five", &"thunder"]
+const FORWARD: Array[StringName] = [&"delivered", &"damage", &"grip_broken", &"corner_drop", &"woke", &"left", &"caught", &"chime", &"thud", &"scrape", &"spill", &"grab", &"gear", &"tune", &"dash", &"thrown", &"rope", &"unhook", &"bite", &"hum", &"tidy", &"stole", &"house_event", &"whisper", &"hunt", &"lost", &"stomp", &"hide", &"unhide", &"sniff", &"found", &"gave_up", &"hurt", &"downed", &"drag", &"drag_end", &"revived", &"rush", &"lurk", &"emerge_warn", &"emerge", &"creep", &"tossed", &"horn", &"mutter", &"jingle", &"ping", &"high_five", &"thunder", &"tool_given"]
 
 var house: House
 var sim: CarrySim
@@ -179,6 +179,12 @@ func forward_event(e: Dictionary) -> void:
 	_queue_event(e)
 
 
+## Client: hand our last tool to the mate `to` (the host checks it).
+func request_give(to: int) -> void:
+	if not is_host:
+		NetService.send(1, &"give", {"to": to}, true)
+
+
 ## Client: a ping goes to the host, which shows it to everyone.
 func request_ping(e: Dictionary) -> void:
 	if not is_host:
@@ -216,6 +222,9 @@ func _on_received(from: int, kind: StringName, data: Variant) -> void:
 		&"gear":
 			if is_host and mover_of.has(from):
 				sim.request_gear(sim.movers[mover_of[from]], data["hook"], data["hold"])
+		&"give":
+			if is_host and mover_of.has(from):
+				house.remote_give(mover_of[from], int(data.get("to", -1)))
 		&"ping":
 			if is_host and mover_of.has(from):
 				house.remote_ping(mover_of[from], data)

@@ -112,3 +112,23 @@ func test_together_it_is_less_scary() -> void:
 	h.sim.add_mover(Vector2(380.0, 0.0))
 	assert_true(h._has_mate_near(m), "a mate close by")
 	h.free()
+
+
+func test_a_tool_goes_hand_to_hand() -> void:
+	var w: Array = _house()
+	var sim: CarrySim = w[1]
+	var a: MoverState = sim.add_mover(Vector2(300.0, 0.0))
+	var b: MoverState = sim.add_mover(Vector2(340.0, 0.0))
+	var lamp := ToolData.new()
+	lamp.light_radius_mul = 1.6
+	sim.rack = ToolRack.new()
+	sim.rack.setup([lamp] as Array[ToolData], 100.0, 200.0, 0.0, 1)
+	sim.request_gear(a, 0, true)
+	assert_true(a.tool != null and a.tool.light_radius_mul > 1.0, "took the flashlight")
+	assert_eq(sim.give_target(a), b.id)
+	assert_true(sim.give_tool(a, b))
+	assert_true(b.tool != null and b.tool.light_radius_mul > 1.0, "the mate has it now")
+	assert_true(a.tool == null or a.tool.light_radius_mul <= 1.0, "and not me")
+	assert_eq(sim.give_target(a), -1, "nothing left to give")
+	b.pos.x = 900.0
+	assert_true(not sim.give_tool(b, a), "too far apart")
