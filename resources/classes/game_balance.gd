@@ -90,6 +90,14 @@ extends Resource
 @export var shout_noise: float = 7.0
 ## Bob shouts to draw a monster off the player's hiding spot at most this often.
 @export var bob_shout_cooldown: float = 12.0
+## Together it is less scary: fear x together_fear_mul with a mate within
+## together_radius (px, same row).
+@export var together_radius: float = 150.0
+@export var together_fear_mul: float = 0.5
+## High five: two movers waving within high_five_radius refill their stamina
+## (once per pair per high_five_cooldown seconds).
+@export var high_five_radius: float = 100.0
+@export var high_five_cooldown: float = 20.0
 ## The same shout at the van is the horn: this loud, from the van, at most
 ## once per horn_cooldown seconds (a decoy for the blind hunter).
 @export var horn_noise: float = 16.0

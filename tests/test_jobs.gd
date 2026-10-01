@@ -98,3 +98,17 @@ func test_a_box_let_go_at_a_run_flies_and_can_be_caught() -> void:
 			break
 	assert_true(caught, "caught in the air")
 	assert_near(it.integrity, 100.0, 0.01, "whole")
+
+
+## Together it is less scary: a mate close by halves the fear.
+func test_together_it_is_less_scary() -> void:
+	var w: Array = _house()
+	var house: HouseData = w[0]
+	var h := House.new()
+	h.layout = house.layout
+	h.sim = w[1]
+	var m: MoverState = h.sim.add_mover(Vector2(300.0, 0.0))
+	assert_true(not h._has_mate_near(m), "alone")
+	h.sim.add_mover(Vector2(380.0, 0.0))
+	assert_true(h._has_mate_near(m), "a mate close by")
+	h.free()

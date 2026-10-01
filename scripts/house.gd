@@ -101,6 +101,7 @@ var _flash: float = 0.0
 var music: MusicDirector
 ## Seconds the local player's emote still shows.
 var _emote_left: float = 0.0
+var _bob_emote_left: float = 0.0
 ## The loudest the house got this shift (for the client's review).
 var _peak_noise: float = 0.0
 ## The host keeps one vote per human mover at the van. Local hold progress is
@@ -253,11 +254,11 @@ func _ready() -> void:
 		_replay_titles()
 		return
 	if local_players.size() > 1:
-		_hud.set_status(tr("Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      T — эмоции   F8 — клип   Esc — пауза"))
+		_hud.set_status(tr("Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      T — эмоции   Z — метка   F8 — клип   Esc — пауза"))
 	elif bob != null:
-		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   T — эмоции   F8 — клип   Esc — пауза"))
+		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   T — эмоции   Z — метка   F8 — клип   Esc — пауза"))
 	else:
-		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   T — эмоции   F8 — клип   Esc — пауза"))
+		_hud.set_status(tr("A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   T — эмоции   Z — метка   F8 — клип   Esc — пауза"))
 	_controls_status = _hud.status_text()
 	# Later weeks say how much harder it got instead of the plain opener.
 	if _week_line.is_empty():
@@ -373,6 +374,9 @@ func _physics_process(delta: float) -> void:
 		m.fear = 0.0
 		for ms: MonsterSim in monsters:
 			m.fear = maxf(m.fear, ms.fear_of(m))
+		# Together it is less scary.
+		if m.fear > 0.0 and _has_mate_near(m):
+			m.fear *= GameManager.balance.together_fear_mul
 	# The charm tune overrides the feet of movers near a playing monster.
 	for ms: MonsterSim in monsters:
 		ms.apply_charm()
@@ -399,6 +403,7 @@ func _physics_process(delta: float) -> void:
 		_step_events(delta)
 		_shouts()
 		_final_rush()
+		_high_fives()
 	elif house_events != null:
 		_client_fix()
 	if bob != null:
@@ -452,6 +457,7 @@ func _process(delta: float) -> void:
 	_helper_marks()
 	_separate_views()
 	_flush_start_toasts()
+	_try_ping()
 	_refresh_hud()
 
 
@@ -715,6 +721,10 @@ func _play_replay(delta: float) -> void:
 func _emotes(delta: float) -> void:
 	if player == null or not replay_clip.is_empty():
 		return
+	if _bob_emote_left > 0.0:
+		_bob_emote_left -= delta
+		if _bob_emote_left <= 0.0 and bob != null:
+			bob.body.emote = -1
 	if _emote_left > 0.0:
 		_emote_left -= delta
 		if _emote_left <= 0.0:
@@ -730,6 +740,10 @@ func _emotes(delta: float) -> void:
 			player.emote = wheel.selected
 			_emote_left = Character3D.EMOTES[wheel.selected]["time"]
 			# Bob answers a hush in a whisper.
+			# Bob waves back (a high five if he is close).
+			if wheel.selected == WAVE_EMOTE and bob != null and bob.body.pos.distance_to(player.pos) < 300.0:
+				bob.body.emote = WAVE_EMOTE
+				_bob_emote_left = 1.8
 			if wheel.selected == 0 and bob != null and bob.body.pos.distance_to(player.pos) < 400.0:
 				bob.react("Шёпотом: понял…", 2.0)
 
@@ -1132,6 +1146,17 @@ func dispatch(events: Array[Dictionary]) -> void:
 					_sfx(&"whisper", e["position"], -4.0, monsters[mi].body.lane)
 			&"jingle":
 				_sfx(&"chime", e["position"], -12.0, sim.items[e["item"]].lane)
+			&"ping":
+				_show_ping(e)
+			&"high_five":
+				# Stamina is simulated by whoever moves the mover: refill on every machine.
+				for k: String in ["a", "b"]:
+					var hm3: MoverState = sim.movers[int(e[k])]
+					hm3.stamina = 1.0
+					_say(hm3.id, tr("Дай пять!"), 1.2)
+				_playtest["high_fives"] = int(_playtest.get("high_fives", 0)) + 1
+				_sfx(&"grab", e["position"], 0.0, e["lane"])
+				Fx3D.popup(_actors, View3D.world(e["position"], e["lane"]) + Vector3(0, 1.2, 0), tr("✋ +сила"), Hud.COL_OK)
 			&"stomp":
 				_sfx(&"stomp", e["position"], -6.0, _monster_lane(e))
 			&"dash":
@@ -2040,3 +2065,109 @@ func _flush_start_toasts() -> void:
 	for t: Array in _pending_toasts:
 		_hud.toast(t[0], t[1])
 	_pending_toasts.clear()
+
+
+# --- pings (player interaction) ---------------------------------------------
+
+## Pings: Z / d-pad up marks a spot for the whole crew, by context: a monster
+## close by = "Опасно!", an item close by = "Берём!", else "Сюда!" where you
+## stand. Seen by everyone (forwarded by the host), in the pinger's colour.
+const PING_LIFE: float = 4.0
+var _ping_ready: float = 0.0
+
+func _try_ping() -> void:
+	if player == null or over or not replay_clip.is_empty() or director.intro_active():
+		return
+	if not Input.is_action_just_pressed(&"ping") or _elapsed < _ping_ready:
+		return
+	_ping_ready = _elapsed + 0.6
+	var m: MoverState = player
+	var e: Dictionary = {"type": &"ping", "kind": &"here", "position": m.pos, "lane": m.lane, "mover": m.id, "item": -1}
+	var danger: MonsterSim = null
+	for ms: MonsterSim in monsters:
+		if ms.active and ms.mood != MonsterSim.Mood.LURK and ms.body.lane == m.lane and ms.body.pos.distance_to(m.pos) < 450.0:
+			danger = ms
+	var found: Vector2i = sim.nearest_free_grip(m, 220.0)
+	if danger != null:
+		e["kind"] = &"danger"
+		e["position"] = danger.body.pos
+	elif found.x >= 0:
+		e["kind"] = &"item"
+		e["item"] = found.x
+		e["position"] = sim.items[found.x].center
+		e["lane"] = sim.items[found.x].lane
+	if net != null and not net.is_host:
+		net.request_ping(e)
+		return
+	dispatch([e])
+	if net != null:
+		net.forward_event(e)
+
+
+## Host: a client's ping (their own seat only).
+func remote_ping(mover_id: int, data: Dictionary) -> void:
+	var e: Dictionary = {"type": &"ping", "kind": StringName(data.get("kind", "here")), "position": data.get("position", Vector2.ZERO),
+		"lane": int(data.get("lane", 0)), "mover": mover_id, "item": int(data.get("item", -1))}
+	dispatch([e])
+	if net != null:
+		net.forward_event(e)
+
+
+func _show_ping(e: Dictionary) -> void:
+	var texts: Dictionary = {&"here": "⬇ Сюда!", &"danger": "⚠ Опасно!", &"item": "★ Берём!"}
+	var kind: StringName = e.get("kind", &"here")
+	var l := Label3D.new()
+	l.text = tr(texts.get(kind, "⬇ Сюда!"))
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.pixel_size = 0.0034
+	l.font_size = 40
+	l.outline_size = 12
+	l.outline_modulate = Color(0.02, 0.02, 0.05, 0.95)
+	l.modulate = Hud.COL_DANGER if kind == &"danger" else _mover_color(int(e.get("mover", 0)))
+	l.no_depth_test = true
+	l.render_priority = 5
+	var at: Vector2 = e["position"]
+	l.position = View3D.world(at, int(e.get("lane", 0))) + Vector3(0, 1.0 if kind != &"here" else 1.25, 0.2)
+	_actors.add_child(l)
+	var tw: Tween = l.create_tween()
+	tw.tween_property(l, ^"position:y", l.position.y + 0.15, 0.25).set_trans(Tween.TRANS_BACK)
+	tw.tween_interval(PING_LIFE - 1.0)
+	tw.tween_property(l, ^"modulate:a", 0.0, 0.75)
+	tw.tween_callback(l.queue_free)
+	Sfx.play(self, &"ping", View3D.world(at, int(e.get("lane", 0))), -6.0)
+	# Bob comes over when the player pings "here" (or an item).
+	if bob != null and kind != &"danger" and int(e.get("mover", -1)) == player.id:
+		bob.summon()
+
+
+func _has_mate_near(m: MoverState) -> bool:
+	for o: MoverState in sim.movers:
+		if o != m and o.present and not o.down and not o.hidden and o.lane == m.lane \
+				and o.pos.distance_to(m.pos) <= GameManager.balance.together_radius:
+			return true
+	return false
+
+
+## Host/solo: two movers waving at each other close by give a high five
+## (stamina refilled on every machine, see dispatch "high_five").
+const WAVE_EMOTE: int = 2
+var _five_ready: Dictionary[String, float] = {}
+
+func _high_fives() -> void:
+	var b: GameBalance = GameManager.balance
+	for i: int in sim.movers.size():
+		var a: MoverState = sim.movers[i]
+		if a.emote != WAVE_EMOTE or not a.present or a.down:
+			continue
+		for j: int in range(i + 1, sim.movers.size()):
+			var c: MoverState = sim.movers[j]
+			if c.emote != WAVE_EMOTE or not c.present or c.down or c.lane != a.lane or c.pos.distance_to(a.pos) > b.high_five_radius:
+				continue
+			var key: String = "%d-%d" % [i, j]
+			if _elapsed < float(_five_ready.get(key, -1.0)):
+				continue
+			_five_ready[key] = _elapsed + b.high_five_cooldown
+			var e: Dictionary = {"type": &"high_five", "a": i, "b": j, "position": (a.pos + c.pos) * 0.5, "lane": a.lane}
+			dispatch([e])
+			if net != null:
+				net.forward_event(e)

@@ -458,8 +458,8 @@ msgstr "PACE"
 msgid "колесо мыши"
 msgstr "mouse wheel"
 
-msgid "Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      T — эмоции   F8 — клип   Esc — пауза"
-msgstr "Player 1: A/D W Space E, wheel or R/F — pace      Player 2: ←/→ ↑ right Ctrl Enter, PgUp/PgDn — pace      T — emotes   F8 — clip   Esc — pause"
+msgid "Игрок 1: A/D W Пробел E, колесо или R/F — темп      Игрок 2: ←/→ ↑ правый Ctrl Enter, PgUp/PgDn — темп      T — эмоции   Z — метка   F8 — клип   Esc — пауза"
+msgstr "Player 1: A/D W Space E, wheel or R/F — pace      Player 2: ←/→ ↑ right Ctrl Enter, PgUp/PgDn — pace      T — emotes   Z — ping   F8 — clip   Esc — pause"
 
 msgid "Соло с Бобом"
 msgstr "Solo with Bob"
@@ -701,11 +701,11 @@ msgstr "Textures"
 msgid "Персонажи, монстры, обои, небо, звуки"
 msgstr "Characters, monsters, wallpaper, sky, sounds"
 
-msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   T — эмоции   F8 — клип   Esc — пауза"
-msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   Q — call Bob   T — emotes   F8 — clip   Esc — pause"
+msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   Q — позвать Боба   T — эмоции   Z — метка   F8 — клип   Esc — пауза"
+msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   Q — call Bob   T — emotes   Z — ping   F8 — clip   Esc — pause"
 
-msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   T — эмоции   F8 — клип   Esc — пауза"
-msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   T — emotes   F8 — clip   Esc — pause"
+msgid "A/D — идти   W — лестница / вглубь   S — назад   Пробел — прыжок   E — взять   T — эмоции   Z — метка   F8 — клип   Esc — пауза"
+msgstr "A/D — walk   W — stairs / go deeper   S — back out   Space — jump   E — grab   T — emotes   Z — ping   F8 — clip   Esc — pause"
 
 msgid "W — вглубь дома"
 msgstr "W — deeper into the house"
@@ -1729,3 +1729,18 @@ msgstr "Jewel box"
 
 msgid "Лежит у логова. Звенит на бегу — неси шагом; хрупкая"
 msgstr "It lies by the lair. It jingles if you run — walk it out; fragile"
+
+msgid "⬇ Сюда!"
+msgstr "⬇ Over here!"
+
+msgid "⚠ Опасно!"
+msgstr "⚠ Danger!"
+
+msgid "★ Берём!"
+msgstr "★ Take this!"
+
+msgid "Дай пять!"
+msgstr "High five!"
+
+msgid "✋ +сила"
+msgstr "✋ +stamina"
