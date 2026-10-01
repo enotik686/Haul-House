@@ -415,6 +415,7 @@ func _physics_process(delta: float) -> void:
 	if authority:
 		for ms: MonsterSim in monsters:
 			ms.step(delta, NoiseManager.level)
+		_separate_monsters()
 		# A noise peak wakes the next sleeping monster (one per peak).
 		var peak: float = NoiseManager.model.take_peak()
 		for ms: MonsterSim in monsters:
@@ -1287,6 +1288,30 @@ func _noise(e: Dictionary) -> void:
 	if e["loud"] and amount >= GameManager.balance.ring_min_noise:
 		Fx3D.ring(_actors, View3D.world(at, lane), amount)
 		recorder.add_fx(&"ring", at, amount, lane)
+
+
+## Host: two awake monsters on the same floor never stand in each other; the
+## one behind is nudged back along the row (they pile up at a noise).
+func _separate_monsters() -> void:
+	for i: int in monsters.size():
+		var a: MonsterSim = monsters[i]
+		if not a.active or a.mood == MonsterSim.Mood.LURK:
+			continue
+		for j: int in range(i + 1, monsters.size()):
+			var b: MonsterSim = monsters[j]
+			if not b.active or b.mood == MonsterSim.Mood.LURK or a.body.lane != b.body.lane \
+					or a.body.on_stairs != b.body.on_stairs or absf(a.body.pos.y - b.body.pos.y) > 30.0:
+				continue
+			var dx: float = b.body.pos.x - a.body.pos.x
+			var gap: float = 46.0
+			if absf(dx) >= gap:
+				continue
+			var s: float = 1.0 if dx >= 0.0 else -1.0
+			var push: float = (gap - absf(dx)) * 0.5
+			for pair: Array in [[a, -s], [b, s]]:
+				var ms: MonsterSim = pair[0]
+				var nx: float = ms.body.pos.x + float(pair[1]) * push
+				ms.body.pos.x = sim.surfaces.clamp_x(ms.body.pos.x, nx, ms.body.pos.y, GameManager.balance.body_margin, ms.body.lane)
 
 
 ## Inside the house's walls (x between its outer walls).

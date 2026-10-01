@@ -965,7 +965,9 @@ func _walk_body(m: MoverState, dt: float) -> float:
 	if m.grounded:
 		# Holding "climb" at a stair foot lets the stairs into the query.
 		var stairs_ok: bool = m.on_stairs
-		if not stairs_ok and ((m.climb and m.id < 0) or m.depth >= HouseLayout.STAIR_BAND - 0.1) and surfaces.stairs_foot_near(m.pos, balance.stairs_entry_radius, m.lane) != null:
+		# (Monsters step on only with "climb": their depth is left deep by the last
+		# flight, and walking past a foot must not pull them back onto it.)
+		if not stairs_ok and ((m.climb and m.id < 0) or (m.id >= 0 and m.depth >= HouseLayout.STAIR_BAND - 0.1)) and surfaces.stairs_foot_near(m.pos, balance.stairs_entry_radius, m.lane) != null:
 			stairs_ok = true
 		var s: WalkSurfaces.Hit = surfaces.surface_at(m.pos.x, m.pos.y - balance.step_up, -INF if stairs_ok else INF, m.lane)
 		if (s == null or s.y - m.pos.y > balance.snap_down) and _on_stair_band(m):

@@ -100,3 +100,32 @@ func test_movers_do_not_walk_through_each_other() -> void:
 		sim.step(DT)
 		closest = minf(closest, Vector2(b.pos.x - a.pos.x, (b.depth - a.depth) * CarrySim.DEPTH_PX).length())
 	assert_true(closest > GameManager.balance.body_radius * 1.6, "kept apart: %.1f px" % closest)
+
+
+## No monster dithers anywhere: in every catalog house each of its monsters
+## goes after sounds in every room in turn; turning around every few frames
+## (stuck between two steps) fails.
+func test_monsters_do_not_dither_in_any_house() -> void:
+	GameManager.balance = load(GameManager.BALANCE_PATH) as GameBalance
+	var catalog: Catalog = load("res://resources/catalog.tres")
+	for house: HouseData in catalog.houses:
+		var sim := CarrySim.new(GameManager.balance, house.layout.build_surfaces())
+		sim.rack = ToolRack.new()
+		var nav := NavGraph.new(sim.surfaces)
+		var p: MoverState = sim.add_mover(house.layout.spawn_point())
+		p.grounded = true
+		var centers: PackedVector2Array = house.layout.room_centers()
+		for md: MonsterData in house.monsters_for(2):
+			var ms := MonsterSim.new(md, sim, nav)
+			ms.wake(centers)
+			var flips: int = 0
+			var last: int = ms.body.face
+			for i: int in 60 * 30:
+				if i % 240 == 0:
+					var k: int = (i / 240) % centers.size()
+					ms.hear(30.0, centers[k], house.layout.rooms[k].lane, -1)
+				ms.step(DT, 40.0)
+				if ms.body.face != last:
+					flips += 1
+				last = ms.body.face
+			assert_true(flips < 60, "%s / %s turned %d times in 30 s" % [house.id, md.id, flips])
