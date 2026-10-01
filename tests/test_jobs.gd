@@ -132,3 +132,28 @@ func test_a_tool_goes_hand_to_hand() -> void:
 	assert_eq(sim.give_target(a), -1, "nothing left to give")
 	b.pos.x = 900.0
 	assert_true(not sim.give_tool(b, a), "too far apart")
+
+
+func test_a_boost_from_a_mate_goes_higher() -> void:
+	var w: Array = _house()
+	var sim: CarrySim = w[1]
+	var a: MoverState = sim.add_mover(Vector2(300.0, 0.0))
+	var b: MoverState = sim.add_mover(Vector2(320.0, 0.0))
+	a.grounded = true
+	b.grounded = true
+	var peak := func() -> float:
+		var top: float = a.pos.y
+		a.jump = true
+		for i: int in 80:
+			sim.step(DT)
+			a.jump = false
+			top = minf(top, a.pos.y)
+		for i: int in 60:
+			sim.step(DT)
+		return -top
+	var plain: float = peak.call()
+	b.emote = MoverState.BOOST_EMOTE
+	assert_eq(sim.boost_helper(a), b.id)
+	var boosted: float = peak.call()
+	assert_true(boosted > plain * 1.6, "much higher off the hands: %.0f vs %.0f" % [boosted, plain])
+	assert_true(boosted < HouseLayout.WALL_H, "still below a wall")

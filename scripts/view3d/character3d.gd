@@ -48,9 +48,11 @@ const EMOTES: Array[Dictionary] = [
 	{"anim": &"emote-yes", "text": "Сюда!", "time": 2.0},
 	{"anim": &"die", "text": "…", "time": 3.0},
 	{"anim": &"attack-kick-right", "text": "♪", "time": 3.0},
+	# MoverState.BOOST_EMOTE: hands cupped, a mate jumping off them goes higher.
+	{"anim": &"boost", "text": "🤲 Подсажу!", "time": 3.0},
 ]
 ## Their names in the emote wheel.
-const EMOTE_NAMES: PackedStringArray = ["Тсс!", "Указать", "Помахать", "Сюда!", "Обморок", "Танец"]
+const EMOTE_NAMES: PackedStringArray = ["Тсс!", "Указать", "Помахать", "Сюда!", "Обморок", "Танец", "Подсадить"]
 
 var mover: MoverState
 var color: Color = Color(0.31, 0.63, 1.0)

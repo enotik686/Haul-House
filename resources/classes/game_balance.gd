@@ -102,6 +102,11 @@ extends Resource
 ## Handing a tool over: Z next to a mate this close (px, same row) gives
 ## them the tool you took last (if they have room for it).
 @export var give_tool_radius: float = 70.0
+## A boost: jumping off a mate who shows "Подсадить" this close (px) goes
+## boost_mul higher (below a wall between rooms: over furniture, over a
+## monster's head).
+@export var boost_radius: float = 45.0
+@export var boost_mul: float = 1.4
 ## The same shout at the van is the horn: this loud, from the van, at most
 ## once per horn_cooldown seconds (a decoy for the blind hunter).
 @export var horn_noise: float = 16.0

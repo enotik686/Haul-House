@@ -249,6 +249,18 @@ func request_gear(m: MoverState, hook: int, hold: bool) -> void:
 		events.append({"type": &"gear", "mover": m.id, "hook": hook, "hold": hold})
 
 
+## A mate showing "Подсадить" (MoverState.BOOST_EMOTE) right by `m`, on their
+## feet in the same row: `m` jumps off their hands (-1 = none).
+func boost_helper(m: MoverState) -> int:
+	for o: MoverState in movers:
+		if o == m or o.emote != MoverState.BOOST_EMOTE or not o.present or o.down or o.item != null or not o.grounded:
+			continue
+		if o.lane == m.lane and absf(o.pos.x - m.pos.x) <= balance.boost_radius and absf(o.pos.y - m.pos.y) < 30.0 \
+				and absf(o.depth - m.depth) < 0.35:
+			return o.id
+	return -1
+
+
 ## A standing mate close enough to hand a tool to (-1 = none): same row, on
 ## their feet, room for one more tool.
 func give_target(m: MoverState) -> int:
@@ -664,6 +676,10 @@ func _step_mover(m: MoverState, dt: float) -> void:
 		var jump: float = balance.jump_speed
 		if m.item != null:
 			jump = balance.jump_speed_carrying * maxf(balance.jump_carry_min_factor, mul)
+		elif boost_helper(m) >= 0:
+			# Off a mate's cupped hands ("Подсадить"): higher.
+			jump *= balance.boost_mul
+			events.append({"type": &"boosted", "mover": m.id, "helper": boost_helper(m), "position": m.pos, "lane": m.lane})
 		m.vel.y = -jump
 		m.grounded = false
 		m.from_stairs = m.on_stairs

@@ -39,9 +39,9 @@ const CLIPS: Dictionary = {
 	"interact-right": "Interact", "holding-right-shoot": "1H_Ranged_Aiming",
 	"interact-left": "Cheer", "emote-yes": "Use_Item", "emote-no": "Hit_B",
 	"attack-kick-right": "Spellcasting",
-	"stub": "Hit_A", "exhausted": "Sit_Floor_Down",
+	"stub": "Hit_A", "exhausted": "Sit_Floor_Down", "boost": "Blocking",
 }
-const LOOPED: PackedStringArray = ["idle", "walk", "sprint", "fall", "attack-kick-right"]
+const LOOPED: PackedStringArray = ["idle", "walk", "sprint", "fall", "attack-kick-right", "boost"]
 ## A bigger head and hands on top of the kit's own chunky proportions (final
 ## looks; children are divided by their parent's, see CharacterModel.caricature_pose).
 const CARICATURE: Dictionary = {

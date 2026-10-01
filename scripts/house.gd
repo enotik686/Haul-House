@@ -1015,6 +1015,11 @@ func dispatch(events: Array[Dictionary]) -> void:
 				_mark_highlight(Replay.interest(&"corner_drop"), e["mover"], tr("шёл не в ногу — угол упал"), e["position"], sim.movers[e["mover"]].lane)
 				var who: String = seat_names()[e["mover"]]
 				_hud.toast(tr("Не в ногу! Угол упал у: %s") % who, Hud.COL_DANGER)
+			&"boosted":
+				_say(int(e["mover"]), tr("Хоп!"), 1.0)
+				_sfx(&"whoosh", e["position"], -2.0, e["lane"])
+				Fx3D.popup(_actors, View3D.world(e["position"], e["lane"]) + Vector3(0, 0.9, 0), tr("🤲 Подсадка!"), Hud.COL_OK)
+				_playtest["boosts"] = int(_playtest.get("boosts", 0)) + 1
 			&"tool_given":
 				var giver: MoverState = sim.movers[e["mover"]]
 				var taker: MoverState = sim.movers[e["target"]]

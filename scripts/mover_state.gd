@@ -17,6 +17,8 @@ var present: bool = true
 ## Emote being shown (Character3D.EMOTES index, -1 = none): cosmetic only,
 ## no noise, no effect on movement; synced and replayed.
 var emote: int = -1
+## The emote that cups the hands for a mate's jump (Character3D.EMOTES).
+const BOOST_EMOTE: int = 6
 
 # Shift stats for the funny awards on the results screen.
 var noise_made: float = 0.0
