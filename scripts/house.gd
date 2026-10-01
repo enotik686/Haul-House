@@ -240,6 +240,9 @@ func _ready() -> void:
 		_bob_view.set_outfit(Outfit.decode(balance.bot.outfit))
 
 	_build_hides()
+	# Offline the mic is only measured: a scream is a noise (see _voice_noise).
+	if net == null and replay_clip.is_empty():
+		VoiceService.listen(true)
 	# A night with the fuses out from the start.
 	if night != null and night.start_outage and power != null:
 		power.forced = true
@@ -624,17 +627,17 @@ func _has_radio(m: MoverState) -> bool:
 
 
 ## Host/solo: talking is a noise for monsters that hear voices (MonsterData.
-## voice_noise_per_sec), and always for a radio (ToolData.voice_noise_min_per_sec).
+## voice_noise_per_sec), and always for a radio (ToolData.voice_noise_min_per_sec);
+## a scream (GameBalance.scream_level) is a noise for the whole house, offline
+## too (the mic is only measured then, VoiceService.listen).
 func _voice_noise(delta: float) -> void:
-	if net == null:
-		return
 	for i: int in sim.movers.size():
 		var m: MoverState = sim.movers[i]
-		if not m.present:
+		if not m.present or (net == null and m != player):
 			continue
 		var level: float = VoiceService.local_level if m == player else 0.0
-		var peer: int = net.seats[i] if i < net.seats.size() else 0
-		if _voices.has(peer):
+		var peer: int = net.seats[i] if net != null and i < net.seats.size() else 0
+		if net != null and _voices.has(peer):
 			level = _voices[peer].level
 		if level <= 0.05:
 			continue
@@ -643,6 +646,8 @@ func _voice_noise(delta: float) -> void:
 			rate = maxf(rate, ms.data.voice_noise(level))
 		if m.tool != null:
 			rate = maxf(rate * m.tool.voice_noise_mul, m.tool.voice_noise_min_per_sec * level)
+		if level >= GameManager.balance.scream_level:
+			rate = maxf(rate, GameManager.balance.scream_noise_per_sec)
 		if rate > 0.0:
 			m.noise_made += rate * delta
 			_noise({"amount": rate * delta, "position": m.pos, "loud": true, "kind": &"voice", "lane": m.lane, "mover": m.id})
@@ -1269,7 +1274,10 @@ func _noise(e: Dictionary) -> void:
 	var at: Vector2 = e["position"]
 	var kind: StringName = e.get("kind", &"impact")
 	var lane: int = e.get("lane", 0)
-	EventBus.noise_emitted.emit(amount, at, e["loud"], kind)
+	# Out of the house (the yard, the van) a sound does not count on the noise
+	# meter: only what happens inside wakes the house (monsters still hear it).
+	if _inside(at):
+		EventBus.noise_emitted.emit(amount, at, e["loud"], kind)
 	if net == null or net.is_host:
 		for ms: MonsterSim in monsters:
 			ms.hear(amount * ms.data.hearing(kind), at, lane, int(e.get("mover", -1)))
@@ -1279,6 +1287,11 @@ func _noise(e: Dictionary) -> void:
 	if e["loud"] and amount >= GameManager.balance.ring_min_noise:
 		Fx3D.ring(_actors, View3D.world(at, lane), amount)
 		recorder.add_fx(&"ring", at, amount, lane)
+
+
+## Inside the house's walls (x between its outer walls).
+func _inside(at: Vector2) -> bool:
+	return at.x > layout.house_x0() - 4.0 and at.x < layout.house_x1() + 4.0
 
 
 func _monster_lane(e: Dictionary) -> int:
@@ -1708,6 +1721,7 @@ func _update_hints() -> void:
 
 
 func _exit_tree() -> void:
+	VoiceService.listen(false)
 	Engine.time_scale = 1.0
 	NoiseManager.end_shift()
 	for peer: int in _voices:

@@ -151,6 +151,19 @@ func _hub_sync(_peer: int = 0) -> void:
 		register_speaker(peer, s)
 
 
+## Offline shifts (solo, two on one screen): the mic is only measured, so a
+## scream can be heard by the house (House._voice_noise reads local_level).
+var _listening: bool = false
+
+func listen(on: bool) -> void:
+	_listening = on and SettingsManager.voice_mode != "off"
+	if _listening and DisplayServer.get_name() != "headless":
+		_open_mic()
+	elif not _listening and not _testing and not _recording and _mic != null:
+		_mic.queue_free()
+		_mic = null
+
+
 ## The settings' mic test: capture without sending, local_level shows it.
 func mic_test(on: bool) -> void:
 	_testing = on
@@ -175,7 +188,7 @@ func _stop() -> void:
 
 func _process(delta: float) -> void:
 	local_level = maxf(0.0, local_level - delta * 2.0)
-	if _testing and not _recording and _capture != null:
+	if (_testing or _listening) and not _recording and _capture != null:
 		var frames: PackedVector2Array = _capture.get_buffer(_capture.get_frames_available())
 		if not frames.is_empty():
 			local_level = maxf(local_level, minf(1.0, VoiceMath.rms(VoiceMath.to_mono_rate(frames, AudioServer.get_mix_rate(), RATE)) * 4.0))

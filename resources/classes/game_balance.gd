@@ -109,6 +109,10 @@ extends Resource
 @export var boost_mul: float = 1.4
 ## Share of shifts with a rarity for the trophy shelf somewhere in the house.
 @export var rarity_chance: float = 0.45
+## A scream into the mic (voice level 0..1 at or over scream_level) is a
+## noise for the whole house, this much per second.
+@export var scream_level: float = 0.6
+@export var scream_noise_per_sec: float = 14.0
 ## The same shout at the van is the horn: this loud, from the van, at most
 ## once per horn_cooldown seconds (a decoy for the blind hunter).
 @export var horn_noise: float = 16.0
